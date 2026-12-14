@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>مدار تك | الكاشير</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="../css/style.css">
+
+    <!-- Libraries (pinned + integrity) -->
+    <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
+            integrity="sha384-lTvCvhzrawxqErQhhTLFaLDJWXCN04bDuTu6mUHH87XNTXtLEpZR4llgUPQld/i6"
+            crossorigin="anonymous"></script>
+
+    <!-- App -->
+    <script defer src="../js/script.js"></script>
+    <script defer src="../js/pages.js"></script>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+            <div class="brand-text">
+                <h2>مدار تك</h2>
+                <span>نقاط البيع والمخزون</span>
+            </div>
+        </div>
+
+        <nav class="navigation">
+
+            <span class="nav-title">القائمة الرئيسية</span>
+
+            <a href="../index.html" class="nav-link" aria-label="لوحة التحكم">
+                <i data-lucide="layout-dashboard"></i>
+                <span>لوحة التحكم</span>
+            </a>
+
+            <a href="pos.html" class="nav-link active" aria-label="الكاشير">
+                <i data-lucide="shopping-cart"></i>
+                <span>الكاشير</span>
+            </a>
+
+            <a href="customers.html" class="nav-link" aria-label="العملاء">
+                <i data-lucide="users"></i>
+                <span>العملاء</span>
+            </a>
+
+            <a href="subscriptions.html" class="nav-link" aria-label="الاشتراكات">
+                <i data-lucide="credit-card"></i>
+                <span>الاشتراكات</span>
+            </a>
+
+            <span class="nav-title">إدارة العمليات</span>
+
+            <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون">
+                <i data-lucide="package"></i>
+                <span>المنتجات والمخزون</span>
+            </a>
+
+            <a href="purchases.html" class="nav-link" aria-label="المشتريات والموردون">
+                <i data-lucide="truck"></i>
+                <span>المشتريات والموردون</span>
+            </a>
+
+            <a href="expenses.html" class="nav-link" aria-label="المصروفات">
+                <i data-lucide="wallet"></i>
+                <span>المصروفات</span>
+            </a>
+
+            <a href="invoices.html" class="nav-link" aria-label="الفواتير">
+                <i data-lucide="receipt"></i>
+                <span>الفواتير</span>
+            </a>
+
+            <span class="nav-title">الإدارة</span>
+
+            <a href="reports.html" class="nav-link" aria-label="التقارير والإحصائيات">
+                <i data-lucide="chart-no-axes-combined"></i>
+                <span>التقارير والإحصائيات</span>
+            </a>
+
+            <a href="settings.html" class="nav-link" aria-label="الإعدادات">
+                <i data-lucide="settings"></i>
+                <span>الإعدادات</span>
+            </a>
+
+        </nav>
+
+        <button type="button" class="logout" id="logoutBtn" aria-label="تسجيل الخروج">
+            <i data-lucide="log-out"></i>
+            <span>تسجيل الخروج</span>
+        </button>
+
+    </aside>
+
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="header">
+
+            <div class="header-right">
+                <button type="button" class="icon-btn" id="menuBtn"
+                        aria-controls="sidebar"
+                        aria-label="القائمة">
+                    <i data-lucide="menu"></i>
+                </button>
+
+                <h3>الكاشير</h3>
+            </div>
+
+            <div class="header-left">
+
+                <span class="current-date" id="currentDate"></span>
+
+                <div class="notification-wrapper">
+
+                    <button type="button" class="icon-btn notification-btn"
+                            aria-controls="notificationPanel"
+                            id="notificationBtn"
+                            aria-label="الإشعارات"
+                            aria-expanded="false">
+
+                        <i data-lucide="bell"></i>
+                        <span class="notification-count">3</span>
+
+                    </button>
+
+                    <div class="notification-panel"
+                         id="notificationPanel" hidden>
+
+                        <h4>الإشعارات</h4>
+
+                        <p>المياه المعدنية قاربت على النفاد.</p>
+                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
+                        <p>مخزون الأكواب الورقية منخفض.</p>
+
+                    </div>
+                </div>
+
+                <div class="profile">
+                    <div class="avatar">
+                        <i data-lucide="user-round"></i>
+                    </div>
+
+                    <div>
+                        <strong>مدير النظام</strong>
+                        <small>مسؤول النظام</small>
+                    </div>
+                </div>
+
+            </div>
+
+        </header>
+
+        <div class="dashboard-content">
+<section class="page-heading"><div><h1>الكاشير</h1><p>اجمع الاشتراكات والمنتجات والخدمات ضمن فاتورة واحدة.</p></div></section>
+<section class="panel">
+<div class="panel-heading"><h3>الفاتورة</h3></div>
+<form class="form-grid" data-mode="total"><label>النوع<select><option>اشتراك</option><option>منتج</option><option>خدمة</option></select></label><label>البند<input type="text" required></label><label>الكمية<input type="number" min="0" step="any" required></label><label>السعر<input type="number" min="0" step="any" required></label><button type="submit" class="action-btn primary">إضافة للفاتورة</button></form>
+<div class="table-wrapper"><table><thead><tr><th scope="col">النوع</th><th scope="col">البند</th><th scope="col">الكمية</th><th scope="col">السعر</th><th scope="col">الإجمالي</th></tr></thead>
+<tbody><tr class="empty"><td colspan="5">لا توجد بيانات بعد</td></tr></tbody></table></div>
+</section><section class="panel"><div class="panel-heading"><h3>الدفع</h3></div>
+<p class="total">الإجمالي: <span id="grandTotal">0 ₪</span></p>
+<div class="form-grid"><label>وسيلة الدفع<select id="payMethod"><option>بال باي</option><option>جوال باي</option><option>بنك فلسطين</option></select></label>
+<button type="button" class="action-btn primary" id="confirmPay">تأكيد استلام المبلغ وإصدار الإيصال</button></div>
+<p>رقم المحفظة أو الحساب أو رمز QR: يُضاف من بيانات المحافظ.</p></section>
+            <footer class="footer">
+                جميع الحقوق محفوظة © مدار تك
+            </footer>
+
+        </div>
+
+    </main>
+
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+</body>
+</html>
