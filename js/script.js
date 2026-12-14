@@ -252,7 +252,7 @@ const notificationBtn = $("notificationBtn");
 const notificationPanel = $("notificationPanel");
 
 function syncMenuState() {
-    const { classList } = document.body;
+    const { classList } = document.documentElement;
     const expanded = MOBILE_QUERY.matches
         ? classList.contains("mobile-menu-open")
         : !classList.contains("sidebar-collapsed");
@@ -260,9 +260,12 @@ function syncMenuState() {
     menuBtn.setAttribute("aria-expanded", String(expanded));
 }
 
-function closeMobileMenu() {
-    document.body.classList.remove("mobile-menu-open");
-    syncMenuState();
+function persistSidebarState(key, isOpen) {
+    try {
+        localStorage.setItem(key, String(isOpen));
+    } catch (error) {
+        console.error("Unable to save sidebar state to localStorage.", error);
+    }
 }
 
 function setNotificationsOpen(isOpen) {
@@ -272,37 +275,34 @@ function setNotificationsOpen(isOpen) {
 
 function bindEvents() {
     menuBtn.addEventListener("click", () => {
-        const { classList } = document.body;
+        const { classList } = document.documentElement;
 
         if (MOBILE_QUERY.matches) {
-            classList.remove("sidebar-collapsed");
             classList.toggle("mobile-menu-open");
+            persistSidebarState(
+                "madarSidebarMobileOpen",
+                classList.contains("mobile-menu-open")
+            );
         } else {
             classList.toggle("sidebar-collapsed");
+            persistSidebarState(
+                "madarSidebarCollapsed",
+                classList.contains("sidebar-collapsed")
+            );
         }
 
         syncMenuState();
     });
 
-    $("overlay").addEventListener("click", closeMobileMenu);
-
     // Fires only when the breakpoint is crossed, not on every resize.
-    MOBILE_QUERY.addEventListener("change", () => {
-        document.body.classList.remove(
-            MOBILE_QUERY.matches ? "sidebar-collapsed" : "mobile-menu-open"
-        );
-        syncMenuState();
-    });
+    MOBILE_QUERY.addEventListener("change", syncMenuState);
 
     notificationBtn.addEventListener("click", () => {
         setNotificationsOpen(notificationPanel.hidden);
     });
 
     document.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
-
-        setNotificationsOpen(false);
-        closeMobileMenu();
+        if (event.key === "Escape") setNotificationsOpen(false);
     });
 
     // One delegated listener for all document clicks.

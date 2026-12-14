@@ -103,15 +103,15 @@ svg {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    min-height: 70px;
+    min-height: 128px;
     margin-bottom: 24px;
 }
 
 .brand img {
-    width: 48px;
-    height: 48px;
+    width: 128px;
+    height: 128px;
     object-fit: contain;
+    transition: width var(--transition), height var(--transition);
 }
 
 .brand h2 {
@@ -648,19 +648,28 @@ tbody tr:hover {
    Collapsed Sidebar
 ========================= */
 
-body.sidebar-collapsed {
+html.sidebar-collapsed {
     --sidebar-width: 80px;
 }
 
-body.sidebar-collapsed .brand-text,
-body.sidebar-collapsed .nav-link span,
-body.sidebar-collapsed .nav-title,
-body.sidebar-collapsed .logout span {
+html.sidebar-collapsed .brand-text,
+html.sidebar-collapsed .nav-link span,
+html.sidebar-collapsed .nav-title,
+html.sidebar-collapsed .logout span {
     display: none;
 }
 
-body.sidebar-collapsed .nav-link,
-body.sidebar-collapsed .logout {
+html.sidebar-collapsed .brand {
+    min-height: 48px;
+}
+
+html.sidebar-collapsed .brand img {
+    width: 48px;
+    height: 48px;
+}
+
+html.sidebar-collapsed .nav-link,
+html.sidebar-collapsed .logout {
     justify-content: center;
 }
 
@@ -722,21 +731,64 @@ body.sidebar-collapsed .logout {
                     visibility var(--transition);
     }
 
-    body.mobile-menu-open .sidebar {
+    html.mobile-menu-open .sidebar {
         transform: translateX(0);
         visibility: visible;
+    }
+
+    html.sidebar-collapsed .nav-link span,
+    html.sidebar-collapsed .nav-title,
+    html.sidebar-collapsed .logout span {
+        display: initial;
+    }
+
+    html.sidebar-collapsed .nav-link,
+    html.sidebar-collapsed .logout {
+        justify-content: flex-start;
+    }
+
+    html.sidebar-collapsed .brand {
+        min-height: 80px;
+    }
+
+    html.sidebar-collapsed .brand img {
+        width: 210px;
+        height: 80px;
     }
 
     .main-content {
         margin-right: 0;
     }
 
-    body.mobile-menu-open .overlay {
+    html.mobile-menu-open .overlay {
         display: block;
         position: fixed;
         inset: 0;
         background: rgba(3,33,61,.45);
         z-index: 90;
+    }
+
+    html.mobile-menu-open .header {
+        z-index: 120;
+        background: transparent;
+        border-color: transparent;
+        pointer-events: none;
+    }
+
+    html.mobile-menu-open .header-right {
+        position: fixed;
+        top: 12px;
+        left: 15px;
+        z-index: 121;
+        pointer-events: auto;
+    }
+
+    html.mobile-menu-open .header-right h3 {
+        display: none;
+    }
+
+    html.mobile-menu-open .header-left {
+        display: none;
     }
 
     .charts-grid {
@@ -817,12 +869,13 @@ body.sidebar-collapsed .logout {
 
 /* Sidebar fits the screen height */
 .sidebar { padding-block: clamp(8px, 2vh, 24px); }
-.brand { min-height: 48px; margin-bottom: clamp(4px, 2vh, 24px); }
-.navigation { gap: clamp(1px, .5vh, 5px); min-height: 0; scrollbar-width: none; }
+.brand { min-height: 80px; margin-bottom: clamp(8px, 1.4vh, 12px); }
+.brand img { width: 210px; height: 80px; max-width: 100%; object-fit: cover; object-position: center; }
+.navigation { gap: clamp(4px, .65vh, 6px); min-height: 0; justify-content: space-between; scrollbar-width: none; }
 .navigation::-webkit-scrollbar { display: none; }
-.nav-link { line-height: 20px; padding-block: clamp(5px, 1.1vh, 12px); flex-shrink: 0; }
-.nav-title { line-height: 16px; margin-block: clamp(3px, 1.6vh, 18px) clamp(1px, .6vh, 7px); }
-.logout { line-height: 20px; padding-block: clamp(7px, 1.6vh, 15px); margin-top: clamp(4px, 1.6vh, 20px); }
+.nav-link { gap: 14px; font-size: 15px; line-height: 22px; padding-inline: 14px; padding-block: clamp(8px, 1.2vh, 10px); flex-shrink: 0; }
+.nav-title { font-size: 12px; line-height: 18px; margin-block: clamp(14px, 1.8vh, 18px) clamp(5px, .8vh, 7px); }
+.logout { line-height: 22px; padding-block: clamp(8px, 1.25vh, 12px); margin-top: clamp(8px, 1.4vh, 12px); }
 
 /* Forms */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-bottom: 18px; }
@@ -835,13 +888,23 @@ body.sidebar-collapsed .logout {
 .total { margin-top: 14px; font-weight: 800; font-size: 18px; }
 @media print { .sidebar, .header, .form-grid, .footer { display: none !important; } .main-content { margin: 0; } }
 
-@media (max-height: 700px) and (min-width: 901px) {
+@media (max-height: 740px) {
     .sidebar { padding-block: 8px; }
-    .brand { min-height: 40px; margin-bottom: 4px; }
-    .brand img { width: 38px; height: 38px; }
-    .brand h2 { font-size: 20px; }
-    .navigation { gap: 1px; }
-    .nav-title { line-height: 14px; margin-block: 3px 1px; }
-    .nav-link { line-height: 18px; padding-block: 4px; }
+    .brand { min-height: 72px; margin-bottom: 4px; }
+    .brand img { width: 180px; height: 72px; }
+    .navigation { gap: 3px; }
+    .nav-title { font-size: 11px; line-height: 14px; margin-block: 4px 2px; }
+    .nav-link { font-size: 14px; line-height: 20px; padding-block: 5px; }
     .logout { line-height: 18px; padding-block: 6px; margin-top: 4px; }
+}
+
+@media (max-height: 560px) and (max-width: 900px) {
+    .sidebar { padding-block: 6px; }
+    .brand { min-height: 56px; margin-bottom: 2px; }
+    .brand img { width: 160px; height: 56px; }
+    .navigation { justify-content: flex-start; gap: 2px; overflow-y: auto; scrollbar-width: thin; }
+    .navigation::-webkit-scrollbar { display: block; width: 4px; }
+    .nav-title { font-size: 10px; line-height: 12px; margin-block: 3px 1px; }
+    .nav-link { font-size: 13px; line-height: 18px; padding-block: 4px; }
+    .logout { line-height: 18px; padding-block: 4px; margin-top: 3px; }
 }
