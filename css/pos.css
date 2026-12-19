@@ -1,0 +1,547 @@
+/* ========================================
+   POS PAGE - MADAR TECH
+======================================== */
+
+.pos-page {
+    padding: 25px;
+    color: #03213D;
+    min-width: 0;
+}
+
+.pos-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.pos-header h2 {
+    font-size: 25px;
+    margin: 0 0 8px;
+}
+
+.pos-header p {
+    color: #8290A3;
+    margin: 0;
+    font-size: 13px;
+}
+
+.pos-date {
+    background: white;
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 1px solid #E1E8F0;
+}
+
+.pos-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 350px;
+    gap: 20px;
+    align-items: start;
+}
+
+.products-section,
+.cart-section {
+    background: white;
+    border: 1px solid #E1E8F0;
+    border-radius: 15px;
+    padding: 20px;
+    min-width: 0;
+}
+
+/* ========================================
+   SEARCH
+======================================== */
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #F4F7FB;
+    padding: 13px;
+    border-radius: 10px;
+    border: 1px solid #E1E8F0;
+}
+
+.search-box input {
+    border: none;
+    outline: none;
+    background: transparent;
+    width: 100%;
+    font-family: inherit;
+    color: #03213D;
+}
+
+/* ========================================
+   CATEGORIES
+======================================== */
+
+.categories {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+.category {
+    padding: 10px 17px;
+    border: 1px solid #E1E8F0;
+    background: white;
+    color: #03213D;
+    border-radius: 9px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: .2s;
+}
+
+.category.active,
+.category:hover {
+    background: #D5E159;
+    border-color: #D5E159;
+    color: #03213D;
+}
+
+/* ========================================
+   PRODUCTS
+======================================== */
+
+.products-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.products-heading h3 {
+    font-size: 17px;
+}
+
+.products-heading span,
+.cart-header span {
+    color: #8290A3;
+    font-size: 12px;
+}
+
+.products-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.product-card {
+    border: 1px solid #E5EAF0;
+    border-radius: 12px;
+    padding: 17px 12px;
+    cursor: pointer;
+    transition: .2s;
+    text-align: center;
+    background: white;
+}
+
+.product-card:hover {
+    border-color: #D5E159;
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px #03213D12;
+}
+
+.product-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
+    background: #F0F4DC;
+    color: #03213D;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    margin: 0 auto 12px;
+}
+
+.product-card h4 {
+    font-size: 14px;
+    margin: 5px 0 10px;
+}
+
+.product-card strong {
+    color: #03213D;
+    font-size: 15px;
+}
+
+/* ========================================
+   CART HEADER
+======================================== */
+
+.cart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 17px;
+    border-bottom: 1px solid #E8EDF2;
+}
+
+.cart-header h3 {
+    font-size: 16px;
+    margin: 0 0 7px;
+}
+
+.clear-cart {
+    background: #FFF0F0;
+    color: #E34B4B;
+    border: none;
+    border-radius: 8px;
+    padding: 9px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+/* ========================================
+   CUSTOMER INFORMATION
+======================================== */
+
+.customer-box {
+    display: grid;
+    gap: 9px;
+    padding: 17px 0;
+}
+
+.customer-box label {
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.customer-box input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px;
+    border: 1px solid #E1E8F0;
+    border-radius: 8px;
+    outline-color: #D5E159;
+    font-family: inherit;
+}
+
+/* ========================================
+   CART ITEMS
+======================================== */
+
+.cart-items {
+    min-height: 160px;
+    max-height: 310px;
+    overflow-y: auto;
+}
+
+.empty-cart {
+    text-align: center;
+    padding: 30px 10px;
+    color: #A0AABA;
+}
+
+.empty-cart i {
+    font-size: 35px;
+    margin-bottom: 10px;
+}
+
+.empty-cart p {
+    color: #03213D;
+}
+
+.cart-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 0;
+    border-bottom: 1px solid #EEF1F5;
+}
+
+.cart-item-info {
+    min-width: 0;
+}
+
+.cart-item-info strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.cart-item-info small {
+    color: #8290A3;
+}
+
+.quantity-control {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 8px;
+}
+
+.quantity-control button {
+    width: 25px;
+    height: 25px;
+    border: none;
+    border-radius: 6px;
+    background: #F0F3F7;
+    cursor: pointer;
+}
+
+.remove-item {
+    color: #E34B4B;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+/* ========================================
+   CART SUMMARY
+======================================== */
+
+.cart-summary {
+    border-top: 1px solid #E8EDF2;
+    padding-top: 15px;
+    margin-top: 15px;
+}
+
+.cart-summary > div {
+    display: flex;
+    justify-content: space-between;
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.discount-row input {
+    width: 85px;
+    padding: 7px;
+    border: 1px solid #E1E8F0;
+    border-radius: 6px;
+}
+
+.total-row {
+    background: #F0F4DC;
+    padding: 15px;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.total-row strong {
+    font-size: 19px;
+}
+
+/* ========================================
+   BUTTONS
+======================================== */
+
+.checkout-btn,
+.confirm-payment {
+    width: 100%;
+    background: #D5E159;
+    border: none;
+    padding: 15px;
+    border-radius: 10px;
+    color: #03213D;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: .2s;
+}
+
+.checkout-btn:hover,
+.confirm-payment:hover {
+    background: #C4D142;
+}
+
+/* ========================================
+   PAYMENT MODAL
+======================================== */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: #03213D99;
+    z-index: 9999;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.modal-overlay.show {
+    display: flex;
+}
+
+.payment-modal {
+    background: white;
+    width: 100%;
+    max-width: 420px;
+    border-radius: 16px;
+    padding: 25px;
+    position: relative;
+    box-sizing: border-box;
+}
+
+.close-modal {
+    position: absolute;
+    left: 18px;
+    top: 15px;
+    border: none;
+    background: none;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.payment-modal h3 {
+    color: #03213D;
+}
+
+.payment-modal > p {
+    color: #8290A3;
+    font-size: 13px;
+}
+
+/* ========================================
+   PAYMENT METHODS - LOGOS
+======================================== */
+
+.payment-methods {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+    direction: rtl;
+}
+
+.payment-option {
+    display: block;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.payment-option input {
+    display: none;
+}
+
+.payment-card {
+    min-height: 120px;
+    padding: 15px 8px;
+    border: 1px solid #E1E8F0;
+    border-radius: 12px;
+    background: white;
+    box-sizing: border-box;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    transition: .25s ease;
+}
+
+.payment-card img {
+    display: block;
+    width: 85px;
+    height: 50px;
+    object-fit: contain;
+}
+
+.payment-card span {
+    font-size: 13px;
+    font-weight: bold;
+    color: #03213D;
+    text-align: center;
+}
+
+.payment-option:hover .payment-card {
+    border-color: #D5E159;
+    transform: translateY(-3px);
+}
+
+.payment-option input:checked + .payment-card {
+    border: 2px solid #D5E159;
+    background: #F8FAEA;
+    box-shadow: 0 4px 12px #03213D12;
+}
+
+/* ========================================
+   PAYMENT TOTAL
+======================================== */
+
+.payment-total {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-top: 1px solid #E1E8F0;
+    color: #03213D;
+    font-weight: bold;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media(max-width: 1100px) {
+
+    .pos-layout {
+        grid-template-columns: minmax(0, 1fr) 310px;
+    }
+
+    .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width: 700px) {
+
+    .pos-page {
+        padding: 12px;
+    }
+
+    .pos-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .cart-section {
+        order: -1;
+    }
+
+    .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pos-header h2 {
+        font-size: 20px;
+    }
+
+    .payment-modal {
+        padding: 20px 15px;
+    }
+
+    .payment-methods {
+        gap: 8px;
+    }
+
+    .payment-card {
+        min-height: 105px;
+        padding: 12px 5px;
+    }
+
+    .payment-card img {
+        width: 70px;
+        height: 42px;
+    }
+
+    .payment-card span {
+        font-size: 11px;
+    }
+}
+
+@media(max-width: 360px) {
+
+    .payment-methods {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-card {
+        min-height: 85px;
+        flex-direction: row;
+        justify-content: center;
+    }
+}

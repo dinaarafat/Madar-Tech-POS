@@ -294,6 +294,14 @@ function bindEvents() {
         syncMenuState();
     });
 
+    $("overlay")?.addEventListener("click", () => {
+        if (!MOBILE_QUERY.matches) return;
+
+        document.documentElement.classList.remove("mobile-menu-open");
+        persistSidebarState("madarSidebarMobileOpen", false);
+        syncMenuState();
+    });
+
     // Fires only when the breakpoint is crossed, not on every resize.
     MOBILE_QUERY.addEventListener("change", syncMenuState);
 
@@ -302,7 +310,15 @@ function bindEvents() {
     });
 
     document.addEventListener("keydown", event => {
-        if (event.key === "Escape") setNotificationsOpen(false);
+        if (event.key === "Escape") {
+            setNotificationsOpen(false);
+
+            if (MOBILE_QUERY.matches) {
+                document.documentElement.classList.remove("mobile-menu-open");
+                persistSidebarState("madarSidebarMobileOpen", false);
+                syncMenuState();
+            }
+        }
     });
 
     // One delegated listener for all document clicks.

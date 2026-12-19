@@ -5,25 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="../js/sidebar-state.js"></script>
-
-    <title>مدار تك | الكاشير</title>
-
-    <!-- Google Fonts -->
+    <title>الكاشير | مدار تك</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- CSS -->
     <link rel="stylesheet" href="../css/style.css">
-
-    <!-- Libraries (pinned + integrity) -->
+    <link rel="stylesheet" href="../css/pos.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
         integrity="sha384-lTvCvhzrawxqErQhhTLFaLDJWXCN04bDuTu6mUHH87XNTXtLEpZR4llgUPQld/i6"
         crossorigin="anonymous"></script>
-
-    <!-- App -->
     <script defer src="../js/script.js"></script>
-    <script defer src="../js/pages.js"></script>
+    <script defer src="../js/pos.js"></script>
 </head>
 
 <body>
@@ -106,10 +99,8 @@
 
         <div class="overlay" id="overlay"></div>
 
-        <!-- Main Content -->
         <main class="main-content">
 
-            <!-- Header -->
             <header class="header">
 
                 <div class="header-right">
@@ -160,67 +151,159 @@
 
             </header>
 
-            <div class="dashboard-content">
-                <section class="page-heading">
+            <div class="pos-page">
+
+                <div class="pos-header">
                     <div>
-                        <h1>الكاشير</h1>
-                        <p>اجمع الاشتراكات والمنتجات والخدمات ضمن فاتورة واحدة.</p>
+                        <h2>الكاشير</h2>
+                        <p>إدارة المبيعات والاشتراكات والخدمات</p>
                     </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>الفاتورة</h3>
+                    <div class="pos-date">
+                        <i class="fa-regular fa-calendar"></i>
+                        نقطة البيع
                     </div>
-                    <form class="form-grid" data-mode="total"><label>النوع<select>
-                                <option>اشتراك</option>
-                                <option>منتج</option>
-                                <option>خدمة</option>
-                            </select></label><label>البند<input type="text" required></label><label>الكمية<input
-                                type="number" min="0" step="any" required></label><label>السعر<input type="number"
-                                min="0" step="any" required></label><button type="submit"
-                            class="action-btn primary">إضافة للفاتورة</button></form>
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">النوع</th>
-                                    <th scope="col">البند</th>
-                                    <th scope="col">الكمية</th>
-                                    <th scope="col">السعر</th>
-                                    <th scope="col">الإجمالي</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="5">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                </div>
+
+                <div class="pos-layout">
+
+            <!-- المنتجات -->
+            <section class="products-section">
+
+                <div class="products-toolbar">
+                    <div class="search-box">
+                        <i class="fa-solid fa-search"></i>
+                        <input type="text" id="productSearch" placeholder="ابحث عن منتج أو خدمة...">
                     </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>الدفع</h3>
+                </div>
+
+                <div class="categories" id="categories">
+                    <button class="category active" data-category="all">الكل</button>
+                    <button class="category" data-category="subscriptions">الاشتراكات</button>
+                    <button class="category" data-category="products">المنتجات</button>
+                    <button class="category" data-category="drinks">المشروبات</button>
+                    <button class="category" data-category="services">الخدمات</button>
+                </div>
+
+                <div class="products-heading">
+                    <h3>الأصناف المتاحة</h3>
+                    <span id="productsCount">0 صنف</span>
+                </div>
+
+                <div class="products-grid" id="productsGrid"></div>
+
+            </section>
+
+            <!-- الفاتورة -->
+            <aside class="cart-section">
+
+                <div class="cart-header">
+                    <div>
+                        <h3><i class="fa-solid fa-cart-shopping"></i> الفاتورة الحالية</h3>
+                        <span id="cartCount">0 أصناف</span>
                     </div>
-                    <p class="total">الإجمالي: <span id="grandTotal">0 ₪</span></p>
-                    <div class="form-grid"><label>وسيلة الدفع<select id="payMethod">
-                                <option>بال باي</option>
-                                <option>جوال باي</option>
-                                <option>بنك فلسطين</option>
-                            </select></label>
-                        <button type="button" class="action-btn primary" id="confirmPay">تأكيد استلام المبلغ وإصدار
-                            الإيصال</button>
+                    <button class="clear-cart" id="clearCart">
+                        <i class="fa-regular fa-trash-can"></i>
+                        تفريغ
+                    </button>
+                </div>
+
+                <div class="customer-box">
+                    <label>العميل</label>
+                    <input type="text" id="customerName" placeholder="اسم العميل">
+                    <input type="tel" id="customerPhone" placeholder="رقم الهاتف">
+                </div>
+
+                <div class="cart-items" id="cartItems">
+                    <div class="empty-cart">
+                        <i class="fa-solid fa-basket-shopping"></i>
+                        <p>الفاتورة فارغة</p>
+                        <span>اختر المنتجات لإضافتها إلى الفاتورة</span>
                     </div>
-                    <p>رقم المحفظة أو الحساب أو رمز QR: يُضاف من بيانات المحافظ.</p>
-                </section>
-                <footer class="footer">
-                    جميع الحقوق محفوظة © مدار تك
-                </footer>
+                </div>
+
+                <div class="cart-summary">
+                    <div>
+                        <span>عدد الأصناف</span>
+                        <strong id="summaryCount">0</strong>
+                    </div>
+                    <div>
+                        <span>المجموع الفرعي</span>
+                        <strong id="subtotal">0.00 ₪</strong>
+                    </div>
+                    <div class="discount-row">
+                        <span>الخصم</span>
+                        <input type="number" id="discount" min="0" value="0">
+                    </div>
+                    <div class="total-row">
+                        <span>الإجمالي النهائي</span>
+                        <strong id="total">0.00 ₪</strong>
+                    </div>
+                </div>
+
+                <button class="checkout-btn" id="checkoutBtn">
+                    إتمام البيع
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+
+            </aside>
+
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- نافذة الدفع -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="payment-modal">
+
+            <button class="close-modal" id="closeModal">&times;</button>
+
+            <h3>إتمام عملية الدفع</h3>
+            <p>اختر وسيلة الدفع المناسبة</p>
+            <div class="payment-methods">
+                
+                <label class="payment-option">
+                    <input type="radio" name="payment" value="PalPay">
+
+                    <div class="payment-card">
+                        <img src="../assets/images/PALPAY.jpg" alt="PalPay">
+                        <span>PalPay</span>
+                    </div>
+                </label>
+                
+                <label class="payment-option">
+                    <input type="radio" name="payment" value="محفظة الجوال">
+
+                    <div class="payment-card">
+                        <img src="../assets/images/jawwalPay.png" alt="محفظة الجوال">
+                        <span> جوال بي</span>
+                    </div>
+                </label>
+
+
+                <label class="payment-option">
+                    <input type="radio" name="payment" value="بنك فلسطين">
+
+                    <div class="payment-card">
+                        <img src="../assets/images/bank-palestine.jpg" alt="بنك فلسطين">
+                        <span>بنك فلسطين</span>
+                    </div>
+                </label>
 
             </div>
 
-        </main>
 
+            <div class="payment-total">
+                الإجمالي:
+                <strong id="paymentTotal">0.00 ₪</strong>
+            </div>
+
+            <button class="confirm-payment" id="confirmPayment">
+                تأكيد استلام المبلغ
+            </button>
+
+        </div>
     </div>
 
     <div class="toast" id="toast" role="status"></div>
