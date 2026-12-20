@@ -34,7 +34,7 @@
         <aside class="sidebar" id="sidebar">
 
             <div class="brand">
-                <img src="../assets/images/logo-icon2.png" alt="مدار تك">
+                <img src="../assets/images/logo/logo-icon2.png" alt="مدار تك">
             </div>
 
             <nav class="navigation">
@@ -160,7 +160,299 @@
 
             </header>
 
-            <div class="dashboard-content">
+<!-- Customers Page Content -->
+<div class="dashboard-content customers-page">
+
+    <!-- Page Heading -->
+    <section class="page-heading customers-heading">
+        <div>
+            <h1>العملاء</h1>
+            <p>إدارة بيانات العملاء ومتابعة اشتراكاتهم ومدفوعاتهم وفواتيرهم.</p>
+        </div>
+
+        <button type="button" class="customers-add-btn">
+            <i data-lucide="user-plus"></i>
+            <span>إضافة عميل جديد</span>
+        </button>
+    </section>
+
+    <!-- Statistics -->
+    <section class="customers-stats">
+
+        <article class="customer-stat-card">
+            <div class="customer-stat-icon navy">
+                <i data-lucide="users"></i>
+            </div>
+            <div>
+                <span>إجمالي العملاء</span>
+                <h2>--</h2>
+                <small>جميع العملاء المسجلين</small>
+            </div>
+        </article>
+
+        <article class="customer-stat-card">
+            <div class="customer-stat-icon lime">
+                <i data-lucide="user-plus"></i>
+            </div>
+            <div>
+                <span>عملاء جدد</span>
+                <h2>--</h2>
+                <small>خلال هذا الشهر</small>
+            </div>
+        </article>
+
+        <article class="customer-stat-card">
+            <div class="customer-stat-icon green">
+                <i data-lucide="calendar-check"></i>
+            </div>
+            <div>
+                <span>اشتراكات نشطة</span>
+                <h2>--</h2>
+                <small>الاشتراكات الحالية</small>
+            </div>
+        </article>
+
+        <article class="customer-stat-card">
+            <div class="customer-stat-icon orange">
+                <i data-lucide="calendar-clock"></i>
+            </div>
+            <div>
+                <span>قريبة الانتهاء</span>
+                <h2>--</h2>
+                <small>تحتاج إلى متابعة</small>
+            </div>
+        </article>
+
+    </section>
+
+    <!-- Add Customer Form -->
+    <section class="panel customers-form-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h3>إضافة عميل</h3>
+                <p>أدخل بيانات العميل لإضافته إلى قائمة العملاء.</p>
+            </div>
+
+            <span class="section-icon">
+                <i data-lucide="user-round-plus"></i>
+            </span>
+        </div>
+
+        <form class="customers-form">
+
+            <label>
+                اسم العميل
+                <input type="text" placeholder="أدخل اسم العميل">
+            </label>
+
+            <label>
+                رقم الجوال
+                <input type="tel" placeholder="05XXXXXXXX">
+            </label>
+
+            <label>
+                البريد الإلكتروني
+                <input type="email" placeholder="example@email.com">
+            </label>
+
+            <label>
+                تاريخ التسجيل
+                <input type="date">
+            </label>
+
+            <div class="customers-form-actions">
+                <button type="button" class="action-btn primary">
+                    <i data-lucide="plus"></i>
+                    إضافة العميل
+                </button>
+
+                <button type="reset" class="action-btn secondary">
+                    إلغاء
+                </button>
+            </div>
+
+        </form>
+    </section>
+
+    <!-- Customers List -->
+    <section class="panel customers-list-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h3>قائمة العملاء</h3>
+                <p>عرض وإدارة بيانات العملاء المسجلين.</p>
+            </div>
+
+            <span class="section-icon">
+                <i data-lucide="contact-round"></i>
+            </span>
+        </div>
+
+        <div class="customers-toolbar">
+
+            <div class="customers-search">
+                <i data-lucide="search"></i>
+                <input type="search"
+                    placeholder="ابحث باسم العميل أو رقم الجوال...">
+            </div>
+
+            <select aria-label="تصفية العملاء">
+                <option value="">جميع العملاء</option>
+                <option value="new">العملاء الجدد</option>
+                <option value="active">لديهم اشتراكات</option>
+            </select>
+
+        </div>
+
+        <div class="table-wrapper">
+            <table class="customers-table">
+
+                <thead>
+                    <tr>
+                        <th>العميل</th>
+                        <th>رقم الجوال</th>
+                        <th>تاريخ التسجيل</th>
+                        <th>الاشتراكات</th>
+                        <th>إجمالي المشتريات</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr class="empty">
+                        <td colspan="6">
+                            <div class="customers-empty">
+                                <i data-lucide="users"></i>
+                                <strong>لا يوجد عملاء حتى الآن</strong>
+                                <span>ستظهر بيانات العملاء هنا بعد إضافتهم.</span>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+    </section>
+
+    <!-- Subscriptions -->
+    <section class="panel customers-record-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h3>سجل الاشتراكات</h3>
+                <p>متابعة اشتراكات العملاء وتواريخ انتهائها.</p>
+            </div>
+
+            <span class="section-icon">
+                <i data-lucide="calendar-days"></i>
+            </span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>العميل</th>
+                        <th>نوع الاشتراك</th>
+                        <th>تاريخ البداية</th>
+                        <th>تاريخ الانتهاء</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr class="empty">
+                        <td colspan="5">لا توجد اشتراكات مسجلة بعد</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <!-- Payments -->
+    <section class="panel customers-record-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h3>سجل المدفوعات</h3>
+                <p>عرض العمليات المالية الخاصة بالعملاء.</p>
+            </div>
+
+            <span class="section-icon">
+                <i data-lucide="wallet"></i>
+            </span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>العميل</th>
+                        <th>المبلغ</th>
+                        <th>وسيلة الدفع</th>
+                        <th>التاريخ</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr class="empty">
+                        <td colspan="5">لا توجد مدفوعات مسجلة بعد</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <!-- Customer Invoices -->
+    <section class="panel customers-record-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h3>فواتير العملاء</h3>
+                <p>متابعة الفواتير المرتبطة بكل عميل.</p>
+            </div>
+
+            <span class="section-icon">
+                <i data-lucide="receipt"></i>
+            </span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>رقم الفاتورة</th>
+                        <th>العميل</th>
+                        <th>المبلغ</th>
+                        <th>التاريخ</th>
+                        <th>وسيلة الدفع</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr class="empty">
+                        <td colspan="5">لا توجد فواتير مسجلة بعد</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        جميع الحقوق محفوظة © مدار تك
+    </footer>
+
+</div>
+
+
+            <!-- <div class="dashboard-content">
                 <section class="page-heading">
                     <div>
                         <h1>العملاء</h1>
@@ -263,7 +555,7 @@
                     جميع الحقوق محفوظة © مدار تك
                 </footer>
 
-            </div>
+            </div> -->
 
         </main>
 

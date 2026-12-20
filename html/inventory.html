@@ -24,6 +24,7 @@
     <!-- App -->
     <script defer src="../js/script.js"></script>
     <script defer src="../js/pages.js"></script>
+    <script defer src="../js/inventory.js"></script>
 </head>
 
 <body>
@@ -34,7 +35,7 @@
         <aside class="sidebar" id="sidebar">
 
             <div class="brand">
-                <img src="../assets/images/logo-icon2.png" alt="مدار تك">
+                <img src="../assets/images/logo/logo-icon2.png" alt="مدار تك">
             </div>
 
             <nav class="navigation">
@@ -160,7 +161,335 @@
 
             </header>
 
-            <div class="dashboard-content">
+<div class="dashboard-content inventory-page">
+
+    <!-- Page Heading -->
+    <section class="page-heading inventory-heading">
+        <div>
+            <h1>المنتجات والمخزون</h1>
+            <p>إدارة المنتجات والكميات ومتابعة حركة المخزون.</p>
+        </div>
+
+        <button class="inventory-add-btn" type="button"
+            onclick="document.getElementById('productName').focus()">
+            <i data-lucide="plus"></i>
+            إضافة منتج جديد
+        </button>
+    </section>
+
+    <!-- Statistics -->
+    <section class="inventory-stats">
+
+        <article class="inventory-stat">
+            <div class="inventory-stat-icon navy">
+                <i data-lucide="package"></i>
+            </div>
+            <div>
+                <span>إجمالي المنتجات</span>
+                <h2 id="totalProducts">0</h2>
+                <small>جميع المنتجات المسجلة</small>
+            </div>
+        </article>
+
+        <article class="inventory-stat">
+            <div class="inventory-stat-icon green">
+                <i data-lucide="package-check"></i>
+            </div>
+            <div>
+                <span>المنتجات المتوفرة</span>
+                <h2 id="availableProducts">0</h2>
+                <small>منتجات متاحة للبيع</small>
+            </div>
+        </article>
+
+        <article class="inventory-stat">
+            <div class="inventory-stat-icon orange">
+                <i data-lucide="alert-triangle"></i>
+            </div>
+            <div>
+                <span>مخزون منخفض</span>
+                <h2 id="lowProducts">0</h2>
+                <small>تحتاج إلى إعادة توفير</small>
+            </div>
+        </article>
+
+        <article class="inventory-stat">
+            <div class="inventory-stat-icon red">
+                <i data-lucide="package-x"></i>
+            </div>
+            <div>
+                <span>منتجات نافدة</span>
+                <h2 id="outProducts">0</h2>
+                <small>الكمية وصلت إلى صفر</small>
+            </div>
+        </article>
+
+    </section>
+
+    <!-- Add Product -->
+    <section class="panel inventory-panel" id="addProductPanel">
+
+        <div class="panel-heading inventory-panel-heading">
+            <div class="inventory-title">
+                <div class="section-icon">
+                    <i data-lucide="package-plus"></i>
+                </div>
+                <div>
+                    <h3>إضافة منتج جديد</h3>
+                    <p>أدخلي بيانات المنتج لإضافته إلى المخزون.</p>
+                </div>
+            </div>
+        </div>
+
+        <form id="productForm" class="inventory-form">
+
+            <label>
+                اسم المنتج
+                <input type="text" id="productName"
+                    placeholder="مثال: قهوة تركية" required>
+            </label>
+
+            <label>
+                التصنيف
+                <select id="productCategory" required>
+                    <option value="">اختاري التصنيف</option>
+                    <option value="المشروبات الساخنة">المشروبات الساخنة</option>
+                    <option value="المشروبات الباردة">المشروبات الباردة</option>
+                    <option value="الوجبات">الوجبات</option>
+                    <option value="الحلويات">الحلويات</option>
+                    <option value="الإضافات">الإضافات</option>
+                    <option value="أخرى">أخرى</option>
+                </select>
+            </label>
+
+            <label>
+                سعر البيع (₪)
+                <input type="number" id="productPrice"
+                    min="0.01" step="0.01" placeholder="0.00" required>
+            </label>
+
+            <label>
+                الكمية الحالية
+                <input type="number" id="productQuantity"
+                    min="0" step="1" placeholder="0" required>
+            </label>
+
+            <label>
+                حد التنبيه الأدنى
+                <input type="number" id="productMinimum"
+                    min="0" step="1" value="5" required>
+            </label>
+
+            <div class="inventory-form-actions">
+                <button type="submit" class="inventory-primary-btn">
+                    <i data-lucide="plus-circle"></i>
+                    حفظ المنتج
+                </button>
+                <button type="reset" class="inventory-secondary-btn">
+                    إلغاء
+                </button>
+            </div>
+
+        </form>
+    </section>
+
+    <!-- Products Table -->
+    <section class="panel inventory-panel">
+
+        <div class="panel-heading inventory-panel-heading">
+            <div>
+                <h3>قائمة المنتجات</h3>
+                <p>عرض وإدارة جميع المنتجات الموجودة في المخزون.</p>
+            </div>
+
+            <span class="inventory-count" id="displayedProducts">0 منتج</span>
+        </div>
+
+        <div class="inventory-toolbar">
+
+            <div class="inventory-search">
+                <i data-lucide="search"></i>
+                <input type="search" id="productSearch"
+                    placeholder="ابحث عن اسم المنتج...">
+            </div>
+
+            <select id="categoryFilter">
+                <option value="">جميع التصنيفات</option>
+                <option value="المشروبات الساخنة">المشروبات الساخنة</option>
+                <option value="المشروبات الباردة">المشروبات الباردة</option>
+                <option value="الوجبات">الوجبات</option>
+                <option value="الحلويات">الحلويات</option>
+                <option value="الإضافات">الإضافات</option>
+                <option value="أخرى">أخرى</option>
+            </select>
+
+            <select id="stockFilter">
+                <option value="">جميع الحالات</option>
+                <option value="available">متوفر</option>
+                <option value="low">منخفض</option>
+                <option value="out">نافد</option>
+            </select>
+
+        </div>
+
+        <div class="table-wrapper inventory-table-wrapper">
+            <table class="inventory-table">
+                <thead>
+                    <tr>
+                        <th>المنتج</th>
+                        <th>التصنيف</th>
+                        <th>سعر البيع</th>
+                        <th>الكمية</th>
+                        <th>حالة المخزون</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+
+                <tbody id="productsTableBody">
+                    <tr class="empty">
+                        <td colspan="6">لا توجد منتجات حالياً.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <!-- Stock Movement -->
+    <section class="panel inventory-panel">
+
+        <div class="panel-heading inventory-panel-heading">
+            <div class="inventory-title">
+                <div class="section-icon">
+                    <i data-lucide="arrow-left-right"></i>
+                </div>
+                <div>
+                    <h3>تسجيل حركة المخزون</h3>
+                    <p>تحديث كميات المنتجات وتوثيق سبب التغيير.</p>
+                </div>
+            </div>
+        </div>
+
+        <form id="movementForm" class="inventory-form">
+
+            <label>
+                المنتج
+                <select id="movementProduct" required>
+                    <option value="">اختاري المنتج</option>
+                </select>
+            </label>
+
+            <label>
+                نوع الحركة
+                <select id="movementType" required>
+                    <option value="">اختاري نوع الحركة</option>
+                    <option value="purchase">وارد (شراء)</option>
+                    <option value="sale">مباع</option>
+                    <option value="return">مرتجع</option>
+                    <option value="damaged">تالف</option>
+                    <option value="internal">استهلاك داخلي</option>
+                </select>
+            </label>
+
+            <label>
+                الكمية
+                <input type="number" id="movementQuantity"
+                    min="1" step="1" placeholder="أدخلي الكمية" required>
+            </label>
+
+            <label>
+                التاريخ
+                <input type="date" id="movementDate" required>
+            </label>
+
+            <label>
+                الموظف المسؤول
+                <input type="text" id="movementEmployee"
+                    placeholder="اسم الموظف" required>
+            </label>
+
+            <label>
+                ملاحظات
+                <input type="text" id="movementNotes"
+                    placeholder="ملاحظات إضافية (اختياري)">
+            </label>
+
+            <div class="inventory-form-actions">
+                <button type="submit" class="inventory-primary-btn">
+                    <i data-lucide="save"></i>
+                    تسجيل الحركة
+                </button>
+            </div>
+
+        </form>
+
+    </section>
+
+    <!-- Movement History -->
+    <section class="panel inventory-panel">
+
+        <div class="panel-heading inventory-panel-heading">
+            <div>
+                <h3>سجل حركة المخزون</h3>
+                <p>متابعة جميع عمليات التوريد والبيع والتعديل.</p>
+            </div>
+        </div>
+
+        <div class="table-wrapper inventory-table-wrapper">
+            <table class="inventory-table">
+                <thead>
+                    <tr>
+                        <th>المنتج</th>
+                        <th>نوع الحركة</th>
+                        <th>الكمية</th>
+                        <th>الرصيد بعد الحركة</th>
+                        <th>التاريخ</th>
+                        <th>الموظف المسؤول</th>
+                        <th>ملاحظات</th>
+                    </tr>
+                </thead>
+
+                <tbody id="movementTableBody">
+                    <tr class="empty">
+                        <td colspan="7">لا توجد حركات مسجلة بعد.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <!-- Stock Alerts -->
+    <section class="panel inventory-panel">
+
+        <div class="panel-heading inventory-panel-heading">
+            <div class="inventory-title">
+                <div class="section-icon warning-section-icon">
+                    <i data-lucide="bell-ring"></i>
+                </div>
+                <div>
+                    <h3>تنبيهات المخزون</h3>
+                    <p>المنتجات التي تحتاج إلى متابعة.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="stockAlerts" class="inventory-alerts">
+            <div class="inventory-no-alerts">
+                <i data-lucide="check-circle-2"></i>
+                <span>لا توجد تنبيهات حالياً.</span>
+            </div>
+        </div>
+
+    </section>
+
+    <footer class="footer">
+        جميع الحقوق محفوظة © مدار تك
+    </footer>
+
+</div>
+
+            <!-- <div class="dashboard-content">
                 <section class="page-heading">
                     <div>
                         <h1>المنتجات والمخزون</h1>
@@ -234,7 +563,7 @@
                     جميع الحقوق محفوظة © مدار تك
                 </footer>
 
-            </div>
+            </div> -->
 
         </main>
 
