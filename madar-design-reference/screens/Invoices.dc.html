@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الفواتير - مدار تك</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#021627}
+a{color:#D5E159}a:hover{color:#E8F08A}
+.t{width:100%;min-width:640px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th{color:#7F96AC;font-weight:500;text-align:right;padding:14px 16px;border-bottom:1px solid #12365A;background:#05213A}
+.t td{padding:15px 16px;border-bottom:1px solid #0F2F4D;color:#DCE6EF}
+.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;gap:16px;padding:16px;box-sizing:border-box;min-height:100vh;background:#021627;font-family:'IBM Plex Sans Arabic',sans-serif;color:#EEF3F8">
+<div style="flex:1 1 260px;max-width:100%;display:flex;flex-direction:column"><dc-import name="Sidebar" active="invoices" hint-size="100%,868px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px;padding:10px 14px 30px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px">
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#7F96AC">العمليات <span style="color:#3C5C7B">/</span> الفواتير</span><h1 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:32px;font-weight:500">الفواتير</h1></div>
+<button type="button" style="height:46px;padding:0 18px;border-radius:14px;border:1px solid #1C4468;background:#062640;color:#EEF3F8;font:inherit;font-size:14px;font-weight:600;cursor:pointer">تصدير</button>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;background:#D5E159;color:#03213D;font-size:13px;font-weight:700">الكل · 4</span>
+<span style="display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;background:#062640;border:1px solid #12365A;font-size:13px;color:#C3D1DE">مؤكدة · 3</span>
+<span style="display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;background:#062640;border:1px solid #12365A;font-size:13px;color:#C3D1DE">بانتظار التأكيد · 1</span>
+<span style="display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;background:#062640;border:1px solid #12365A;font-size:13px;color:#C3D1DE">كانون الأول 2026</span>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+<section style="flex:999 1 520px;min-width:0;background:#062640;border:1px solid #12365A;border-radius:24px;overflow:hidden">
+<div style="overflow-x:auto">
+<table class="t">
+<thead><tr><th scope="col" style="width:14%">الفاتورة</th><th scope="col" style="width:24%">العميل</th><th scope="col" style="width:18%">التاريخ</th><th scope="col" style="width:16%">الدفع</th><th scope="col" style="width:14%">المبلغ</th><th scope="col" style="width:14%">الحالة</th></tr></thead>
+<tbody>
+<tr><td style="font-family:'Readex Pro',sans-serif;color:#9AAFC3">#1004</td><td>نور أحمد</td><td>20/12/2026</td><td>جوال باي</td><td style="font-family:'Readex Pro',sans-serif;font-weight:500">45 ₪</td><td><span style="font-size:12px;color:#F7B955;background:rgba(247,185,85,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">بانتظار</span></td></tr>
+<tr><td style="font-family:'Readex Pro',sans-serif;color:#9AAFC3">#1003</td><td>محمد علي</td><td>19/12/2026</td><td>بنك فلسطين</td><td style="font-family:'Readex Pro',sans-serif;font-weight:500">200 ₪</td><td><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">مؤكد</span></td></tr>
+<tr><td style="font-family:'Readex Pro',sans-serif;color:#D5E159;font-weight:600;background:#0B3152;box-shadow:inset -3px 0 0 #D5E159">#1002</td><td style="background:#0B3152">سارة خالد</td><td style="background:#0B3152">16/12/2026</td><td style="background:#0B3152">بال باي</td><td style="font-family:'Readex Pro',sans-serif;font-weight:500;background:#0B3152">80 ₪</td><td style="background:#0B3152"><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">مؤكد</span></td></tr>
+<tr><td style="font-family:'Readex Pro',sans-serif;color:#9AAFC3">#1001</td><td>أحمد محمد</td><td>06/12/2026</td><td>جوال باي</td><td style="font-family:'Readex Pro',sans-serif;font-weight:500">150 ₪</td><td><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">مؤكد</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<aside aria-label="معاينة الإيصال" style="flex:1 1 320px;min-width:0;background:#031B31;border:1px solid #12365A;border-radius:28px;padding:26px;display:flex;flex-direction:column;align-items:center;gap:18px">
+<div style="width:100%;max-width:300px;background:#FBFBF7;color:#03213D;border-radius:18px 18px 6px 6px;padding:24px 22px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);font-size:12px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center"><img src="/_blob/1363d218ae071e09013506291946dc26" alt="مدار تك" style="width:52px;height:52px;border-radius:14px"><b style="font-family:'Readex Pro',sans-serif;font-size:16px;font-weight:600">مدار تك</b><span style="color:#5B6B7F">مساحة عمل وقهوة</span></div>
+<div style="border-top:1.5px dashed #C8D0D9"></div>
+<div style="display:flex;justify-content:space-between;color:#5B6B7F"><span>فاتورة #1002</span><span>16/12/2026 · 14:20</span></div>
+<div style="display:flex;justify-content:space-between;color:#5B6B7F"><span>العميل</span><b style="color:#03213D">سارة خالد</b></div>
+<div style="border-top:1.5px dashed #C8D0D9"></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span>قهوة × 3</span><b style="font-family:'Readex Pro',sans-serif;font-weight:500">30.00</b></div>
+<div style="display:flex;justify-content:space-between"><span>برنجلز بابركا × 2</span><b style="font-family:'Readex Pro',sans-serif;font-weight:500">26.00</b></div>
+<div style="display:flex;justify-content:space-between"><span>Milka سادة × 2</span><b style="font-family:'Readex Pro',sans-serif;font-weight:500">14.00</b></div>
+<div style="display:flex;justify-content:space-between"><span>شاي × 2</span><b style="font-family:'Readex Pro',sans-serif;font-weight:500">10.00</b></div>
+</div>
+<div style="border-top:1.5px dashed #C8D0D9"></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:14px">الإجمالي</b><b style="font-family:'Readex Pro',sans-serif;font-size:24px;font-weight:600">80.00 ₪</b></div>
+<div style="display:flex;justify-content:space-between;color:#5B6B7F"><span>طريقة الدفع</span><span>بال باي · مؤكد</span></div>
+<div style="display:flex;justify-content:center;gap:2px;height:38px;margin-top:4px" aria-hidden="true">
+<i style="width:2px;background:#03213D"></i><i style="width:1px;background:#03213D"></i><i style="width:3px;background:#03213D"></i><i style="width:1px;background:#03213D"></i><i style="width:2px;background:#03213D"></i><i style="width:4px;background:#03213D"></i><i style="width:1px;background:#03213D"></i><i style="width:2px;background:#03213D"></i><i style="width:1px;background:#03213D"></i><i style="width:3px;background:#03213D"></i><i style="width:2px;background:#03213D"></i><i style="width:1px;background:#03213D"></i><i style="width:4px;background:#03213D"></i><i style="width:2px;background:#03213D"></i><i style="width:1px;background:#03213D"></i><i style="width:3px;background:#03213D"></i><i style="width:1px;background:#03213D"></i><i style="width:2px;background:#03213D"></i>
+</div>
+<span style="text-align:center;color:#5B6B7F">شكراً لزيارتكم مدار تك</span>
+</div>
+<div style="display:flex;gap:10px;width:100%;max-width:300px">
+<button type="button" style="flex:1;height:48px;border:none;border-radius:14px;background:#D5E159;color:#03213D;font:inherit;font-size:14px;font-weight:700;cursor:pointer">إعادة الطباعة</button>
+<button type="button" style="flex:1;height:48px;border-radius:14px;border:1px solid #1C4468;background:transparent;color:#EEF3F8;font:inherit;font-size:14px;font-weight:600;cursor:pointer">تحميل PDF</button>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

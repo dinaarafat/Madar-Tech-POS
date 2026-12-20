@@ -2,506 +2,431 @@
 <html lang="ar" dir="rtl">
 
 <head>
-    <!-- تحديد ترميز الصفحة ودعم اللغة العربية -->
     <meta charset="UTF-8">
-
-    <!-- جعل الصفحة متجاوبة مع مختلف أحجام الشاشات -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#03213D">
+    <title>الكاشير | مدار تك</title>
 
-    <!-- استدعاء ملف إدارة حالة القائمة الجانبية -->
+    <!-- Restores theme and sidebar state before first paint -->
     <script src="../js/sidebar-state.js"></script>
 
-    <!-- عنوان الصفحة الذي يظهر في تبويب المتصفح -->
-    <title> الكاشير | مدار تك</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo/logo-icon2.png">
 
-    <!-- الاتصال المسبق بخطوط Google Fonts لتحسين سرعة التحميل -->
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
-    <!-- استيراد خط Cairo المستخدم في واجهة النظام -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- ربط ملف التنسيقات العامة للنظام -->
+    <!-- CSS -->
     <link rel="stylesheet" href="../css/style.css">
-
-    <!-- ربط ملف التنسيقات الخاص بصفحة نقطة البيع -->
     <link rel="stylesheet" href="../css/pos.css">
 
-    <!-- استيراد مكتبة Lucide لعرض الأيقونات -->
+    <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
         integrity="sha384-lTvCvhzrawxqErQhhTLFaLDJWXCN04bDuTu6mUHH87XNTXtLEpZR4llgUPQld/i6"
         crossorigin="anonymous"></script>
 
-    <!-- ربط ملف JavaScript المسؤول عن الوظائف العامة للنظام -->
+    <!-- App -->
     <script defer src="../js/script.js"></script>
-
-    <!-- ربط ملف JavaScript المسؤول عن وظائف نقطة البيع -->
+    <script defer src="../js/catalog.js"></script>
     <script defer src="../js/pos.js"></script>
 </head>
 
-<body>
+<body class="pos-body">
 
-    <!-- الحاوية الرئيسية التي تضم جميع عناصر التطبيق -->
     <div class="app">
 
-        <!-- ================= القائمة الجانبية ================= -->
+        <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
-            <!-- شعار المؤسسة -->
-            <div class="brand">
-                <img src="../assets/images/logo/logo-icon2.png" alt="مدار تك">
-            </div>
+            <a href="../index.html" class="brand" aria-label="مدار تك، لوحة التحكم">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-text">
+                    <strong>مدار تك</strong>
+                    <small>مساحة عمل وكافيه</small>
+                </span>
+            </a>
 
-            <!-- روابط التنقل بين صفحات النظام -->
-            <nav class="navigation">
+            <nav class="navigation" aria-label="القائمة الرئيسية">
 
-                <!-- القسم الأول من القائمة -->
-                <span class="nav-title">القائمة الرئيسية</span>
+                <span class="nav-title">الرئيسية</span>
 
-                <!-- الانتقال إلى لوحة التحكم -->
-                <a href="../index.html" class="nav-link">
+                <a href="../index.html" class="nav-link" aria-label="لوحة التحكم">
                     <i data-lucide="layout-dashboard"></i>
-                    <span>لوحة التحكم</span>
+                    <span class="nav-label">لوحة التحكم</span>
                 </a>
 
-                <!-- صفحة الكاشير ونقطة البيع الحالية -->
-                <a href="pos.html" class="nav-link active">
+                <a href="pos.html" class="nav-link active" aria-current="page" aria-label="الكاشير">
                     <i data-lucide="shopping-cart"></i>
-                    <span>الكاشير</span>
+                    <span class="nav-label">الكاشير</span>
                 </a>
 
-                <!-- الانتقال إلى إدارة العملاء -->
-                <a href="customers.html" class="nav-link">
+                <a href="customers.html" class="nav-link" aria-label="العملاء">
                     <i data-lucide="users"></i>
-                    <span>العملاء</span>
+                    <span class="nav-label">العملاء</span>
                 </a>
 
-                <!-- الانتقال إلى إدارة الاشتراكات -->
-                <a href="subscriptions.html" class="nav-link">
+                <a href="subscriptions.html" class="nav-link" aria-label="الاشتراكات، 12 منتهية">
                     <i data-lucide="credit-card"></i>
-                    <span>الاشتراكات</span>
+                    <span class="nav-label">الاشتراكات</span>
+                    <span class="nav-count" aria-hidden="true">12</span>
                 </a>
 
-                <!-- القسم الخاص بإدارة العمليات -->
-                <span class="nav-title">إدارة العمليات</span>
+                <span class="nav-title">العمليات</span>
 
-                <!-- الانتقال إلى إدارة المنتجات والمخزون -->
-                <a href="inventory.html" class="nav-link">
+                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
-                    <span>المنتجات والمخزون</span>
+                    <span class="nav-label">المنتجات والمخزون</span>
+                    <span class="nav-count" aria-hidden="true">5</span>
                 </a>
 
-                <!-- الانتقال إلى إدارة المشتريات والموردين -->
-                <a href="purchases.html" class="nav-link">
+                <a href="purchases.html" class="nav-link" aria-label="المشتريات والموردون">
                     <i data-lucide="truck"></i>
-                    <span>المشتريات والموردون</span>
+                    <span class="nav-label">المشتريات والموردون</span>
                 </a>
 
-                <!-- الانتقال إلى صفحة المصروفات -->
-                <a href="expenses.html" class="nav-link">
+                <a href="expenses.html" class="nav-link" aria-label="المصروفات">
                     <i data-lucide="wallet"></i>
-                    <span>المصروفات</span>
+                    <span class="nav-label">المصروفات</span>
                 </a>
 
-                <!-- الانتقال إلى صفحة الفواتير -->
-                <a href="invoices.html" class="nav-link">
+                <a href="invoices.html" class="nav-link" aria-label="الفواتير">
                     <i data-lucide="receipt"></i>
-                    <span>الفواتير</span>
+                    <span class="nav-label">الفواتير</span>
                 </a>
 
-                <!-- القسم الخاص بإدارة النظام -->
                 <span class="nav-title">الإدارة</span>
 
-                <!-- الانتقال إلى التقارير والإحصائيات -->
-                <a href="reports.html" class="nav-link">
+                <a href="reports.html" class="nav-link" aria-label="التقارير والإحصائيات">
                     <i data-lucide="chart-no-axes-combined"></i>
-                    <span>التقارير والإحصائيات</span>
+                    <span class="nav-label">التقارير والإحصائيات</span>
                 </a>
 
-                <!-- الانتقال إلى إعدادات النظام -->
-                <a href="settings.html" class="nav-link">
+                <a href="settings.html" class="nav-link" aria-label="الإعدادات">
                     <i data-lucide="settings"></i>
-                    <span>الإعدادات</span>
+                    <span class="nav-label">الإعدادات</span>
                 </a>
+
             </nav>
 
-            <!-- زر تسجيل الخروج من النظام -->
-            <button type="button" class="logout" id="logoutBtn">
+            <div class="shift-card">
+                <span class="avatar" aria-hidden="true">ك</span>
+                <span class="shift-info">
+                    <strong>موظف الكاشير</strong>
+                    <small>الوردية مفتوحة منذ 8:00 ص</small>
+                </span>
+            </div>
+
+            <button type="button" class="logout" id="logoutBtn" aria-label="تسجيل الخروج">
                 <i data-lucide="log-out"></i>
                 <span>تسجيل الخروج</span>
             </button>
+
         </aside>
 
-        <!-- طبقة خلفية تظهر عند فتح القائمة الجانبية في الشاشات الصغيرة -->
         <div class="overlay" id="overlay"></div>
 
-        <!-- ================= المحتوى الرئيسي ================= -->
+        <!-- Main Content -->
         <main class="main-content">
 
-            <!-- الشريط العلوي للصفحة -->
+            <!-- Header -->
             <header class="header">
 
-                <!-- عنوان الصفحة وزر القائمة الجانبية -->
-                <div class="header-right">
-
-                    <!-- زر إظهار وإخفاء القائمة الجانبية -->
+                <div class="header-start">
                     <button type="button" class="icon-btn" id="menuBtn" aria-controls="sidebar" aria-label="القائمة">
-                        <i data-lucide="menu"></i>
+                        <i data-lucide="panel-right"></i>
                     </button>
 
-                    <!-- اسم الصفحة الحالية -->
-                    <h3>الكاشير</h3>
+                    <nav class="breadcrumb" aria-label="مسار الصفحة">
+                        <span class="crumb-root">مدار تك</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span aria-current="page">الكاشير</span>
+                    </nav>
                 </div>
 
-                <!-- العناصر الموجودة في الجهة المقابلة من الشريط العلوي -->
-                <div class="header-left">
+                <div class="header-end">
 
-                    <!-- عرض التاريخ الحالي -->
-                    <span class="current-date" id="currentDate"></span>
+                    <span class="header-date" id="currentDate"></span>
 
-                    <!-- ================= الإشعارات ================= -->
+                    <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="الوضع الداكن">
+                        <i data-lucide="moon" class="icon-moon"></i>
+                        <i data-lucide="sun" class="icon-sun"></i>
+                    </button>
+
                     <div class="notification-wrapper">
 
-                        <!-- زر عرض الإشعارات -->
-                        <button type="button" class="icon-btn notification-btn" id="notificationBtn"
-                            aria-controls="notificationPanel" aria-label="الإشعارات" aria-expanded="false">
-
+                        <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
+                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
                             <i data-lucide="bell"></i>
-
-                            <!-- عدد الإشعارات -->
-                            <span class="notification-count">2</span>
+                            <span class="notification-count" aria-hidden="true">3</span>
                         </button>
 
-                        <!-- لوحة الإشعارات التي تظهر عند الضغط على الزر -->
                         <div class="notification-panel" id="notificationPanel" hidden>
-                            <h4>الإشعارات</h4>
-                            <p>راجع أسعار منتجات الكافي قبل تفعيل بيعها.</p>
-                            <p>تأكد من مطابقة المبلغ قبل تأكيد الدفع.</p>
+
+                            <div class="notification-head">
+                                <h4>الإشعارات</h4>
+                                <span class="badge plain">3 جديدة</span>
+                            </div>
+
+                            <ul>
+                                <li class="notification-item">
+                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
+                                    <div>
+                                        <p>المياه المعدنية قاربت على النفاد.</p>
+                                        <small>المتبقي 5 من حد أدنى 15</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
+                                    <div>
+                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
+                                        <small>خلال يومين</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
+                                    <div>
+                                        <p>مخزون الأكواب الورقية منخفض.</p>
+                                        <small>المتبقي 8 من حد أدنى 20</small>
+                                    </div>
+                                </li>
+                            </ul>
+
                         </div>
                     </div>
 
-                    <!-- معلومات الموظف المسجل دخوله -->
-                    <div class="profile">
-
-                        <!-- أيقونة المستخدم -->
-                        <div class="avatar">
-                            <i data-lucide="user-round"></i>
-                        </div>
-
-                        <!-- اسم الموظف والقسم التابع له -->
-                        <div>
-                            <strong>موظف الكاشير</strong>
-                            <small> الكاشير</small>
-                        </div>
-                    </div>
                 </div>
+
             </header>
 
-            <!-- ================= محتوى صفحة نقطة البيع ================= -->
             <div class="pos-page">
 
-                <!-- القسم الترحيبي الذي يعرض رسالة وتاريخ اليوم -->
-                <section class="pos-welcome">
+                <!-- ================= Catalog ================= -->
+                <section class="catalog" aria-labelledby="posTitle">
 
-                    <div>
+                    <div class="catalog-head">
+                        <div>
+                            <p class="pos-kicker">طلب جديد، <span id="posToday">—</span></p>
+                            <h1 id="posTitle">الكاشير</h1>
+                        </div>
 
-                        <!-- رسالة ترحيبية للمستخدم -->
-                        <h1>أهلاً بك، جاهز لعملية بيع جديدة؟</h1>
-
-                        <!-- توضيح مختصر لوظيفة صفحة الكاشير -->
-                        <p>اختَر المنتجات أو الاشتراكات، وأضفها إلى الفاتورة لإتمام الطلب.</p>
+                        <label class="search-box" for="productSearch">
+                            <i data-lucide="search"></i>
+                            <span class="sr-only">بحث عن صنف</span>
+                            <input type="search" id="productSearch" placeholder="ابحث عن منتج أو اشتراك"
+                                autocomplete="off" enterkeyhint="done">
+                            <kbd aria-hidden="true" title="اضغط / للبحث">/</kbd>
+                        </label>
                     </div>
 
-                    <!-- بطاقة تعرض تاريخ اليوم -->
-                    <div class="pos-date-card">
+                    <div class="category-tabs" id="categories" role="toolbar" aria-label="التصنيفات">
+                        <button type="button" class="category active" data-category="all" aria-pressed="true">الكل</button>
+                        <button type="button" class="category" data-category="subscriptions" aria-pressed="false">الاشتراكات</button>
+                        <button type="button" class="category" data-category="drinks" aria-pressed="false">المشروبات الساخنة</button>
+                        <button type="button" class="category" data-category="chips" aria-pressed="false">الشيبس</button>
+                        <button type="button" class="category" data-category="sweets" aria-pressed="false">الشوكولاتة</button>
+                        <button type="button" class="category" data-category="snacks" aria-pressed="false">الإندومي</button>
+                    </div>
 
-                        <span class="date-icon">
-                            <i data-lucide="calendar-days"></i>
-                        </span>
+                    <div class="products-heading">
+                        <h2 id="catalogTitle">جميع الأصناف</h2>
+                        <span id="productsCount" class="products-count">—</span>
+                    </div>
 
-                        <div>
-                            <small>تاريخ اليوم</small>
-                            <strong id="posToday">—</strong>
-                        </div>
+                    <div class="products-grid" id="productsGrid">
+                        <div class="product-skeleton"><span class="skeleton"></span><span class="skeleton w-80"></span><span class="skeleton w-40"></span></div>
+                        <div class="product-skeleton"><span class="skeleton"></span><span class="skeleton w-60"></span><span class="skeleton w-40"></span></div>
+                        <div class="product-skeleton"><span class="skeleton"></span><span class="skeleton w-80"></span><span class="skeleton w-40"></span></div>
+                        <div class="product-skeleton"><span class="skeleton"></span><span class="skeleton w-60"></span><span class="skeleton w-40"></span></div>
                     </div>
                 </section>
 
-                <!-- تقسيم الصفحة إلى قائمة المنتجات وسلة الفاتورة -->
-                <div class="pos-layout">
+                <!-- ================= Current invoice (receipt) ================= -->
+                <aside class="cart" id="cartPanel" aria-labelledby="cartTitle">
 
-                    <!-- ================= قسم المنتجات والأصناف ================= -->
-                    <section class="catalog-section">
+                    <div class="receipt">
 
-                        <!-- شريط البحث وأدوات عرض الأصناف -->
-                        <div class="catalog-toolbar">
-
-                            <div>
-                                <h2>قائمة الأصناف</h2>
-                                <p>اختر صنفاً لإضافته إلى الفاتورة</p>
-                            </div>
-
-                            <!-- حقل البحث عن المنتجات والاشتراكات -->
-                            <label class="search-box" for="productSearch">
-
-                                <i data-lucide="search"></i>
-
-                                <input type="search" id="productSearch" placeholder="ابحث عن منتج أو اشتراك..."
-                                    autocomplete="off">
-
-                                <kbd>⌕</kbd>
-                            </label>
-                        </div>
-
-                        <!-- أزرار تصنيف المنتجات حسب النوع -->
-                        <div class="category-tabs" id="categories">
-
-                            <button class="category active" data-category="all">
-                                الكل
-                            </button>
-
-                            <button class="category" data-category="subscriptions">
-                                الاشتراكات
-                            </button>
-
-                            <button class="category" data-category="drinks">
-                                المشروبات الساخنة
-                            </button>
-
-                            <button class="category" data-category="chips">
-                                الشيبس
-                            </button>
-
-                            <button class="category" data-category="sweets">
-                                الشوكولاتة
-                            </button>
-
-                            <button class="category" data-category="snacks">
-                                الأندومي
-                            </button>
-
-                        </div>
-
-                        <!-- عنوان قائمة الأصناف وعدد المنتجات المتاحة -->
-                        <div class="products-heading">
-
-                            <div>
-                                <h3 id="catalogTitle">الأصناف المتاحة</h3>
-                                <span id="productsCount">0 صنف</span>
-                            </div>
-
-                            <!-- إرشاد المستخدم إلى طريقة إضافة المنتجات -->
-                            <span class="catalog-hint">
-                                <i data-lucide="mouse-pointer-click"></i>
-                                اضغط على البطاقة للإضافة
-                            </span>
-                        </div>
-
-                        <!-- الحاوية التي تعرض بطاقات المنتجات بشكل ديناميكي -->
-                        <div class="products-grid" id="productsGrid" aria-live="polite"></div>
-
-                        <!-- ملاحظة توضيحية حول أسعار منتجات الكافي -->
-                        <div class="catalog-note">
-                            <i data-lucide="info"></i>
-                            <span>
-                                أسعار منتجات الكافي غير مدخلة بعد. أضف الأسعار والكميات
-                                المعتمدة من لوحة إدارة المخزون قبل تفعيل بيعها.
-                            </span>
-                        </div>
-                    </section>
-
-                    <!-- ================= قسم الفاتورة وسلة المشتريات ================= -->
-                    <aside class="cart-section" aria-label="الفاتورة الحالية">
-
-                        <!-- رأس الفاتورة وأزرار التحكم بها -->
                         <div class="cart-top">
+                            <h2 id="cartTitle">الفاتورة الحالية</h2>
+                            <span id="cartCount" class="sr-only" aria-live="polite">0 قطع</span>
 
-                            <div>
-                                <span class="cart-kicker">طلب جديد</span>
-
-                                <!-- عنوان الفاتورة -->
-                                <h2>
-                                    <i data-lucide="receipt-text"></i>
-                                    الفاتورة الحالية
-                                </h2>
-
-                                <!-- عرض عدد الأصناف الموجودة في الفاتورة -->
-                                <small id="cartCount">0 أصناف</small>
-                            </div>
-
-                            <!-- زر حذف جميع الأصناف من الفاتورة -->
-                            <button class="clear-cart" id="clearCart" type="button" title="تفريغ الفاتورة">
-                                <i data-lucide="trash-2"></i>
-                            </button>
+                            <button class="clear-cart" id="clearCart" type="button" disabled>إفراغ</button>
                         </div>
 
-                        <!-- ================= بيانات العميل ================= -->
-                        <div class="customer-fields">
-
-                            <!-- حقل إدخال اسم العميل -->
-                            <label for="customerName">
-                                اسم العميل <span>اختياري</span>
-                            </label>
-
-                            <input type="text" id="customerName" placeholder="اسم العميل">
-
-                            <!-- حقل إدخال رقم هاتف العميل -->
-                            <label for="customerPhone">
-                                رقم الهاتف <span>اختياري</span>
-                            </label>
-
-                            <input type="tel" id="customerPhone" placeholder="05XXXXXXXX" inputmode="tel">
+                        <!-- Customer: a card by default, the fields on "تغيير" -->
+                        <div class="customer-card">
+                            <span class="customer-avatar" id="customerInitial" aria-hidden="true">ع</span>
+                            <span class="customer-text">
+                                <strong id="customerDisplayName">عميل نقدي</strong>
+                                <small id="customerDisplayType">بدون اسم أو رقم جوال</small>
+                            </span>
+                            <button class="customer-edit" id="customerEditBtn" type="button"
+                                aria-expanded="false" aria-controls="customerFields">تغيير</button>
                         </div>
 
-                        <!-- الحاوية التي تعرض المنتجات المضافة إلى الفاتورة -->
+                        <div class="customer-fields" id="customerFields" hidden>
+                            <label class="field" for="customerName">
+                                <span>اسم العميل</span>
+                                <input class="input" type="text" id="customerName" placeholder="عميل نقدي" autocomplete="off">
+                            </label>
+
+                            <label class="field" for="customerPhone">
+                                <span>رقم الجوال</span>
+                                <input class="input" type="tel" id="customerPhone" placeholder="05XXXXXXXX" inputmode="tel" dir="ltr">
+                            </label>
+                        </div>
+
                         <div class="cart-items" id="cartItems">
-
-                            <!-- رسالة افتراضية تظهر عندما تكون الفاتورة فارغة -->
-                            <div class="empty-cart">
-
-                                <span class="empty-cart-icon">
-                                    <i data-lucide="shopping-basket"></i>
-                                </span>
-
-                                <strong>الفاتورة فارغة</strong>
-
-                                <p>ابدأ بإضافة الأصناف من القائمة</p>
+                            <div class="empty-state cart-empty">
+                                <span class="orbit-icon"><i data-lucide="shopping-basket"></i></span>
+                                <h3>الفاتورة فارغة</h3>
+                                <p>اضغط على أي صنف لإضافته هنا.</p>
                             </div>
                         </div>
 
-                        <!-- ================= ملخص الفاتورة والحسابات ================= -->
-                        <div class="cart-summary">
-
-                            <!-- عرض العدد الإجمالي للقطع -->
+                        <dl class="cart-summary">
                             <div class="summary-line">
-                                <span>عدد القطع</span>
-                                <strong id="summaryCount">0</strong>
+                                <dt>عدد الأصناف</dt>
+                                <dd id="summaryCount">0</dd>
                             </div>
-
-                            <!-- عرض المجموع قبل تطبيق الخصم -->
                             <div class="summary-line">
-                                <span>المجموع الفرعي</span>
-                                <strong id="subtotal">0.00 ₪</strong>
+                                <dt>المجموع الفرعي</dt>
+                                <dd id="subtotal">0 ₪</dd>
                             </div>
-
-                            <!-- حقل إدخال قيمة الخصم على الفاتورة -->
-                            <label class="discount-line" for="discount">
-                                <span>الخصم (₪)</span>
-                                <input type="number" id="discount" min="0" step="0.01" value="0">
-                            </label>
-
-                            <!-- عرض المبلغ النهائي بعد احتساب الخصم -->
-                            <div class="total-line">
-                                <span>الإجمالي النهائي</span>
-                                <strong id="total">0.00 ₪</strong>
+                            <div class="summary-line discount-line">
+                                <dt><label for="discount">الخصم</label></dt>
+                                <dd>
+                                    <span class="discount-input">
+                                        <input class="input" type="number" id="discount" min="0" step="0.5" value="0" inputmode="decimal">
+                                        <span aria-hidden="true">₪</span>
+                                    </span>
+                                </dd>
                             </div>
+                        </dl>
+
+                        <fieldset class="cart-payment" id="cartPayment">
+                            <legend>وسيلة الدفع</legend>
+
+                            <div class="cart-payment-grid">
+                                <label class="pay-tile">
+                                    <input type="radio" name="cartPayment" value="بال باي">
+                                    <span>
+                                        <img src="../assets/images/Payment/PALPAY.jpg" alt="">
+                                        <strong>بال باي</strong>
+                                    </span>
+                                </label>
+
+                                <label class="pay-tile">
+                                    <input type="radio" name="cartPayment" value="جوال باي">
+                                    <span>
+                                        <img src="../assets/images/Payment/jawwalPay.png" alt="">
+                                        <strong>جوال باي</strong>
+                                    </span>
+                                </label>
+
+                                <label class="pay-tile">
+                                    <input type="radio" name="cartPayment" value="بنك فلسطين">
+                                    <span>
+                                        <img src="../assets/images/Payment/bank-palestine.jpg" alt="">
+                                        <strong>بنك فلسطين</strong>
+                                    </span>
+                                </label>
+                            </div>
+                        </fieldset>
+                    </div>
+
+                    <!-- The number that matters on this screen -->
+                    <div class="total-block">
+                        <div class="total-row">
+                            <span>الإجمالي المطلوب</span>
+                            <strong id="total" aria-live="polite">0 ₪</strong>
                         </div>
 
-                        <!-- زر الانتقال إلى نافذة الدفع -->
-                        <button class="checkout-btn" id="checkoutBtn" type="button" disabled>
-
-                            <span>الانتقال إلى الدفع</span>
-                            <i data-lucide="arrow-left"></i>
+                        <button class="checkout-btn" id="checkoutBtn" type="button" disabled
+                            aria-describedby="checkoutHint">
+                            تأكيد الدفع وإصدار الإيصال
                         </button>
+                        <p class="checkout-hint" id="checkoutHint">أضف صنفاً لبدء الفاتورة.</p>
+                    </div>
 
-                        <!-- تنبيه المستخدم بضرورة مراجعة الفاتورة قبل تأكيد الدفع -->
-                        <p class="secure-note">
-                            <i data-lucide="shield-check"></i>
-                            راجع تفاصيل الفاتورة قبل تأكيد استلام المبلغ.
-                        </p>
-                    </aside>
-                </div>
+                </aside>
 
-                <!-- تذييل الصفحة واسم المؤسسة -->
-                <footer class="pos-footer">
-                    مدار تك <span>•</span> نظام إدارة المبيعات والمخزون
-                </footer>
             </div>
+
+            <!-- Mobile: keeps the total in reach while browsing the catalog -->
+            <a href="#cartPanel" class="mobile-cart-bar" id="mobileCartBar" hidden>
+                <span class="mobile-cart-count" id="mobileCartCount">0</span>
+                <span>عرض الفاتورة</span>
+                <strong id="mobileCartTotal">0 ₪</strong>
+            </a>
+
         </main>
     </div>
 
-    <!-- ================= نافذة إتمام عملية الدفع ================= -->
+    <!-- ================= Payment dialog ================= -->
     <div class="modal-overlay" id="paymentModal" aria-hidden="true">
 
-        <!-- محتوى نافذة الدفع -->
         <section class="payment-modal" role="dialog" aria-modal="true" aria-labelledby="paymentTitle">
 
-            <!-- زر إغلاق نافذة الدفع -->
-            <button class="close-modal" id="closeModal" type="button" aria-label="إغلاق">
+            <button class="icon-btn close-modal" id="closeModal" type="button" aria-label="إغلاق">
                 <i data-lucide="x"></i>
             </button>
 
-            <!-- أيقونة الدفع -->
-            <span class="modal-icon">
-                <i data-lucide="wallet-cards"></i>
-            </span>
-
-            <!-- عنوان نافذة الدفع -->
             <h2 id="paymentTitle">إتمام عملية الدفع</h2>
+            <p class="modal-lead">اختر وسيلة الدفع، ثم أكّد استلام المبلغ بعد التحقق منه.</p>
 
-            <!-- إرشادات اختيار وسيلة الدفع -->
-            <p>اختر وسيلة الدفع، ثم أكّد استلام المبلغ بعد التحقق منه.</p>
+            <div class="payment-total">
+                <span>المبلغ المطلوب</span>
+                <strong id="paymentTotal">0 ₪</strong>
+            </div>
 
-            <!-- ================= وسائل الدفع المتاحة ================= -->
-            <div class="payment-methods">
+            <fieldset class="payment-methods">
+                <legend>وسيلة الدفع</legend>
 
-                <!-- خيار الدفع باستخدام PalPay -->
                 <label class="payment-option">
-                    <input type="radio" name="payment" value="PalPay">
-
+                    <input type="radio" name="payment" value="بال باي">
                     <span class="payment-card">
-                        <img src="../assets/images/Payment/PALPAY.jpg" alt="PalPay">
-                        <strong>PalPay</strong>
+                        <img src="../assets/images/Payment/PALPAY.jpg" alt="">
+                        <strong>بال باي</strong>
                     </span>
                 </label>
 
-                <!-- خيار الدفع باستخدام جوال بي -->
                 <label class="payment-option">
-                    <input type="radio" name="payment" value="جوال بي">
-
+                    <input type="radio" name="payment" value="جوال باي">
                     <span class="payment-card">
-                        <img src="../assets/images/Payment/jawwalPay.png" alt="جوال بي">
-                        <strong>جوال بي</strong>
+                        <img src="../assets/images/Payment/jawwalPay.png" alt="">
+                        <strong>جوال باي</strong>
                     </span>
                 </label>
 
-                <!-- خيار الدفع من خلال بنك فلسطين -->
                 <label class="payment-option">
                     <input type="radio" name="payment" value="بنك فلسطين">
-
                     <span class="payment-card">
-                        <img src="../assets/images/Payment/bank-palestine.jpg" alt="بنك فلسطين">
+                        <img src="../assets/images/Payment/bank-palestine.jpg" alt="">
                         <strong>بنك فلسطين</strong>
                     </span>
                 </label>
-            </div>
+            </fieldset>
 
-            <!-- عرض المبلغ المطلوب دفعه -->
-            <div class="payment-total">
-                <span>المبلغ المطلوب</span>
-                <strong id="paymentTotal">0.00 ₪</strong>
-            </div>
+            <p class="field-error" id="paymentError" hidden>اختر وسيلة الدفع أولاً.</p>
 
-            <!-- توضيح أن وسائل الدفع معروضة لأغراض تجريبية فقط -->
-            <div class="payment-disclaimer">
+            <p class="payment-disclaimer">
                 <i data-lucide="info"></i>
-                هذه نسخة واجهة تجريبية؛ لا يوجد اتصال آلي بمحافظ الدفع أو البنك.
-            </div>
+                نسخة تجريبية: لا يوجد اتصال آلي بمحافظ الدفع أو البنك.
+            </p>
 
-            <!-- زر تأكيد استلام المبلغ وإتمام العملية -->
-            <button class="confirm-payment" id="confirmPayment" type="button">
-                تأكيد استلام المبلغ
+            <button class="btn btn-primary btn-lg confirm-payment" id="confirmPayment" type="button">
+                <i data-lucide="check"></i>
+                تأكيد استلام المبلغ وطباعة الإيصال
             </button>
         </section>
     </div>
 
-    <!-- ================= إيصال البيع ================= -->
+    <!-- Printed receipt (visible only when printing) -->
+    <section class="receipt-print" id="receiptPrint" aria-label="إيصال البيع"></section>
 
-    <!-- حاوية مخصصة لإنشاء وعرض إيصال البيع وطباعته -->
-    <section class="receipt-print" id="receiptPrint" aria-label="إيصال البيع">
-    </section>
-
-    <!-- عنصر عرض رسائل التنبيه والتأكيد للمستخدم -->
-    <div class="toast" id="toast" role="status"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </body>
 

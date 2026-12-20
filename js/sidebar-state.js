@@ -1,6 +1,8 @@
 "use strict";
 
-(function restoreSidebarState() {
+// Runs in <head>, before first paint, so the saved layout and theme
+// are applied without a flash.
+(function restoreUiState() {
     const root = document.documentElement;
 
     try {
@@ -13,7 +15,14 @@
             "mobile-menu-open",
             localStorage.getItem("madarSidebarMobileOpen") === "true"
         );
+
+        // An explicit choice wins; otherwise follow the operating system.
+        const savedTheme = localStorage.getItem("madarTheme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+        root.dataset.theme = savedTheme ?? (prefersDark ? "dark" : "light");
     } catch (error) {
-        console.error("Unable to restore sidebar state from localStorage.", error);
+        root.dataset.theme = "light";
+        console.error("Unable to restore UI state from localStorage.", error);
     }
 })();

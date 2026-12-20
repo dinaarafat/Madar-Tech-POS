@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>العملاء والاشتراكات - مدار تك</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#021627}
+a{color:#D5E159}a:hover{color:#E8F08A}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;gap:16px;padding:16px;box-sizing:border-box;min-height:100vh;background:#021627;font-family:'IBM Plex Sans Arabic',sans-serif;color:#EEF3F8">
+<div style="flex:1 1 260px;max-width:100%;display:flex;flex-direction:column"><dc-import name="Sidebar" active="customers" hint-size="100%,868px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px;padding:10px 14px 30px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px">
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#7F96AC">84 اشتراكاً فعّالاً · 12 بحاجة لتجديد</span><h1 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:32px;font-weight:500">العملاء والاشتراكات</h1></div>
+<button type="button" style="height:46px;padding:0 20px;border-radius:14px;border:none;background:#D5E159;color:#03213D;font:inherit;font-size:14px;font-weight:700;cursor:pointer">+ عميل جديد</button>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+<section aria-label="قائمة العملاء" style="flex:1 1 300px;min-width:0;background:#062640;border:1px solid #12365A;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:6px">
+<label style="display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:14px;background:#031B31;border:1px solid #12365A;margin-bottom:8px">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AAFC3" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input type="search" aria-label="بحث عن عميل" placeholder="الاسم أو رقم الجوال" style="flex:1;min-width:0;background:transparent;border:none;outline:none;color:#EEF3F8;font:inherit;font-size:13px"></label>
+<sc-for list="{{list}}" as="c" hint-placeholder-count="5">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.sel}}" style="{{c.style}}">
+<span style="{{c.avatar}}">{{c.initial}}</span>
+<span style="flex:1;display:flex;flex-direction:column;text-align:right;line-height:1.4"><b style="font-size:14px;font-weight:600">{{c.name}}</b><span style="font-size:12px;color:#9AAFC3">{{c.plan}}</span></span>
+<span style="{{c.tagStyle}}">{{c.tag}}</span>
+</button>
+</sc-for>
+</section>
+
+<section style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<article style="flex:1 1 300px;background:#062640;border:1px solid #12365A;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:14px"><span style="width:58px;height:58px;border-radius:18px;background:#D5E159;color:#03213D;display:grid;place-items:center;font-family:'Readex Pro',sans-serif;font-size:24px;font-weight:600">{{c.initial}}</span><div style="display:flex;flex-direction:column"><b style="font-family:'Readex Pro',sans-serif;font-size:22px;font-weight:500">{{c.name}}</b><span style="font-size:13px;color:#9AAFC3" dir="ltr">{{c.phone}}</span></div></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<div style="background:#031B31;border-radius:16px;padding:12px;display:flex;flex-direction:column"><span style="font-size:11px;color:#9AAFC3">إجمالي المدفوع</span><b style="font-family:'Readex Pro',sans-serif;font-size:19px;font-weight:500">{{c.paid}} ₪</b></div>
+<div style="background:#031B31;border-radius:16px;padding:12px;display:flex;flex-direction:column"><span style="font-size:11px;color:#9AAFC3">الفواتير</span><b style="font-family:'Readex Pro',sans-serif;font-size:19px;font-weight:500">{{c.invoices}}</b></div>
+<div style="background:#031B31;border-radius:16px;padding:12px;display:flex;flex-direction:column"><span style="font-size:11px;color:#9AAFC3">عميل منذ</span><b style="font-family:'Readex Pro',sans-serif;font-size:19px;font-weight:500">{{c.since}}</b></div>
+</div>
+<div style="display:flex;gap:10px"><button type="button" style="flex:1;height:46px;border:none;border-radius:14px;background:#D5E159;color:#03213D;font:inherit;font-size:14px;font-weight:700;cursor:pointer">تجديد الاشتراك</button><button type="button" style="flex:1;height:46px;border-radius:14px;border:1px solid #1C4468;background:transparent;color:#EEF3F8;font:inherit;font-size:14px;font-weight:600;cursor:pointer">إصدار بطاقة</button></div>
+</article>
+
+<article aria-label="بطاقة الاشتراك" style="flex:1 1 320px;position:relative;overflow:hidden;min-height:250px;border-radius:24px;background:#03213D;border:1px solid #2A5179;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">
+<svg aria-hidden="true" viewBox="0 0 200 200" style="position:absolute;left:-120px;top:-120px;width:280px;height:280px;opacity:.35"><circle cx="100" cy="100" r="90" fill="none" stroke="#D5E159" stroke-width=".6"></circle><circle cx="100" cy="100" r="66" fill="none" stroke="#D5E159" stroke-width=".6"></circle><circle cx="100" cy="100" r="42" fill="none" stroke="#D5E159" stroke-width=".6"></circle></svg>
+<div style="position:relative;display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column"><span style="font-size:11px;letter-spacing:2px;color:#D5E159" dir="ltr">MADAR TECH · MEMBER</span><b style="font-family:'Readex Pro',sans-serif;font-size:22px;font-weight:500;margin-top:4px">{{c.plan}}</b></div><img src="/_blob/1363d218ae071e09013506291946dc26" alt="" style="width:46px;height:46px;border-radius:12px"></div>
+<div style="position:relative;font-family:'Readex Pro',sans-serif;font-size:20px;letter-spacing:4px;color:#C3D1DE" dir="ltr">{{c.card}}</div>
+<div style="position:relative;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#C3D1DE"><span>{{c.name}}</span><span>صالحة حتى {{c.until}}</span></div>
+<div style="height:5px;border-radius:4px;background:rgba(255,255,255,.12)"><div style="{{c.bar}}"></div></div>
+<span style="font-size:12px;color:#D5E159">{{c.left}}</span>
+</div>
+</article>
+</div>
+
+<article style="background:#062640;border:1px solid #12365A;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:4px">
+<h2 style="margin:0 0 10px;font-family:'Readex Pro',sans-serif;font-size:17px;font-weight:500">سجل الاشتراكات والمدفوعات</h2>
+<sc-for list="{{c.history}}" as="h" hint-placeholder-count="4">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #0F2F4D">
+<span style="width:40px;height:40px;border-radius:12px;background:#0B3152;color:#D5E159;display:grid;place-items:center;font-family:'Readex Pro',sans-serif;font-size:12px">{{h.inv}}</span>
+<div style="flex:1 1 180px;display:flex;flex-direction:column"><b style="font-size:14px;font-weight:600">{{h.title}}</b><span style="font-size:12px;color:#9AAFC3">{{h.date}} · {{h.pay}}</span></div>
+<b style="font-family:'Readex Pro',sans-serif;font-weight:500">{{h.amount}} ₪</b>
+</div>
+</sc-for>
+</article>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { sel: 0 }; }
+  renderVals() {
+    const C = [
+      {name:'أحمد محمد',initial:'أ',plan:'اشتراك شهري',status:'active',phone:'059 000 0001',paid:'1,350',invoices:6,since:'2026',card:'MDR · 0141 · 2026',until:'05/01/2027',used:15,total:30,
+       history:[{inv:'#1001',title:'مشروبات وخدمات',date:'06/12/2026',pay:'جوال باي',amount:150},{inv:'#0950',title:'اشتراك شهري',date:'06/11/2026',pay:'بنك فلسطين',amount:400},{inv:'#0871',title:'اشتراك شهري',date:'07/10/2026',pay:'بال باي',amount:400}]},
+      {name:'سارة خالد',initial:'س',plan:'اشتراك أسبوعي',status:'soon',phone:'059 000 0002',paid:'320',invoices:3,since:'2026',card:'MDR · 0207 · 2026',until:'23/12/2026',used:4,total:7,
+       history:[{inv:'#1002',title:'مشروبات وحلويات',date:'16/12/2026',pay:'بال باي',amount:80},{inv:'#0990',title:'اشتراك أسبوعي',date:'16/12/2026',pay:'بال باي',amount:120}]},
+      {name:'محمد علي',initial:'م',plan:'اشتراك يومي',status:'expired',phone:'059 000 0003',paid:'217',invoices:2,since:'2026',card:'MDR · 0315 · 2026',until:'19/12/2026',used:1,total:1,
+       history:[{inv:'#1003',title:'بطاقتا اشتراك يومي + خدمات',date:'19/12/2026',pay:'بنك فلسطين',amount:200},{inv:'#0912',title:'اشتراك يومي',date:'02/11/2026',pay:'جوال باي',amount:17}]},
+      {name:'نور أحمد',initial:'ن',plan:'اشتراك شهري',status:'active',phone:'059 000 0004',paid:'445',invoices:2,since:'2026',card:'MDR · 0422 · 2026',until:'12/01/2027',used:8,total:30,
+       history:[{inv:'#1004',title:'مشروبات',date:'20/12/2026',pay:'جوال باي',amount:45},{inv:'#0981',title:'اشتراك شهري',date:'12/12/2026',pay:'جوال باي',amount:400}]}
+    ];
+    const tags = {active:['فعّال','#D5E159','rgba(213,225,89,.12)'],soon:['ينتهي قريباً','#F7B955','rgba(247,185,85,.12)'],expired:['منتهٍ','#FF9C9C','rgba(255,138,138,.12)']};
+    const s = this.state.sel;
+    const cur = C[s];
+    const left = cur.total - cur.used;
+    return {
+      list: C.map((x,i)=>({...x, sel:String(i===s), pick:()=>this.setState({sel:i}),
+        tag:tags[x.status][0], tagStyle:'font-size:11px;white-space:nowrap;padding:2px 9px;border-radius:20px;color:'+tags[x.status][1]+';background:'+tags[x.status][2],
+        avatar:'width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:700;'+(i===s?'background:#D5E159;color:#03213D':'background:#0B3152;color:#D5E159'),
+        style:'display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;cursor:pointer;font:inherit;color:#EEF3F8;width:100%;border:1px solid '+(i===s?'#2A5179;background:#0B3152':'transparent;background:transparent')})),
+      c: {...cur, left: left>0 ? 'متبقٍ '+left+' من '+cur.total+' يوماً' : 'انتهت الصلاحية · بحاجة لتجديد',
+        bar:'height:100%;border-radius:4px;background:'+(left>0?'#D5E159':'#FF8A8A')+';width:'+Math.max(4,Math.round((left>0?left:cur.total)/cur.total*100))+'%'}
+    };
+  }
+}
+</script>
+</body>
+</html>

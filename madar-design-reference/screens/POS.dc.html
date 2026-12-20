@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الكاشير - مدار تك</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#021627}
+a{color:#D5E159}a:hover{color:#E8F08A}
+.pc:hover{border-color:#D5E159!important}
+.qb{width:30px;height:30px;border-radius:9px;border:1px solid #1C4468;background:transparent;color:#EEF3F8;font-size:16px;cursor:pointer;display:grid;place-items:center}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;gap:16px;padding:16px;box-sizing:border-box;min-height:100vh;background:#021627;font-family:'IBM Plex Sans Arabic',sans-serif;color:#EEF3F8">
+<div style="flex:1 1 260px;max-width:100%;display:flex;flex-direction:column"><dc-import name="Sidebar" active="pos" hint-size="100%,868px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+
+<section style="flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:18px;padding:10px 8px">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+<div style="flex:1 1 200px;display:flex;flex-direction:column"><span style="font-size:12px;color:#D5E159;letter-spacing:.4px">طلب جديد · #1005</span><h1 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:30px;font-weight:500">الكاشير</h1></div>
+<label style="flex:1 1 300px;display:flex;align-items:center;gap:10px;height:50px;padding:0 16px;border-radius:16px;background:#062640;border:1px solid #12365A">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AAFC3" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input type="search" aria-label="بحث عن منتج" placeholder="اسم المنتج أو امسح الباركود…" style="flex:1;min-width:0;background:transparent;border:none;outline:none;color:#EEF3F8;font:inherit;font-size:14px">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D5E159" stroke-width="1.8"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"></path></svg>
+</label>
+</header>
+
+<div role="tablist" aria-label="التصنيفات" style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><button type="button" role="tab" aria-selected="{{c.sel}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}} <span style="opacity:.6;font-family:'Readex Pro',sans-serif;font-size:12px">{{c.count}}</span></button></sc-for>
+</div>
+
+<sc-if value="{{showSubs}}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
+<sc-for list="{{subs}}" as="s" hint-placeholder-count="3">
+<button type="button" onClick="{{s.add}}" style="text-align:right;cursor:pointer;font:inherit;color:#EEF3F8;background:#062640;border:1px solid #12365A;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px" class="pc">
+<span style="display:flex;justify-content:space-between;align-items:center;width:100%"><span style="width:38px;height:38px;border-radius:12px;background:rgba(213,225,89,.12);color:#D5E159;display:grid;place-items:center;font-family:'Readex Pro',sans-serif;font-weight:600">{{s.short}}</span><span style="font-size:11px;color:#9AAFC3;border:1px solid #1C4468;border-radius:20px;padding:2px 10px">{{s.days}}</span></span>
+<span style="font-size:15px;font-weight:600">{{s.name}}</span>
+<b style="font-family:'Readex Pro',sans-serif;font-size:24px;font-weight:500">{{s.price}} <span style="font-size:13px;color:#D5E159">₪</span></b>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px">
+<sc-for list="{{products}}" as="p" hint-placeholder-count="8">
+<button type="button" onClick="{{p.add}}" aria-label="أضف {{p.name}}" class="pc" style="cursor:pointer;font:inherit;color:#EEF3F8;text-align:right;padding:8px;background:#062640;border:1px solid #12365A;border-radius:20px;display:flex;flex-direction:column;gap:10px">
+<span style="position:relative;display:block;width:100%">
+<img src="{{p.img}}" alt="" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;display:block;background:#0B3152">
+<sc-if value="{{p.low}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:8px;right:8px;font-size:11px;font-weight:600;background:#021627;color:#F7B955;border-radius:20px;padding:2px 8px">كمية منخفضة</span></sc-if>
+</span>
+<span style="padding:0 6px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{p.name}}</span>
+<span style="padding:0 6px 6px;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box"><b style="font-family:'Readex Pro',sans-serif;font-weight:500;font-size:17px">{{p.price}} <span style="font-size:12px;color:#D5E159">₪</span></b><span style="width:30px;height:30px;border-radius:10px;background:#D5E159;color:#03213D;display:grid;place-items:center;font-size:18px;font-weight:700">+</span></span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<aside aria-label="الفاتورة الحالية" style="flex:1 1 340px;min-width:0;max-width:100%;background:#031B31;border:1px solid #12365A;border-radius:28px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:19px;font-weight:500">الفاتورة الحالية</h2><button type="button" onClick="{{clear}}" style="border:none;background:none;color:#FF9C9C;font:inherit;font-size:13px;cursor:pointer;min-height:32px">إفراغ</button></div>
+<label style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#062640;border:1px solid #12365A;cursor:pointer">
+<span style="width:36px;height:36px;border-radius:50%;background:#0B3152;color:#D5E159;display:grid;place-items:center;font-weight:700">أ</span>
+<span style="flex:1;display:flex;flex-direction:column;line-height:1.35"><b style="font-size:14px;font-weight:600">أحمد محمد</b><span style="font-size:12px;color:#9AAFC3">عميل · اشتراك شهري فعّال</span></span>
+<span style="font-size:12px;color:#D5E159">تغيير</span>
+</label>
+
+<div style="display:flex;flex-direction:column;gap:2px;min-height:120px">
+<sc-for list="{{cart}}" as="i" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #0F2F4D">
+<div style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:14px;font-weight:600">{{i.name}}</b><span style="font-size:12px;color:#9AAFC3">{{i.unit}} ₪ للوحدة</span></div>
+<div style="display:flex;align-items:center;gap:8px"><button type="button" class="qb" aria-label="إنقاص" onClick="{{i.dec}}">−</button><b style="font-family:'Readex Pro',sans-serif;min-width:18px;text-align:center">{{i.qty}}</b><button type="button" class="qb" aria-label="زيادة" onClick="{{i.inc}}">+</button></div>
+<b style="font-family:'Readex Pro',sans-serif;font-weight:500;min-width:58px;text-align:left">{{i.total}} ₪</b>
+</div>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p style="margin:24px 0;text-align:center;color:#7F96AC;font-size:13px">اختر منتجاً أو اشتراكاً لبدء الفاتورة</p></sc-if>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#9AAFC3">
+<div style="display:flex;justify-content:space-between"><span>عدد الأصناف</span><span style="font-family:'Readex Pro',sans-serif;color:#EEF3F8">{{count}}</span></div>
+<div style="display:flex;justify-content:space-between"><span>المجموع الفرعي</span><span style="font-family:'Readex Pro',sans-serif;color:#EEF3F8">{{total}} ₪</span></div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font-size:13px;color:#9AAFC3">وسيلة الدفع</span>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<sc-for list="{{pays}}" as="m" hint-placeholder-count="3">
+<button type="button" onClick="{{m.pick}}" aria-pressed="{{m.sel}}" style="{{m.style}}"><img src="{{m.img}}" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover"><span style="font-size:12px;font-weight:600">{{m.name}}</span></button>
+</sc-for>
+</div>
+</div>
+
+<div style="background:#D5E159;color:#03213D;border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;margin-top:4px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600">الإجمالي المطلوب</span><b style="font-family:'Readex Pro',sans-serif;font-size:34px;font-weight:600;line-height:1">{{total}} <span style="font-size:16px">₪</span></b></div>
+<button type="button" style="height:54px;border:none;border-radius:16px;background:#03213D;color:#D5E159;font:inherit;font-size:16px;font-weight:700;cursor:pointer">تأكيد الدفع وإصدار الإيصال</button>
+</div>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { cat:'all', pay:'jawwal', cart:{ sub3:1, coffee:2, milka:1 } }; }
+  renderVals() {
+    const B = '/_blob/';
+    const P = [
+      {id:'tea',name:'شاي',price:5,cat:'drinks',img:B+'e14cd04b34544839dd84c2cf421d58ec'},
+      {id:'coffee',name:'قهوة',price:10,cat:'drinks',img:B+'f1013dcae598c856437ae315e4e01477',low:true},
+      {id:'nescafe',name:'نسكافيه',price:10,cat:'drinks',img:B+'a6174d9ae69c236bb9568635374515f2'},
+      {id:'pringles',name:'برنجلز بابركا',price:13,cat:'chips',img:B+'27f537b4562b9ecb7f3ca8d5af3c7ea4'},
+      {id:'doritos',name:'دوريتوس جبنة',price:10,cat:'chips',img:B+'382601b825651f9593d6f75ac8bda31f'},
+      {id:'milka',name:'Milka سادة',price:7,cat:'sweets',img:B+'2de67f98af158bb1f170730224457828'},
+      {id:'kinder',name:'Kinder',price:4,cat:'sweets',img:B+'7c740b93b807fb52c37a4d11c1f3178f'},
+      {id:'cadbury',name:'Cadbury Milk',price:7,cat:'sweets',img:B+'c63d3bd4d5db3584202d6553e2728e7d'},
+      {id:'mm',name:'M&M بالشوكولاتة',price:4,cat:'sweets',img:B+'d89adad595ecf0a2d644af6cf89edd4e'},
+      {id:'laviva',name:'Lavia',price:2,cat:'sweets',img:B+'b43a05e6b61c17c3ad8108ffc49ecf72'},
+      {id:'noodles',name:'إندومي كاري دجاج',price:2,cat:'snacks',img:B+'8cbd8378bf202f91f7e61314db3d9bd9',low:true}
+    ];
+    const S = [
+      {id:'sub1',name:'اشتراك يومي',short:'ي',days:'يوم واحد',price:17},
+      {id:'sub2',name:'اشتراك أسبوعي',short:'أ',days:'7 أيام',price:120},
+      {id:'sub3',name:'اشتراك شهري',short:'ش',days:'30 يوماً',price:400}
+    ];
+    const all = [...S, ...P];
+    const st = this.state;
+    const setQty = (id, q) => { const c = {...this.state.cart}; if (q <= 0) delete c[id]; else c[id] = q; this.setState({ cart: c }); };
+    const add = id => () => setQty(id, (this.state.cart[id] || 0) + 1);
+    const C = [['all','الكل',all.length],['subscriptions','الاشتراكات',3],['drinks','مشروبات',3],['chips','شيبس',2],['sweets','حلويات',5],['snacks','وجبات خفيفة',1]];
+    const cart = Object.keys(st.cart).map(id => { const it = all.find(x => x.id === id); const q = st.cart[id];
+      return { name: it.name, qty: q, unit: it.price, total: it.price*q, inc: () => setQty(id, q+1), dec: () => setQty(id, q-1) }; });
+    const total = cart.reduce((a,b)=>a+b.total,0);
+    const M = [['palpay','بال باي','6d9cc67d6545a5cf29b023725cf74d53'],['jawwal','جوال باي','b25bb116f978daa3f3d6daa95c21ba44'],['bop','بنك فلسطين','eaced50cc959e9a83ebc854578cfc209']];
+    return {
+      cats: C.map(([k,l,n]) => ({ label:l, count:n, sel: String(k===st.cat), pick:()=>this.setState({cat:k}),
+        style:'cursor:pointer;font:inherit;font-size:13px;font-weight:600;padding:9px 16px;border-radius:14px;min-height:40px;border:1px solid '+(k===st.cat?'#D5E159;background:#D5E159;color:#03213D':'#12365A;background:#062640;color:#C3D1DE') })),
+      showSubs: st.cat==='all' || st.cat==='subscriptions',
+      subs: S.map(s => ({...s, add: add(s.id)})),
+      products: (st.cat==='subscriptions' ? [] : P.filter(p => st.cat==='all' || p.cat===st.cat)).map(p => ({...p, low: !!p.low, add: add(p.id)})),
+      cart, empty: cart.length===0, total, count: cart.reduce((a,b)=>a+b.qty,0),
+      clear: () => this.setState({ cart: {} }),
+      pays: M.map(([k,n,id]) => ({ name:n, img:B+id, sel:String(k===st.pay), pick:()=>this.setState({pay:k}),
+        style:'cursor:pointer;font:inherit;color:#EEF3F8;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:16px;background:#062640;border:1.5px solid '+(k===st.pay?'#D5E159':'#12365A') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

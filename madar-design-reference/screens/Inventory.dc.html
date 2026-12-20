@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>المنتجات والمخزون - مدار تك</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#021627}
+a{color:#D5E159}a:hover{color:#E8F08A}
+.t{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th{color:#7F96AC;font-weight:500;text-align:right;padding:14px 16px;border-bottom:1px solid #12365A;background:#05213A}
+.t td{padding:12px 16px;border-bottom:1px solid #0F2F4D;color:#DCE6EF;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:none}
+.t tbody tr:hover td{background:#072A47}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;gap:16px;padding:16px;box-sizing:border-box;min-height:100vh;background:#021627;font-family:'IBM Plex Sans Arabic',sans-serif;color:#EEF3F8">
+<div style="flex:1 1 260px;max-width:100%;display:flex;flex-direction:column"><dc-import name="Sidebar" active="inventory" hint-size="100%,868px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px;padding:10px 14px 30px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px">
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#7F96AC">العمليات <span style="color:#3C5C7B">/</span> المخزون</span><h1 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:32px;font-weight:500">المنتجات والمخزون</h1></div>
+<button type="button" style="height:46px;padding:0 18px;border-radius:14px;border:1px solid #1C4468;background:#062640;color:#EEF3F8;font:inherit;font-size:14px;font-weight:600;cursor:pointer">تسجيل حركة مخزون</button>
+<button type="button" style="height:46px;padding:0 20px;border-radius:14px;border:none;background:#D5E159;color:#03213D;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 12px 30px -12px rgba(213,225,89,.6)">+ منتج جديد</button>
+</header>
+
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px">
+<div style="background:#062640;border:1px solid #12365A;border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#9AAFC3">إجمالي الأصناف</span><b style="font-family:'Readex Pro',sans-serif;font-size:32px;font-weight:500">56</b><span style="font-size:12px;color:#7F96AC">في 5 تصنيفات</span></div>
+<div style="background:#062640;border:1px solid #12365A;border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#9AAFC3">قاربت على النفاد</span><b style="font-family:'Readex Pro',sans-serif;font-size:32px;font-weight:500;color:#F7B955">4</b><span style="font-size:12px;color:#7F96AC">تحت الحد الأدنى</span></div>
+<div style="background:#062640;border:1px solid #12365A;border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#9AAFC3">نافدة</span><b style="font-family:'Readex Pro',sans-serif;font-size:32px;font-weight:500;color:#FF9C9C">1</b><span style="font-size:12px;color:#7F96AC">يُمنع بيعها تلقائياً</span></div>
+<div style="background:#062640;border:1px solid #12365A;border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#9AAFC3">حركات هذا الأسبوع</span><b style="font-family:'Readex Pro',sans-serif;font-size:32px;font-weight:500">5</b><span style="font-size:12px;color:#7F96AC">شراء · بيع · استهلاك · تالف</span></div>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+<section style="flex:999 1 560px;min-width:0;background:#062640;border:1px solid #12365A;border-radius:24px;overflow:hidden">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:18px 20px">
+<div role="tablist" aria-label="عرض المخزون" style="display:flex;gap:4px;padding:4px;background:#031B31;border-radius:14px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+<label style="flex:1 1 220px;display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:12px;background:#031B31;border:1px solid #12365A">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AAFC3" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input type="search" aria-label="بحث في المنتجات" placeholder="بحث بالاسم أو الباركود" style="flex:1;min-width:0;background:transparent;border:none;outline:none;color:#EEF3F8;font:inherit;font-size:13px"></label>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9AAFC3">التصنيف<select aria-label="التصنيف" style="height:42px;border-radius:12px;background:#031B31;border:1px solid #12365A;color:#EEF3F8;font:inherit;font-size:13px;padding:0 10px"><option>الكل</option><option>مشروبات</option><option>شيبس</option><option>حلويات</option></select></label>
+</div>
+<div style="overflow-x:auto">
+<table class="t">
+<thead><tr><th scope="col" style="width:30%">المنتج</th><th scope="col" style="width:14%">التصنيف</th><th scope="col" style="width:11%">السعر</th><th scope="col" style="width:22%">الكمية / الحد الأدنى</th><th scope="col" style="width:13%">الحالة</th><th scope="col" style="width:10%"><br></th></tr></thead>
+<tbody>
+<tr><td><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/f1013dcae598c856437ae315e4e01477" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover"><div style="display:flex;flex-direction:column"><b style="font-weight:600">قهوة</b><span style="font-size:11px;color:#7F96AC">SKU-DR-002</span></div></div></td><td>مشروبات</td><td style="font-family:'Readex Pro',sans-serif">10 ₪</td><td><div style="display:flex;flex-direction:column;gap:6px"><span style="font-family:'Readex Pro',sans-serif">3 <span style="color:#7F96AC">/ 10</span></span><div style="height:4px;background:#0F2F4D;border-radius:4px"><div style="width:30%;height:100%;background:#F7B955;border-radius:4px"></div></div></div></td><td><span style="font-size:12px;color:#F7B955;background:rgba(247,185,85,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">منخفض</span></td><td><button type="button" aria-label="خيارات قهوة" style="width:34px;height:34px;border-radius:10px;border:1px solid #1C4468;background:transparent;color:#9AAFC3;cursor:pointer">⋯</button></td></tr>
+<tr><td><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/e14cd04b34544839dd84c2cf421d58ec" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover"><div style="display:flex;flex-direction:column"><b style="font-weight:600">شاي</b><span style="font-size:11px;color:#7F96AC">SKU-DR-001</span></div></div></td><td>مشروبات</td><td style="font-family:'Readex Pro',sans-serif">5 ₪</td><td><div style="display:flex;flex-direction:column;gap:6px"><span style="font-family:'Readex Pro',sans-serif">4 <span style="color:#7F96AC">/ 10</span></span><div style="height:4px;background:#0F2F4D;border-radius:4px"><div style="width:40%;height:100%;background:#F7B955;border-radius:4px"></div></div></div></td><td><span style="font-size:12px;color:#F7B955;background:rgba(247,185,85,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">منخفض</span></td><td><button type="button" aria-label="خيارات شاي" style="width:34px;height:34px;border-radius:10px;border:1px solid #1C4468;background:transparent;color:#9AAFC3;cursor:pointer">⋯</button></td></tr>
+<tr><td><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/8cbd8378bf202f91f7e61314db3d9bd9" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover"><div style="display:flex;flex-direction:column"><b style="font-weight:600">إندومي كاري دجاج</b><span style="font-size:11px;color:#7F96AC">SKU-SN-001</span></div></div></td><td>وجبات خفيفة</td><td style="font-family:'Readex Pro',sans-serif">2 ₪</td><td><div style="display:flex;flex-direction:column;gap:6px"><span style="font-family:'Readex Pro',sans-serif">0 <span style="color:#7F96AC">/ 10</span></span><div style="height:4px;background:#0F2F4D;border-radius:4px"><div style="width:3%;height:100%;background:#FF8A8A;border-radius:4px"></div></div></div></td><td><span style="font-size:12px;color:#FF9C9C;background:rgba(255,138,138,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">نافد</span></td><td><button type="button" aria-label="خيارات إندومي" style="width:34px;height:34px;border-radius:10px;border:1px solid #1C4468;background:transparent;color:#9AAFC3;cursor:pointer">⋯</button></td></tr>
+<tr><td><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/2de67f98af158bb1f170730224457828" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover"><div style="display:flex;flex-direction:column"><b style="font-weight:600">Milka سادة</b><span style="font-size:11px;color:#7F96AC">SKU-SW-001</span></div></div></td><td>حلويات</td><td style="font-family:'Readex Pro',sans-serif">7 ₪</td><td><div style="display:flex;flex-direction:column;gap:6px"><span style="font-family:'Readex Pro',sans-serif">36 <span style="color:#7F96AC">/ 12</span></span><div style="height:4px;background:#0F2F4D;border-radius:4px"><div style="width:100%;height:100%;background:#D5E159;border-radius:4px"></div></div></div></td><td><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">متوفر</span></td><td><button type="button" aria-label="خيارات Milka" style="width:34px;height:34px;border-radius:10px;border:1px solid #1C4468;background:transparent;color:#9AAFC3;cursor:pointer">⋯</button></td></tr>
+<tr><td><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/27f537b4562b9ecb7f3ca8d5af3c7ea4" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover"><div style="display:flex;flex-direction:column"><b style="font-weight:600">برنجلز بابركا</b><span style="font-size:11px;color:#7F96AC">SKU-CH-005</span></div></div></td><td>شيبس</td><td style="font-family:'Readex Pro',sans-serif">13 ₪</td><td><div style="display:flex;flex-direction:column;gap:6px"><span style="font-family:'Readex Pro',sans-serif">18 <span style="color:#7F96AC">/ 8</span></span><div style="height:4px;background:#0F2F4D;border-radius:4px"><div style="width:100%;height:100%;background:#D5E159;border-radius:4px"></div></div></div></td><td><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">متوفر</span></td><td><button type="button" aria-label="خيارات برنجلز" style="width:34px;height:34px;border-radius:10px;border:1px solid #1C4468;background:transparent;color:#9AAFC3;cursor:pointer">⋯</button></td></tr>
+<tr><td><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/7c740b93b807fb52c37a4d11c1f3178f" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover"><div style="display:flex;flex-direction:column"><b style="font-weight:600">Kinder</b><span style="font-size:11px;color:#7F96AC">SKU-SW-009</span></div></div></td><td>حلويات</td><td style="font-family:'Readex Pro',sans-serif">4 ₪</td><td><div style="display:flex;flex-direction:column;gap:6px"><span style="font-family:'Readex Pro',sans-serif">24 <span style="color:#7F96AC">/ 10</span></span><div style="height:4px;background:#0F2F4D;border-radius:4px"><div style="width:100%;height:100%;background:#D5E159;border-radius:4px"></div></div></div></td><td><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">متوفر</span></td><td><button type="button" aria-label="خيارات Kinder" style="width:34px;height:34px;border-radius:10px;border:1px solid #1C4468;background:transparent;color:#9AAFC3;cursor:pointer">⋯</button></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<aside style="flex:1 1 300px;min-width:0;background:#031B31;border:1px solid #12365A;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:46px;height:46px;border-radius:14px;background:#0B3152;display:grid;place-items:center;color:#D5E159"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg></span><div style="display:flex;flex-direction:column"><span style="font-size:12px;color:#9AAFC3">سجل حركة المنتج</span><b style="font-family:'Readex Pro',sans-serif;font-size:18px;font-weight:500">المياه المعدنية</b></div></div>
+<div style="display:flex;gap:10px"><div style="flex:1;background:#062640;border-radius:16px;padding:12px;display:flex;flex-direction:column"><span style="font-size:12px;color:#9AAFC3">المتبقي</span><b style="font-family:'Readex Pro',sans-serif;font-size:24px;font-weight:500;color:#F7B955">5</b></div><div style="flex:1;background:#062640;border-radius:16px;padding:12px;display:flex;flex-direction:column"><span style="font-size:12px;color:#9AAFC3">الحد الأدنى</span><b style="font-family:'Readex Pro',sans-serif;font-size:24px;font-weight:500">15</b></div></div>
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+<sc-for list="{{moves}}" as="m" hint-placeholder-count="5">
+<li style="display:flex;gap:14px">
+<div style="display:flex;flex-direction:column;align-items:center"><span style="{{m.dot}}"></span><span style="flex:1;width:1px;background:#12365A;min-height:30px"></span></div>
+<div style="flex:1;display:flex;justify-content:space-between;padding-bottom:16px"><div style="display:flex;flex-direction:column"><b style="font-size:14px;font-weight:600">{{m.type}}</b><span style="font-size:12px;color:#7F96AC">{{m.date}} · بواسطة {{m.by}}</span></div><div style="display:flex;flex-direction:column;align-items:flex-end"><b dir="ltr" style="{{m.qtyStyle}}">{{m.qty}}</b><span style="font-size:11px;color:#7F96AC">المتبقي {{m.rem}}</span></div></div>
+</li>
+</sc-for>
+</ol>
+<button type="button" style="height:46px;border-radius:14px;border:1px solid #D5E159;background:transparent;color:#D5E159;font:inherit;font-size:14px;font-weight:600;cursor:pointer">طلب شراء من المورد</button>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab:'products' }; }
+  renderVals() {
+    const T = [['products','المنتجات'],['moves','الحركات'],['suppliers','الموردون']];
+    const C = {'شراء':'#D5E159','بيع':'#7FA3C4','استهلاك داخلي':'#C3D1DE','تالف':'#FF8A8A'};
+    const moves = [['بيع',-30,5,'14/12','الكاشير'],['استهلاك داخلي',-3,35,'12/12','مسؤول المخزون'],['بيع',-12,38,'11/12','الكاشير'],['شراء',50,50,'10/12','مسؤول المخزون']].map(([type,q,rem,date,by])=>({
+      type,rem,date,by,qty:(q>0?'+':'')+q,
+      dot:'width:12px;height:12px;border-radius:50%;margin-top:4px;border:3px solid #031B31;box-shadow:0 0 0 1px '+C[type]+';background:'+C[type],
+      qtyStyle:'font-family:Readex Pro,sans-serif;font-weight:500;font-size:15px;color:'+(q>0?'#D5E159':'#EEF3F8')
+    }));
+    return {
+      moves,
+      tabs: T.map(([k,l])=>({label:l,sel:String(k===this.state.tab),pick:()=>this.setState({tab:k}),
+        style:'border:none;cursor:pointer;font:inherit;font-size:13px;font-weight:600;padding:8px 16px;border-radius:10px;min-height:36px;'+(k===this.state.tab?'background:#0B3152;color:#D5E159':'background:transparent;color:#9AAFC3')}))
+    };
+  }
+}
+</script>
+</body>
+</html>

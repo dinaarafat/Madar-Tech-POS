@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>التقارير - مدار تك</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#021627}
+a{color:#D5E159}a:hover{color:#E8F08A}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:right;font-weight:500;color:#C3D1DE;padding:14px 0;border-bottom:1px solid #0F2F4D}
+.t td{padding:14px 0;border-bottom:1px solid #0F2F4D;font-family:'Readex Pro',sans-serif;text-align:left}
+.t tfoot th,.t tfoot td{border-bottom:none;padding-top:18px}
+.rp:hover{border-color:#D5E159!important}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;gap:16px;padding:16px;box-sizing:border-box;min-height:100vh;background:#021627;font-family:'IBM Plex Sans Arabic',sans-serif;color:#EEF3F8">
+<div style="flex:1 1 260px;max-width:100%;display:flex;flex-direction:column"><dc-import name="Sidebar" active="reports" hint-size="100%,868px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px;padding:10px 14px 30px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px">
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#D5E159">كانون الأول 2026</span><h1 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:32px;font-weight:500">التقارير والإحصائيات</h1></div>
+<button type="button" style="height:46px;padding:0 18px;border-radius:14px;border:1px solid #1C4468;background:#062640;color:#EEF3F8;font:inherit;font-size:14px;font-weight:600;cursor:pointer">تغيير الفترة</button>
+<button type="button" style="height:46px;padding:0 20px;border-radius:14px;border:none;background:#D5E159;color:#03213D;font:inherit;font-size:14px;font-weight:700;cursor:pointer">تصدير التقرير الشامل</button>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<section style="flex:3 1 460px;min-width:0;background:#062640;border:1px solid #12365A;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:17px;font-weight:500">الإيرادات الأسبوعية</h2><span style="font-size:13px;color:#9AAFC3">الإجمالي <b style="font-family:'Readex Pro',sans-serif;color:#EEF3F8;font-weight:500">12,450 ₪</b></span></div>
+<div style="display:flex;align-items:flex-end;gap:22px;height:260px;padding:0 10px;border-bottom:1px solid #12365A;background:repeating-linear-gradient(to top,transparent 0,transparent 64px,#0F2F4D 64px,#0F2F4D 65px)">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="4">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;height:100%"><span style="font-family:'Readex Pro',sans-serif;font-size:13px;color:#EEF3F8">{{b.v}}</span><div style="{{b.style}}"></div></div>
+</sc-for>
+</div>
+<div style="display:flex;gap:22px;padding:0 10px"><sc-for list="{{bars}}" as="b" hint-placeholder-count="4"><span style="flex:1;text-align:center;font-size:12px;color:#9AAFC3">{{b.l}}</span></sc-for></div>
+</section>
+
+<section style="flex:2 1 320px;min-width:0;background:#062640;border:1px solid #12365A;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0 0 6px;font-family:'Readex Pro',sans-serif;font-size:17px;font-weight:500">الملخص المالي</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width:60%">البند</th><th scope="col" style="width:40%;text-align:left">القيمة</th></tr></thead>
+<tbody>
+<tr><th scope="row">الإيرادات</th><td>12,450 ₪</td></tr>
+<tr><th scope="row">المشتريات</th><td style="color:#FF9C9C">− 3,200 ₪</td></tr>
+<tr><th scope="row">المصروفات التشغيلية</th><td style="color:#FF9C9C">− 1,450 ₪</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="color:#D5E159;font-weight:600">الصافي التقديري</th><td style="font-size:26px;color:#D5E159;font-weight:500">7,800 ₪</td></tr></tfoot>
+</table>
+<div style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
+<span style="font-size:13px;color:#9AAFC3">مصادر الإيرادات</span>
+<sc-for list="{{dist}}" as="d" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>{{d.l}}</span><span style="font-family:'Readex Pro',sans-serif">{{d.pct}}%</span></div><div style="height:6px;border-radius:4px;background:#0F2F4D"><div style="{{d.style}}"></div></div></div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<section style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:17px;font-weight:500">تقارير جاهزة للتصدير</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px">
+<sc-for list="{{reports}}" as="r" hint-placeholder-count="8">
+<a href="#" class="rp" style="display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:22px;background:#062640;border:1px solid #12365A;text-decoration:none;color:#EEF3F8">
+<span style="display:flex;justify-content:space-between;align-items:center"><span style="width:42px;height:42px;border-radius:13px;background:#0B3152;color:#D5E159;display:grid;place-items:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="{{r.d}}"></path></svg></span><span style="font-size:11px;color:#9AAFC3;border:1px solid #1C4468;border-radius:20px;padding:2px 10px">PDF · Excel</span></span>
+<span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:15px;font-weight:600">{{r.t}}</b><span style="font-size:12px;color:#9AAFC3">{{r.s}}</span></span>
+</a>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const f = n => new Intl.NumberFormat('en-US').format(n);
+    const W = [2200,2800,3250,4200], L = ['الأسبوع 1','الأسبوع 2','الأسبوع 3','الأسبوع 4'];
+    const D = [['الاشتراكات',10600,'#D5E159'],['المنتجات',1200,'#7FA3C4'],['الخدمات',650,'#C3D1DE']];
+    const tot = D.reduce((a,b)=>a+b[1],0);
+    const P = { chart:'M3 3v18h18M7 16v-4M12 16V8M17 16v-7', money:'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', card:'M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20', box:'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', user:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8' };
+    return {
+      bars: W.map((v,i)=>({v:f(v),l:L[i],style:'width:100%;max-width:84px;border-radius:14px 14px 4px 4px;height:'+Math.round(v/4600*230)+'px;background:'+(i===W.length-1?'#D5E159':'#1C4468')})),
+      dist: D.map(([l,v,c])=>({l,pct:Math.round(v/tot*100),style:'height:100%;border-radius:4px;background:'+c+';width:'+Math.max(3,Math.round(v/tot*100))+'%'})),
+      reports: [
+        {t:'المبيعات',s:'الفواتير والأصناف المباعة',d:P.chart},{t:'الإيرادات',s:'حسب المصدر والفترة',d:P.money},
+        {t:'الاشتراكات',s:'الفعّالة والمنتهية والتجديدات',d:P.card},{t:'المدفوعات',s:'بال باي · جوال باي · بنك فلسطين',d:P.card},
+        {t:'المشتريات',s:'حسب المورد والمنتج',d:P.box},{t:'المصروفات',s:'حسب التصنيف',d:P.money},
+        {t:'حركة المخزون',s:'وارد · مباع · تالف · مرتجع',d:P.box},{t:'عمليات الموظفين',s:'من نفّذ كل عملية ومتى',d:P.user}
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

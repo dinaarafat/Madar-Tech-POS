@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>لوحة التحكم - مدار تك</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#021627}
+a{color:#D5E159}a:hover{color:#E8F08A}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th{color:#7F96AC;font-weight:500;text-align:right;padding:0 14px 12px;border-bottom:1px solid #12365A}
+.t td{padding:14px;border-bottom:1px solid #0F2F4D;color:#DCE6EF}
+.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;gap:16px;padding:16px;box-sizing:border-box;min-height:100vh;background:#021627;font-family:'IBM Plex Sans Arabic',sans-serif;color:#EEF3F8">
+<div style="flex:1 1 260px;max-width:100%;display:flex;flex-direction:column"><dc-import name="Sidebar" active="dashboard" hint-size="100%,868px"></dc-import></div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:22px;padding:10px 14px 30px">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+<span style="font-size:13px;color:#7F96AC;flex:1 1 200px">مدار تك <span style="color:#3C5C7B">/</span> <b style="color:#EEF3F8;font-weight:600">لوحة التحكم</b></span>
+<label style="flex:0 1 340px;display:flex;align-items:center;gap:10px;height:46px;padding:0 16px;border-radius:14px;background:#062640;border:1px solid #12365A">
+<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9AAFC3" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input type="search" aria-label="بحث شامل" placeholder="ابحث في النظام…" style="flex:1;min-width:0;background:transparent;border:none;outline:none;color:#EEF3F8;font:inherit;font-size:13px">
+<kbd style="font-family:'Readex Pro',sans-serif;font-size:11px;color:#9AAFC3;border:1px solid #1C4468;border-radius:6px;padding:1px 6px">Ctrl K</kbd>
+</label>
+<button type="button" aria-label="الإشعارات" style="position:relative;width:46px;height:46px;border-radius:14px;background:#062640;border:1px solid #12365A;display:grid;place-items:center;cursor:pointer"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#EEF3F8" stroke-width="1.8"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><span style="position:absolute;top:11px;left:12px;width:8px;height:8px;border-radius:50%;background:#D5E159;box-shadow:0 0 0 3px #062640"></span></button>
+<a href="POS.dc.html" style="display:flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:14px;background:#D5E159;color:#03213D;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 12px 30px -12px rgba(213,225,89,.6)"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"></path></svg>فاتورة جديدة</a>
+</header>
+
+<section style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:13px;color:#D5E159;letter-spacing:.4px">الأحد · 20 كانون الأول 2026</span>
+<h1 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:36px;font-weight:500;line-height:1.25">مساء الخير، <span style="font-weight:300;color:#C3D1DE">مدير النظام</span></h1>
+</div>
+<div role="group" aria-label="الفترة الزمنية" style="display:flex;gap:4px;padding:5px;border-radius:16px;background:#062640;border:1px solid #12365A">
+<sc-for list="{{periods}}" as="p" hint-placeholder-count="3"><button type="button" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button></sc-for>
+</div>
+</section>
+
+<section style="display:flex;flex-wrap:wrap;background:#062640;border:1px solid #12365A;border-radius:28px;overflow:hidden">
+<div style="flex:3 1 420px;padding:30px 32px 0;display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:14px;color:#9AAFC3">إجمالي الإيرادات · {{periodLabel}}</span><span style="font-family:'Readex Pro',sans-serif;font-size:12px;font-weight:600;color:#03213D;background:#D5E159;border-radius:20px;padding:3px 10px" dir="ltr">{{trend}}</span></div>
+<strong style="font-family:'Readex Pro',sans-serif;font-size:64px;font-weight:500;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums">{{revenue}}<span style="font-size:28px;color:#D5E159;font-weight:400;margin-right:8px">₪</span></strong>
+<div style="display:flex;align-items:flex-end;gap:14px;height:190px;margin-top:10px;padding-bottom:18px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="4">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;height:100%">
+<span style="font-family:'Readex Pro',sans-serif;font-size:12px;color:#C3D1DE">{{b.v}}</span>
+<div style="{{b.style}}"></div>
+<span style="font-size:11px;color:#7F96AC;white-space:nowrap">{{b.l}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="flex:1 1 260px;display:flex;flex-direction:column;border-right:1px solid #12365A;background:#05213A">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="flex:1;padding:20px 26px;border-bottom:1px solid #12365A;display:flex;flex-direction:column;gap:4px;justify-content:center">
+<span style="font-size:12px;color:#9AAFC3;display:flex;align-items:center;gap:8px"><i style="{{k.dot}}"></i>{{k.label}}</span>
+<b style="font-family:'Readex Pro',sans-serif;font-size:26px;font-weight:500;font-variant-numeric:tabular-nums">{{k.value}} <span style="font-size:14px;color:#7F96AC">₪</span></b>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+<a href="{{t.href}}" style="display:flex;align-items:center;gap:16px;padding:20px;border-radius:22px;background:#062640;border:1px solid #12365A;text-decoration:none;color:#EEF3F8">
+<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="none" stroke="#12365A" stroke-width="5"></circle><circle cx="28" cy="28" r="23" fill="none" stroke="{{t.color}}" stroke-width="5" stroke-linecap="round" stroke-dasharray="{{t.dash}}" transform="rotate(-90 28 28)"></circle></svg>
+<span style="display:flex;flex-direction:column;gap:2px"><b style="font-family:'Readex Pro',sans-serif;font-size:28px;font-weight:500;line-height:1.1">{{t.value}}</b><span style="font-size:13px;color:#9AAFC3">{{t.label}}</span></span>
+</a>
+</sc-for>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px">
+<article style="background:#062640;border:1px solid #12365A;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:17px;font-weight:500">آخر الفواتير</h2><a href="Invoices.dc.html" style="font-size:13px;text-decoration:none">عرض الكل ←</a></div>
+<div style="overflow-x:auto">
+<table class="t">
+<thead><tr><th scope="col" style="width:16%">الرقم</th><th scope="col" style="width:28%">العميل</th><th scope="col" style="width:20%">الدفع</th><th scope="col" style="width:18%">المبلغ</th><th scope="col" style="width:18%">الحالة</th></tr></thead>
+<tbody>
+<tr><td style="font-family:'Readex Pro',sans-serif;color:#9AAFC3">#1004</td><td>نور أحمد</td><td>جوال باي</td><td style="font-family:'Readex Pro',sans-serif;font-weight:500">45 ₪</td><td><span style="font-size:12px;color:#F7B955;background:rgba(247,185,85,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">بانتظار التأكيد</span></td></tr>
+<tr><td style="font-family:'Readex Pro',sans-serif;color:#9AAFC3">#1003</td><td>محمد علي</td><td>بنك فلسطين</td><td style="font-family:'Readex Pro',sans-serif;font-weight:500">200 ₪</td><td><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">مؤكد</span></td></tr>
+<tr><td style="font-family:'Readex Pro',sans-serif;color:#9AAFC3">#1002</td><td>سارة خالد</td><td>بال باي</td><td style="font-family:'Readex Pro',sans-serif;font-weight:500">80 ₪</td><td><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">مؤكد</span></td></tr>
+<tr><td style="font-family:'Readex Pro',sans-serif;color:#9AAFC3">#1001</td><td>أحمد محمد</td><td>جوال باي</td><td style="font-family:'Readex Pro',sans-serif;font-weight:500">150 ₪</td><td><span style="font-size:12px;color:#D5E159;background:rgba(213,225,89,.12);padding:3px 10px;border-radius:20px;white-space:nowrap">مؤكد</span></td></tr>
+</tbody>
+</table>
+</div>
+</article>
+
+<article style="background:#062640;border:1px solid #12365A;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:6px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0;font-family:'Readex Pro',sans-serif;font-size:17px;font-weight:500">تحتاج انتباهك</h2><a href="Inventory.dc.html" style="font-size:13px;text-decoration:none">المخزون ←</a></div>
+<sc-for list="{{stock}}" as="s" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #0F2F4D">
+<span style="{{s.icon}}">{{s.q}}</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:7px"><div style="display:flex;justify-content:space-between;font-size:13px"><b style="font-weight:600">{{s.name}}</b><span style="{{s.tagStyle}}">{{s.tag}}</span></div><div style="height:4px;background:#0F2F4D;border-radius:4px"><div style="{{s.bar}}"></div></div></div>
+</div>
+</sc-for>
+</article>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { period: 'month' }; }
+  renderVals() {
+    const D = {
+      today:{label:'اليوم',revenue:1850,sales:650,purchases:400,expenses:150,labels:['8 ص','10 ص','12 ظ','2 م','4 م','6 م'],chart:[150,250,300,400,350,400]},
+      week:{label:'هذا الأسبوع',revenue:6850,sales:2150,purchases:1600,expenses:700,labels:['سبت','أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة'],chart:[800,1100,950,1300,1000,1100,600]},
+      month:{label:'هذا الشهر',revenue:12450,sales:1850,purchases:3200,expenses:1450,labels:['الأسبوع 1','الأسبوع 2','الأسبوع 3','الأسبوع 4'],chart:[2200,2800,3250,4200]}
+    };
+    const f = n => new Intl.NumberFormat('en-US').format(n);
+    const d = D[this.state.period];
+    const c = d.chart, n = c.length, max = Math.max(...c);
+    const pct = Math.round((c[n-1]-c[n-2])/c[n-2]*100);
+    const dot = col => 'width:8px;height:8px;border-radius:50%;display:inline-block;background:'+col;
+    const circ = 2*Math.PI*23;
+    const ring = (v,t,col,label,value,href) => ({label,value,href,color:col,dash:(circ*v/t).toFixed(1)+' '+circ.toFixed(1)});
+    const stock = [['العصير',0,10],['القهوة',3,10],['المياه المعدنية',5,15],['الأكواب الورقية',8,20],['الشاي',4,10]].map(([name,q,min])=>({
+      name,q,tag:q===0?'نافد':'منخفض',
+      tagStyle:'font-size:12px;color:'+(q===0?'#FF9C9C':'#F7B955'),
+      icon:'width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-family:Readex Pro,sans-serif;font-weight:600;font-size:14px;'+(q===0?'background:rgba(255,138,138,.12);color:#FF9C9C':'background:rgba(247,185,85,.12);color:#F7B955'),
+      bar:'height:100%;border-radius:4px;width:'+Math.max(3,Math.round(q/min*100))+'%;background:'+(q===0?'#FF8A8A':'#F7B955')
+    }));
+    return {
+      periodLabel:d.label, revenue:f(d.revenue),
+      bars: c.map((v,i)=>({v:f(v),l:d.labels[i],style:'width:100%;max-width:44px;border-radius:12px 12px 4px 4px;height:'+Math.round(v/max*120)+'px;background:'+(i===n-1?'#D5E159':'#1C4468')})),
+      trend:(pct>=0?'+':'')+pct+'%',
+      periods: Object.keys(D).map(k=>({label:D[k].label,pick:()=>this.setState({period:k}),
+        style:'border:none;cursor:pointer;font:inherit;font-size:13px;font-weight:600;padding:9px 18px;border-radius:12px;min-height:38px;'+(k===this.state.period?'background:#D5E159;color:#03213D':'background:transparent;color:#9AAFC3')})),
+      kpis:[
+        {label:'المبيعات',value:f(d.sales),dot:dot('#D5E159')},
+        {label:'المشتريات',value:f(d.purchases),dot:dot('#7FA3C4')},
+        {label:'المصروفات',value:f(d.expenses),dot:dot('#FF8A8A')},
+        {label:'صافي تقديري',value:f(d.revenue-d.purchases-d.expenses),dot:dot('#EEF3F8')}
+      ],
+      tiles:[
+        ring(84,96,'#D5E159','اشتراك فعّال','84','Customers.dc.html'),
+        ring(12,96,'#F7B955','اشتراك منتهٍ','12','Customers.dc.html'),
+        ring(56,61,'#7FA3C4','صنف متوفر','56','Inventory.dc.html'),
+        ring(5,61,'#FF8A8A','تنبيه مخزون','5','Inventory.dc.html')
+      ],
+      stock
+    };
+  }
+}
+</script>
+</body>
+</html>

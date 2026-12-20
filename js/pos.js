@@ -1,957 +1,595 @@
-
 "use strict";
 
-// ملف إدارة نقطة البيع:
-// يحتوي على بيانات المنتجات، عرضها حسب التصنيف، إدارة الفاتورة،
-// حساب الإجمالي، واختبار خطوات الدفع وطباعة الإيصال.
+// Cashier screen: catalog, current invoice, payment and printed receipt.
+// Depends on script.js for showToast().
 
-const products = [
-    // الاشتراكات
-    {
-        id: "sub-day",
-        name: "اشتراك يومي",
-        category: "subscriptions",
-        price: 17,
-        priceLabel: "17.00 ₪",
-        stockLabel: "اشتراك",
-        image: "",
-        emoji: "📅"
-    },
-    {
-        id: "sub-week",
-        name: "اشتراك أسبوعي",
-        category: "subscriptions",
-        price: 120,
-        priceLabel: "120.00 ₪",
-        stockLabel: "اشتراك",
-        image: "",
-        emoji: "🗓️"
-    },
-    {
-        id: "sub-month",
-        name: "اشتراك شهري",
-        category: "subscriptions",
-        price: 400,
-        priceLabel: "400.00 ₪",
-        stockLabel: "اشتراك",
-        image: "",
-        emoji: "📆"
-    },
+// The catalog lives in catalog.js, shared with the inventory screen.
+const products = MADAR_CATALOG;
 
-    // المشروبات
-    {
-        id: "tea",
-        name: "شاي",
-        category: "drinks",
-        price: 5,
-        priceLabel: "5.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/tea.jpeg",
-        emoji: "🍵"
-    },
-    {
-        id: "coffee",
-        name: "قهوة",
-        category: "drinks",
-        price: 1,
-        priceLabel: "10.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Coffee.jpeg",
-        emoji: "☕"
-    },
-    {
-        id: "nescafe",
-        name: "نسكافيه",
-        category: "drinks",
-        price: 1,
-        priceLabel: "10.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Nescafe.jpeg",
-        emoji: "🥤"
-    },
-   
+const CATEGORY_TITLES = {
+    all: "جميع الأصناف",
+    ...MADAR_CATEGORY_TITLES
+};
 
-    // الشيبسي
-    {
-        id: "chips-ketchup",
-        name: "دوريتوس جبنة",
-        category: "chips",
-        price: 10,
-        priceLabel: "10.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/doritos%201.jpeg",
-        emoji: "🧀"
-    },
-    {
-        id: "chips-cheese",
-        name: "شيبسي",
-        category: "chips",
-        price: 10,
-        priceLabel: "10.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/doritos%202.jpeg",
-        emoji: "🍟"
-    },
-    {
-        id: "chips-salt",
-        name: "شيبسي ملح",
-        category: "chips",
-        price: 10,
-        priceLabel: "10.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/doritos%203.jpeg",
-        emoji: "🥔"
-    },
-    {
-        id: "Pringles",
-        name: " برنجلز بكريمة البصل",
-        category: "chips",
-        price: 1,
-        priceLabel: "12.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Pringles%202.jpeg",
-        emoji: "🌶️"
-    },
-    {
-        id: "Pringles",
-        name: " برنجلز بابركا",
-        category: "chips",
-        price: 1,
-        priceLabel: "13.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Pringles%201.jpeg",
-        emoji: "🌶️"
-    },
-
-    
-    // الشوكولاتة والحلويات
-    {
-        id: "milka-plain",
-        name: "Milka سادة",
-        category: "sweets",
-        price: 7,
-        priceLabel: "7.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/milka%201.jpeg",
-        emoji: "🍫"
-    },
-    {
-        id: "milka-hazelnut",
-        name: "Milka بالبندق",
-        category: "sweets",
-        price: 7,
-        priceLabel: "7.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/milka%202.jpeg",
-        emoji: "🍫"
-    },
-    {
-        id: "milka-oreo",
-        name: "Milka بالأوريو",
-        category: "sweets",
-        price: 7,
-        priceLabel: "7.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/milka%203.jpeg",
-        emoji: "🍫"
-    },
-    {
-        id: "milka-strawberry",
-        name: "Milka بالفراولة",
-        category: "sweets",
-        price: 7,
-        priceLabel: "7.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/milka%204.jpeg",
-        emoji: "🍫"
-    },
-    {
-        id: "m-and-m-chocolate",
-        name: "M&M بالشوكولاتة",
-        category: "sweets",
-        price: 4,
-        priceLabel: "4.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/m%26m%201.jpeg",
-        emoji: "🍬"
-    },
-    {
-        id: "m-and-m-pistachio",
-        name: "M&M بالفستق",
-        category: "sweets",
-        price: 3,
-        priceLabel: "3.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/m%26m%202.jpeg",
-        emoji: "🍬"
-    },
-    {
-        id: "lavia",
-        name: "lavia ",
-        category: "sweets",
-        price: 3,
-        priceLabel: "2.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/laviva.jpeg",
-        emoji: "🍬"
-    },
-     {
-        id: "Cadbury Bubbly",
-        name: "Cadbury Bubbly ",
-        category: "sweets",
-        price: 3,
-        priceLabel: "7.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Cadbury%20Bubbly.jpeg",
-        emoji: "🍬"
-    },
-     {
-        id: "Cadbury Milk",
-        name: "Cadbury Milk ",
-        category: "sweets",
-        price: 3,
-        priceLabel: "7.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Cadbury%20Milk.jpeg",
-        emoji: "🍬"
-    },
-     {
-        id: "Kinder",
-        name: "Kinder ",
-        category: "sweets",
-        price: 3,
-        priceLabel: "4.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Kinder.jpeg",
-        emoji: "🍬"
-    },
-
-    // السناكات والبسكويت والإندومي
-    {
-        id: "Noodles-chicken",
-        name: "إندومي كاري دجاج",
-        category: "snacks",
-        price: 10,
-        priceLabel: "2.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Noodles%201.jpeg",
-        emoji: "🍜"
-    },
-    {
-        id: "Noodles-vegetables",
-        name: "إندومي خضار",
-        category: "snacks",
-        price: 10,
-        priceLabel: "2.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Noodles%202.jpeg",
-        emoji: "🍜"
-    },
-    {
-        id: "Noodles-Mi goreng",
-        name:  "إندومي ابيض",
-        category: "snacks",
-        price: 10,
-        priceLabel: "2.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Noodles%203.jpeg",
-        emoji: "🍜"
-    },
-    
-     {
-        id: "Noodles-hot",
-        name: "إندومي حار كوري",
-        category: "snacks",
-        price: 10,
-        priceLabel: "2.00 ₪",
-        stockLabel: "متوفر",
-        image: "../assets/images/Products/Noodles%204.jpeg",
-        emoji: "🍜"
-    },
-    
-];
-
-// المتغيرات الأساسية
 let cart = [];
 let selectedCategory = "all";
+let lastFocusBeforeModal = null;
 
-// اختصار للوصول إلى عناصر HTML باستخدام ID
 const byId = id => document.getElementById(id);
 
-// تنسيق السعر بالشيكل
-const currency = value => `${Number(value).toFixed(2)} ₪`;
+// Whole shekels without decimals; fractions (after a discount) keep two.
+const priceFormatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const formatPrice = value => `${priceFormatter.format(value)} ₪`;
+const currency = formatPrice;
 
-// حماية النصوص عند عرضها داخل HTML
 const escapeText = value => String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char]));
 
-// عرض رسالة للمستخدم
-function showPosMessage(message) {
+const pluralPieces = count => (count === 1 ? "قطعة واحدة" : count === 2 ? "قطعتان" : `${count} قطع`);
+
+function showPosMessage(message, tone = "success", action) {
     if (typeof showToast === "function") {
-        showToast(message);
+        showToast(message, tone, action);
     } else {
         window.alert(message);
     }
 }
 
-// عرض المنتجات داخل الصفحة
-function renderProducts() {
+// =========================
+// Catalog
+// =========================
 
+function filteredProducts() {
     const search = byId("productSearch").value.trim().toLocaleLowerCase("ar");
 
-    // تصفية المنتجات حسب التصنيف والبحث
-    const filtered = products.filter(product =>
+    return products.filter(product =>
         (selectedCategory === "all" || product.category === selectedCategory) &&
-        product.name.toLocaleLowerCase("ar").includes(search)
+        `${product.name} ${product.alias ?? ""}`.toLocaleLowerCase("ar").includes(search)
     );
+}
 
-    // عناوين التصنيفات
-    const categoryTitles = {
-        all: "جميع الأصناف",
-        subscriptions: "الاشتراكات",
-        drinks: "المشروبات",
-        chips: "الشيبسي",
-        pastries: "المولتو والمعجنات",
-        sweets: "الشوكولاتة والحلويات",
-        snacks: "السناكات المتنوعة"
-    };
+const quantityInCart = id => cart.find(item => item.id === id)?.quantity ?? 0;
 
-    byId("catalogTitle").textContent =
-        categoryTitles[selectedCategory] || "الأصناف المتاحة";
+const subscriptionCard = product => {
+    const inCart = quantityInCart(product.id);
 
-    byId("productsCount").textContent = `${filtered.length} أصناف`;
+    return `
+    <button class="product-card sub-card" type="button" data-id="${escapeText(product.id)}"
+        aria-label="أضف ${escapeText(product.name)}، ${formatPrice(product.price)}">
+        <span class="sub-orbit" aria-hidden="true">${escapeText(product.short)}</span>
+        <span class="sub-period">${escapeText(product.period)}</span>
+        <span class="product-name">${escapeText(product.name)}</span>
+        <span class="product-price">${formatPrice(product.price)}</span>
+        <span class="in-cart" ${inCart ? "" : "hidden"}>${inCart}</span>
+    </button>`;
+};
 
-    // إنشاء بطاقة لكل منتج
-    byId("productsGrid").innerHTML = filtered.map(product => {
+const productCard = product => {
+    const inCart = quantityInCart(product.id);
 
-        const canSell =
-            Number.isFinite(product.price) && product.price > 0;
+    return `
+    <button class="product-card" type="button" data-id="${escapeText(product.id)}"
+        aria-label="أضف ${escapeText(product.name)}، ${formatPrice(product.price)}">
+        <span class="product-photo">
+            <img src="${escapeText(product.image)}" alt="" loading="lazy"
+                onerror="this.remove()">
+            ${product.lowStock ? '<span class="low-tag">كمية منخفضة</span>' : ""}
+        </span>
+        <span class="product-name">${escapeText(product.name)}</span>
+        <span class="product-foot">
+            <span class="product-price">${formatPrice(product.price)}</span>
+            <span class="add-dot" aria-hidden="true"><i data-lucide="plus"></i></span>
+        </span>
+        <span class="in-cart" ${inCart ? "" : "hidden"}>${inCart}</span>
+    </button>`;
+};
 
-        return `
-            <button class="product-card"
-                type="button"
-                data-id="${escapeText(product.id)}"
-                ${canSell ? "" : "disabled"}
-                aria-label="${escapeText(product.name)} ${escapeText(product.priceLabel)}">
+function renderProducts() {
+    const list = filteredProducts();
 
-                <div class="product-photo">
+    byId("catalogTitle").textContent = CATEGORY_TITLES[selectedCategory] ?? "الأصناف المتاحة";
+    byId("productsCount").textContent = list.length === 1 ? "صنف واحد" : `${list.length} أصناف`;
 
-                    <span class="product-tag">
-                        ${product.category === "subscriptions" ? "اشتراك" : "منتج"}
-                    </span>
+    if (!list.length) {
+        byId("productsGrid").innerHTML = `
+            <div class="empty-state products-empty">
+                <span class="orbit-icon"><i data-lucide="search-x"></i></span>
+                <h3>لا يوجد صنف بهذا الاسم</h3>
+                <p>جرّب كلمة أقصر، أو اختر تصنيف «الكل».</p>
+            </div>`;
+    } else {
+        byId("productsGrid").innerHTML = list
+            .map(product => (product.category === "subscriptions" ? subscriptionCard(product) : productCard(product)))
+            .join("");
+    }
 
-                    ${
-                        product.image
-                        ? `<img
-                            src="${escapeText(product.image)}"
-                            alt="${escapeText(product.name)}"
-                            loading="lazy"
-                            onerror="this.style.display='none'; this.nextElementSibling.style.display='grid'">`
-                        : ""
-                    }
-
-                    <span class="photo-fallback"
-                        ${product.image ? 'style="display:none"' : ""}
-                        aria-hidden="true">
-                        ${product.emoji}
-                    </span>
-
-                </div>
-
-                <div class="product-details">
-
-                    <h4>${escapeText(product.name)}</h4>
-
-                    <div class="product-meta">
-
-                        <strong class="product-price">
-                            ${escapeText(product.priceLabel)}
-                        </strong>
-
-                        <small class="product-stock">
-                            ${escapeText(product.stockLabel)}
-                        </small>
-
-                    </div>
-
-                    <span class="product-add">
-                        ${
-                            canSell
-                            ? '<i data-lucide="plus"></i> إضافة للفاتورة'
-                            : '<i data-lucide="lock"></i> بانتظار السعر'
-                        }
-                    </span>
-
-                </div>
-
-            </button>
-        `;
-
-    }).join("");
-
-    // تحديث الأيقونات
     window.lucide?.createIcons();
 }
 
-// إضافة منتج إلى الفاتورة
-function addToCart(id) {
+function renderCategoryCounts() {
+    document.querySelectorAll("#categories .category").forEach(button => {
+        const key = button.dataset.category;
+        const count = key === "all"
+            ? products.length
+            : products.filter(product => product.category === key).length;
 
+        button.querySelector(".category-count")?.remove();
+        button.insertAdjacentHTML("beforeend", ` <span class="category-count">${count}</span>`);
+    });
+}
+
+// Updates the "in cart" badges without re-rendering the grid.
+function syncCardBadges() {
+    document.querySelectorAll("#productsGrid .product-card").forEach(card => {
+        const badge = card.querySelector(".in-cart");
+        const quantity = quantityInCart(card.dataset.id);
+
+        badge.hidden = quantity === 0;
+        badge.textContent = quantity;
+    });
+}
+
+// =========================
+// Cart
+// =========================
+
+function addToCart(id) {
     const product = products.find(item => item.id === id);
 
-    // التأكد من وجود المنتج وسعره
     if (!product || !Number.isFinite(product.price) || product.price <= 0) {
-        showPosMessage("يجب إدخال سعر الصنف المعتمد أولاً من بيانات المنتجات.");
+        showPosMessage("لا يمكن بيع هذا الصنف قبل تحديد سعره من المخزون.", "error");
         return;
     }
 
-    // التحقق إذا كان المنتج موجوداً مسبقاً
     const existing = cart.find(item => item.id === id);
 
     if (existing) {
         existing.quantity += 1;
     } else {
-        cart.push({
-            ...product,
-            quantity: 1
-        });
+        cart.push({ id: product.id, name: product.name, price: product.price, quantity: 1 });
     }
 
-    renderCart();
-
-    showPosMessage(`تمت إضافة ${product.name} إلى الفاتورة`);
+    renderCart(id);
 }
 
-// تغيير كمية المنتج
 function changeQuantity(id, amount) {
-
     const item = cart.find(product => product.id === id);
-
     if (!item) return;
 
     item.quantity += amount;
 
-    // حذف المنتج إذا أصبحت الكمية صفراً
     if (item.quantity <= 0) {
         cart = cart.filter(product => product.id !== id);
     }
 
-    renderCart();
+    renderCart(item.quantity > 0 ? id : null);
 }
 
-// حذف منتج من الفاتورة
 function removeItem(id) {
-
     cart = cart.filter(product => product.id !== id);
-
     renderCart();
 }
 
-// حساب إجمالي الفاتورة
 function getTotals() {
-
-    // حساب عدد القطع
-    const count = cart.reduce(
-        (sum, item) => sum + item.quantity,
-        0
-    );
-
-    // حساب المجموع قبل الخصم
-    const subtotal = cart.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
-    );
-
-    // قراءة قيمة الخصم
+    const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const enteredDiscount = Number(byId("discount").value) || 0;
 
-    // منع الخصم من تجاوز قيمة الفاتورة
-    const discount = Math.min(
-        Math.max(0, enteredDiscount),
-        subtotal
-    );
+    // The discount can never exceed the invoice.
+    const discount = Math.min(Math.max(0, enteredDiscount), subtotal);
 
-    return {
-        count,
-        subtotal,
-        discount,
-        total: subtotal - discount
-    };
+    return { count, subtotal, discount, total: subtotal - discount };
 }
 
-// تحديث عرض الفاتورة
-function renderCart() {
+const cartRow = item => `
+    <article class="cart-item" data-row="${escapeText(item.id)}">
+        <div class="cart-item-info">
+            <strong>${escapeText(item.name)}</strong>
+            <small>${formatPrice(item.price)} للوحدة</small>
+        </div>
 
+        <div class="quantity-control" role="group" aria-label="كمية ${escapeText(item.name)}">
+            <button type="button" data-action="decrease" data-id="${escapeText(item.id)}"
+                aria-label="${item.quantity === 1 ? "حذف الصنف" : "تقليل الكمية"}">−</button>
+            <span aria-live="polite">${item.quantity}</span>
+            <button type="button" data-action="increase" data-id="${escapeText(item.id)}"
+                aria-label="زيادة الكمية">+</button>
+        </div>
+
+        <strong class="cart-line-total">${formatPrice(item.price * item.quantity)}</strong>
+    </article>`;
+
+// changedId: the row to highlight after an add or a quantity change.
+function renderCart(changedId = null) {
     const container = byId("cartItems");
 
-    // إذا كانت الفاتورة فارغة
     if (!cart.length) {
-
         container.innerHTML = `
-            <div class="empty-cart">
-
-                <span class="empty-cart-icon">
-                    <i data-lucide="shopping-basket"></i>
-                </span>
-
-                <strong>الفاتورة فارغة</strong>
-
-                <p>ابدأ بإضافة الأصناف من القائمة</p>
-
-            </div>
-        `;
-
+            <div class="empty-state cart-empty">
+                <span class="orbit-icon"><i data-lucide="shopping-basket"></i></span>
+                <h3>الفاتورة فارغة</h3>
+                <p>اضغط على أي صنف لإضافته هنا.</p>
+            </div>`;
     } else {
-
-        // عرض المنتجات الموجودة في الفاتورة
-        container.innerHTML = cart.map(item => `
-
-            <article class="cart-item">
-
-                <div class="cart-item-info">
-
-                    <strong>${escapeText(item.name)}</strong>
-
-                    <small>
-                        ${currency(item.price)} للقطعة
-                    </small>
-
-                    <div class="quantity-control">
-
-                        <button
-                            type="button"
-                            data-action="decrease"
-                            data-id="${escapeText(item.id)}"
-                            aria-label="تقليل الكمية">
-                            −
-                        </button>
-
-                        <span>${item.quantity}</span>
-
-                        <button
-                            type="button"
-                            data-action="increase"
-                            data-id="${escapeText(item.id)}"
-                            aria-label="زيادة الكمية">
-                            +
-                        </button>
-
-                    </div>
-
-                </div>
-
-                <div class="cart-item-side">
-
-                    <strong>
-                        ${currency(item.price * item.quantity)}
-                    </strong>
-
-                    <button
-                        type="button"
-                        class="remove-item"
-                        data-action="remove"
-                        data-id="${escapeText(item.id)}"
-                        aria-label="حذف الصنف">
-
-                        <i data-lucide="trash-2"></i>
-
-                    </button>
-
-                </div>
-
-            </article>
-
-        `).join("");
+        container.innerHTML = cart.map(cartRow).join("");
     }
 
-    // تحديث الحسابات
     const totals = getTotals();
 
-    byId("cartCount").textContent = `${totals.count} قطع`;
-
+    byId("cartCount").textContent = pluralPieces(totals.count);
     byId("summaryCount").textContent = totals.count;
+    byId("subtotal").textContent = formatPrice(totals.subtotal);
+    byId("total").textContent = formatPrice(totals.total);
+    byId("paymentTotal").textContent = formatPrice(totals.total);
 
-    byId("subtotal").textContent = currency(totals.subtotal);
+    syncCheckoutState(totals);
+    byId("clearCart").disabled = !cart.length;
+    renderCustomerCard();
 
-    byId("total").textContent = currency(totals.total);
+    const bar = byId("mobileCartBar");
+    if (bar) {
+        bar.hidden = !cart.length;
+        byId("mobileCartCount").textContent = totals.count;
+        byId("mobileCartTotal").textContent = formatPrice(totals.total);
+    }
 
-    byId("paymentTotal").textContent = currency(totals.total);
-
-    // تعطيل زر الدفع إذا كانت الفاتورة فارغة
-    byId("checkoutBtn").disabled =
-        !cart.length || totals.total <= 0;
-
+    syncCardBadges();
     window.lucide?.createIcons();
+
+    if (changedId) {
+        const row = container.querySelector(`[data-row="${CSS.escape(changedId)}"]`);
+        if (!row) return;
+
+        row.classList.add("is-changed");
+
+        // Scroll inside the invoice panel only, never the page: on mobile
+        // the cashier stays in the catalog while adding items.
+        const panel = container.closest(".receipt");
+        const view = panel.getBoundingClientRect();
+        const box = row.getBoundingClientRect();
+        if (box.bottom > view.bottom) panel.scrollTop += box.bottom - view.bottom;
+        else if (box.top < view.top) panel.scrollTop -= view.top - box.top;
+    }
 }
 
-// فتح نافذة الدفع
-function openPaymentModal() {
+const selectedCartPayment = () =>
+    document.querySelector('input[name="cartPayment"]:checked')?.value ?? null;
 
+// Enabled only with items, a positive total and a chosen payment method.
+function syncCheckoutState(totals = getTotals()) {
+    const hasItems = cart.length > 0 && totals.total > 0;
+    const hasPayment = selectedCartPayment() !== null;
+    const hint = byId("checkoutHint");
+
+    byId("checkoutBtn").disabled = !(hasItems && hasPayment);
+
+    hint.hidden = hasItems && hasPayment;
+    hint.textContent = !hasItems ? "أضف صنفاً لبدء الفاتورة." : "اختر وسيلة الدفع للمتابعة.";
+}
+
+// =========================
+// Customer
+// =========================
+
+const CASH_CUSTOMER = "عميل نقدي";
+
+function renderCustomerCard() {
+    const name = byId("customerName").value.trim();
+    const phone = byId("customerPhone").value.trim();
+    const subscription = cart.find(item => item.id.startsWith("sub-"));
+
+    byId("customerDisplayName").textContent = name || CASH_CUSTOMER;
+    byId("customerInitial").textContent = (name || CASH_CUSTOMER).charAt(0);
+
+    let detail;
+    if (subscription) detail = `عميل · ${subscription.name}`;
+    else if (name || phone) detail = phone ? `عميل · ${phone}` : "عميل";
+    else detail = "بدون اسم أو رقم جوال";
+
+    byId("customerDisplayType").textContent = detail;
+}
+
+function setCustomerEditing(isEditing) {
+    const button = byId("customerEditBtn");
+
+    byId("customerFields").hidden = !isEditing;
+    button.setAttribute("aria-expanded", String(isEditing));
+    button.textContent = isEditing ? "تم" : "تغيير";
+
+    if (isEditing) byId("customerName").focus();
+}
+
+function clearCart() {
     if (!cart.length) return;
 
+    const previous = { items: cart.map(item => ({ ...item })), discount: byId("discount").value };
+
+    cart = [];
+    byId("discount").value = "0";
+    renderCart();
+
+    showPosMessage("تم إفراغ الفاتورة", "info", {
+        label: "تراجع",
+        onClick: () => {
+            cart = previous.items;
+            byId("discount").value = previous.discount;
+            renderCart();
+        }
+    });
+}
+
+// =========================
+// Payment
+// =========================
+
+function openPaymentModal() {
+    if (!cart.length) return;
+
+    lastFocusBeforeModal = document.activeElement;
+    byId("paymentError").hidden = true;
     byId("paymentModal").classList.add("show");
-
     byId("paymentModal").setAttribute("aria-hidden", "false");
-
     document.body.style.overflow = "hidden";
 
-    byId("closeModal").focus();
+    const chosen = selectedCartPayment();
+    document.querySelectorAll('input[name="payment"]').forEach(input => {
+        input.checked = input.value === chosen;
+    });
+
+    const checked = document.querySelector('input[name="payment"]:checked');
+    (checked ?? document.querySelector('input[name="payment"]')).focus();
 }
 
-// إغلاق نافذة الدفع
 function closePaymentModal() {
-
     byId("paymentModal").classList.remove("show");
-
     byId("paymentModal").setAttribute("aria-hidden", "true");
-
     document.body.style.overflow = "";
+    lastFocusBeforeModal?.focus?.();
 }
 
-// إنشاء إيصال البيع
 function buildReceipt(invoice) {
-
-    // تجهيز صفوف المنتجات داخل الإيصال
     const rows = invoice.items.map(item => `
-
         <tr>
-
             <td>${escapeText(item.name)}</td>
-
             <td>${item.quantity}</td>
-
-            <td>${currency(item.price)}</td>
-
             <td>${currency(item.price * item.quantity)}</td>
+        </tr>`).join("");
 
-        </tr>
-
-    `).join("");
-
-    // إنشاء محتوى الإيصال
     byId("receiptPrint").innerHTML = `
+        <header class="rp-head">
+            <h2>مدار تك</h2>
+            <p>مساحة عمل وكافيه</p>
+        </header>
 
-        <h2>مدار تك</h2>
-
-        <p>إيصال بيع تجريبي</p>
-
-        <p>
-            رقم الفاتورة:
-            ${escapeText(invoice.number)}
-        </p>
-
-        <p>
-            التاريخ:
-            ${escapeText(invoice.date)}
-        </p>
-
-        <p>
-            العميل:
-            ${escapeText(invoice.customer || "عميل نقدي")}
-        </p>
+        <dl class="rp-meta">
+            <div><dt>رقم الفاتورة</dt><dd>${escapeText(invoice.number)}</dd></div>
+            <div><dt>التاريخ</dt><dd>${escapeText(invoice.date)}</dd></div>
+            <div><dt>العميل</dt><dd>${escapeText(invoice.customer || "عميل نقدي")}</dd></div>
+            <div><dt>الدفع</dt><dd>${escapeText(invoice.payment)}</dd></div>
+        </dl>
 
         <table>
-
-            <thead>
-
-                <tr>
-                    <th>الصنف</th>
-                    <th>الكمية</th>
-                    <th>السعر</th>
-                    <th>الإجمالي</th>
-                </tr>
-
-            </thead>
-
-            <tbody>
-                ${rows}
-            </tbody>
-
+            <thead><tr><th>الصنف</th><th>الكمية</th><th>المبلغ</th></tr></thead>
+            <tbody>${rows}</tbody>
         </table>
 
-        <p>
-            المجموع الفرعي:
-            ${currency(invoice.subtotal)}
-        </p>
+        <dl class="rp-totals">
+            <div><dt>المجموع الفرعي</dt><dd>${currency(invoice.subtotal)}</dd></div>
+            <div><dt>الخصم</dt><dd>${currency(invoice.discount)}</dd></div>
+            <div class="receipt-total"><dt>الإجمالي</dt><dd>${currency(invoice.total)}</dd></div>
+        </dl>
 
-        <p>
-            الخصم:
-            ${currency(invoice.discount)}
-        </p>
-
-        <p class="receipt-total">
-            الإجمالي:
-            ${currency(invoice.total)}
-        </p>
-
-        <p>
-            وسيلة الدفع:
-            ${escapeText(invoice.payment)}
-        </p>
-
-        <p>شكراً لزيارتكم</p>
-
-    `;
+        <p class="rp-foot">شكراً لزيارتكم</p>`;
 }
 
-// تأكيد عملية الدفع
 function confirmPayment() {
-
-    // قراءة وسيلة الدفع المختارة
-    const selectedPayment =
-        document.querySelector('input[name="payment"]:checked');
+    const selectedPayment = document.querySelector('input[name="payment"]:checked');
 
     if (!selectedPayment) {
-        showPosMessage("يرجى اختيار وسيلة الدفع.");
+        byId("paymentError").hidden = false;
+        document.querySelector('input[name="payment"]').focus();
         return;
     }
 
     const totals = getTotals();
 
-    // التأكد من أن الفاتورة تحتوي على منتجات
     if (!cart.length || totals.total <= 0) {
-
-        showPosMessage(
-            "لا يمكن تأكيد فاتورة فارغة أو بقيمة صفرية."
-        );
-
+        showPosMessage("لا يمكن تأكيد فاتورة فارغة أو بقيمة صفرية.", "error");
         return;
     }
 
-    // تجهيز بيانات الفاتورة
     const invoice = {
-
         number: `MD-${Date.now()}`,
-
         customer: byId("customerName").value.trim(),
-
         phone: byId("customerPhone").value.trim(),
-
-        items: cart.map(item => ({
-            id: item.id,
-            name: item.name,
-            price: item.price,
-            quantity: item.quantity
-        })),
-
+        items: cart.map(({ id, name, price, quantity }) => ({ id, name, price, quantity })),
         subtotal: totals.subtotal,
-
         discount: totals.discount,
-
         total: totals.total,
-
         payment: selectedPayment.value,
-
-        date: new Date().toLocaleString("ar-PS")
+        date: new Date().toLocaleString("ar-PS-u-nu-latn")
     };
 
-    // حفظ الفاتورة محلياً في المتصفح
-    // هذا الحفظ تجريبي وليس في قاعدة بيانات الخادم
+    // Demo only: saved in this browser, not on a server.
     try {
-
-        const savedInvoices = JSON.parse(
-            localStorage.getItem("madarPosDemoInvoices") || "[]"
-        );
-
+        const savedInvoices = JSON.parse(localStorage.getItem("madarPosDemoInvoices") || "[]");
         savedInvoices.push(invoice);
-
-        localStorage.setItem(
-            "madarPosDemoInvoices",
-            JSON.stringify(savedInvoices)
-        );
-
+        localStorage.setItem("madarPosDemoInvoices", JSON.stringify(savedInvoices));
     } catch (error) {
-
-        console.warn(
-            "تعذر حفظ الفاتورة محلياً:",
-            error
-        );
-
+        console.warn("تعذر حفظ الفاتورة محلياً:", error);
     }
 
-    // إنشاء الإيصال
     buildReceipt(invoice);
-
-    // إغلاق نافذة الدفع
     closePaymentModal();
+    showPosMessage(`تم تسجيل الفاتورة بمبلغ ${formatPrice(invoice.total)}`);
 
-    showPosMessage(
-        "تم تسجيل الفاتورة في النسخة التجريبية. يمكنك طباعة الإيصال."
-    );
-
-    // تفريغ الفاتورة بعد إتمام العملية
     cart = [];
-
     byId("customerName").value = "";
-
     byId("customerPhone").value = "";
-
     byId("discount").value = "0";
-
     selectedPayment.checked = false;
-
+    document.querySelectorAll('input[name="cartPayment"]').forEach(input => { input.checked = false; });
+    setCustomerEditing(false);
     renderCart();
 
-    // فتح نافذة الطباعة
     window.setTimeout(() => window.print(), 250);
 }
 
-// ربط الأحداث بعناصر الصفحة
-function bindPosEvents() {
+// =========================
+// Events
+// =========================
 
-    // الضغط على بطاقة المنتج
-    byId("productsGrid").addEventListener("click", event => {
-
-        const card = event.target.closest(".product-card");
-
-        if (card && !card.disabled) {
-            addToCart(card.dataset.id);
-        }
-
+function selectCategory(button) {
+    document.querySelectorAll("#categories .category").forEach(item => {
+        const isActive = item === button;
+        item.classList.toggle("active", isActive);
+        item.setAttribute("aria-pressed", String(isActive));
     });
 
-    // التحكم في الكميات والحذف داخل الفاتورة
+    selectedCategory = button.dataset.category;
+    renderProducts();
+}
+
+function bindPosEvents() {
+    byId("productsGrid").addEventListener("click", event => {
+        const card = event.target.closest(".product-card");
+        if (!card || card.disabled) return;
+
+        addToCart(card.dataset.id);
+
+        // A short pulse confirms the tap without a toast on every item.
+        card.classList.remove("just-added");
+        void card.offsetWidth;
+        card.classList.add("just-added");
+    });
+
     byId("cartItems").addEventListener("click", event => {
-
         const button = event.target.closest("[data-action]");
-
         if (!button) return;
 
         const { id, action } = button.dataset;
 
-        if (action === "increase") {
-            changeQuantity(id, 1);
-        }
-
-        if (action === "decrease") {
-            changeQuantity(id, -1);
-        }
-
-        if (action === "remove") {
-            removeItem(id);
-        }
-
+        if (action === "increase") changeQuantity(id, 1);
+        if (action === "decrease") changeQuantity(id, -1);
+        if (action === "remove") removeItem(id);
     });
 
-    // تغيير تصنيف المنتجات
     byId("categories").addEventListener("click", event => {
-
         const button = event.target.closest(".category");
-
-        if (!button) return;
-
-        document.querySelectorAll(".category").forEach(item => {
-            item.classList.remove("active");
-        });
-
-        button.classList.add("active");
-
-        selectedCategory = button.dataset.category;
-
-        renderProducts();
-
+        if (button) selectCategory(button);
     });
 
-    // البحث عن المنتجات
-    byId("productSearch").addEventListener(
-        "input",
-        renderProducts
-    );
+    byId("productSearch").addEventListener("input", renderProducts);
 
-    // تحديث الفاتورة عند تغيير الخصم
+    // Enter adds the item when the search leaves exactly one match.
+    byId("productSearch").addEventListener("keydown", event => {
+        if (event.key !== "Enter") return;
+
+        const matches = filteredProducts();
+        if (matches.length === 1) {
+            addToCart(matches[0].id);
+            byId("productSearch").value = "";
+            renderProducts();
+        }
+    });
+
     byId("discount").addEventListener("input", () => {
+        const { subtotal } = getTotals();
+        const value = Number(byId("discount").value);
 
-        const totals = getTotals();
-
-        if (Number(byId("discount").value) > totals.subtotal) {
-
-            byId("discount").value =
-                totals.subtotal.toFixed(2);
-
-        }
-
-        if (Number(byId("discount").value) < 0) {
-            byId("discount").value = "0";
-        }
+        if (value > subtotal) byId("discount").value = String(subtotal);
+        if (value < 0) byId("discount").value = "0";
 
         renderCart();
-
     });
 
-    // تفريغ الفاتورة
-    byId("clearCart").addEventListener("click", () => {
+    byId("clearCart").addEventListener("click", clearCart);
 
-        if (
-            cart.length &&
-            window.confirm("هل تريد تفريغ الفاتورة الحالية؟")
-        ) {
-
-            cart = [];
-
-            byId("discount").value = "0";
-
-            renderCart();
-
-        }
-
+    byId("customerEditBtn").addEventListener("click", () => {
+        setCustomerEditing(byId("customerFields").hidden);
     });
 
-    // فتح نافذة الدفع
-    byId("checkoutBtn").addEventListener(
-        "click",
-        openPaymentModal
-    );
-
-    // إغلاق نافذة الدفع
-    byId("closeModal").addEventListener(
-        "click",
-        closePaymentModal
-    );
-
-    // تأكيد الدفع
-    byId("confirmPayment").addEventListener(
-        "click",
-        confirmPayment
-    );
-
-    // إغلاق النافذة عند الضغط خارجها
-    byId("paymentModal").addEventListener("click", event => {
-
-        if (event.target === byId("paymentModal")) {
-            closePaymentModal();
-        }
-
-    });
-
-    // إغلاق النافذة عند الضغط على Escape
-    document.addEventListener("keydown", event => {
-
-        if (
-            event.key === "Escape" &&
-            byId("paymentModal").classList.contains("show")
-        ) {
-            closePaymentModal();
-        }
-
-    });
-
-    // عرض تاريخ اليوم
-    byId("posToday").textContent =
-        new Date().toLocaleDateString("ar-PS", {
-            day: "numeric",
-            month: "long",
-            year: "numeric"
+    ["customerName", "customerPhone"].forEach(id => {
+        byId(id).addEventListener("input", renderCustomerCard);
+        byId(id).addEventListener("keydown", event => {
+            if (event.key === "Enter") setCustomerEditing(false);
         });
+    });
 
+    document.querySelectorAll('input[name="cartPayment"]').forEach(input => {
+        input.addEventListener("change", () => syncCheckoutState());
+    });
+    byId("checkoutBtn").addEventListener("click", openPaymentModal);
+    byId("closeModal").addEventListener("click", closePaymentModal);
+    byId("confirmPayment").addEventListener("click", confirmPayment);
+
+    document.querySelectorAll('input[name="payment"]').forEach(input => {
+        input.addEventListener("change", () => {
+            byId("paymentError").hidden = true;
+            const twin = document.querySelector(`input[name="cartPayment"][value="${CSS.escape(input.value)}"]`);
+            if (twin) twin.checked = true;
+            syncCheckoutState();
+        });
+    });
+
+    byId("paymentModal").addEventListener("click", event => {
+        if (event.target === byId("paymentModal")) closePaymentModal();
+    });
+
+    document.addEventListener("keydown", event => {
+        const modalOpen = byId("paymentModal").classList.contains("show");
+
+        if (event.key === "Escape" && modalOpen) {
+            closePaymentModal();
+            return;
+        }
+
+        // Keep keyboard focus inside the open dialog.
+        if (event.key === "Tab" && modalOpen) {
+            const focusable = [...byId("paymentModal").querySelectorAll("button, input:checked, input[name='payment']")]
+                .filter((el, i, all) => el.type !== "radio" || el.checked || !all.some(o => o.type === "radio" && o.checked));
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+            return;
+        }
+
+        // "/" jumps to search from anywhere outside a text field.
+        const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+        if (event.key === "/" && !typing && !modalOpen) {
+            event.preventDefault();
+            byId("productSearch").focus();
+        }
+    });
+
+    byId("posToday").textContent = new Date().toLocaleDateString("ar-PS-u-nu-latn", {
+        weekday: "long",
+        day: "numeric",
+        month: "long"
+    });
 }
 
-// تشغيل وظائف صفحة الكاشير
+// The mobile bar is a shortcut to the total; hide it once the total is on screen.
+function watchStub() {
+    const bar = byId("mobileCartBar");
+    const stub = document.querySelector(".total-block");
+    if (!bar || !stub || !("IntersectionObserver" in window)) return;
+
+    new IntersectionObserver(([entry]) => {
+        bar.classList.toggle("is-away", entry.isIntersecting);
+    }).observe(stub);
+}
+
 bindPosEvents();
-
+watchStub();
+renderCategoryCounts();
 renderProducts();
-
 renderCart();
