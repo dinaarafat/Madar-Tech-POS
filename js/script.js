@@ -643,7 +643,10 @@ function madarInvoiceWhen(invoice) {
     return `${madarDisplayDate(madarToIso(date))} · ${time}`;
 }
 
-function madarReceipt(invoice) {
+// business (optional): name, tagline, phone and receiptNote; the saved settings by default.
+function madarReceipt(invoice, business = typeof madarLoadSettings === "function"
+    ? madarLoadSettings().business
+    : { name: "مدار تك", tagline: "مساحة عمل وكافيه", receiptNote: "شكراً لزيارتكم" }) {
     const status = MADAR_INVOICE_STATUS[invoice.status] ?? MADAR_INVOICE_STATUS.paid;
     const lines = invoice.items.map(item => `
         <li>
@@ -660,8 +663,9 @@ function madarReceipt(invoice) {
             aria-label="إيصال الفاتورة ${escapeHtml(invoice.number)}">
             <header class="rp-head">
                 <span class="rp-logo" aria-hidden="true"></span>
-                <strong>مدار تك</strong>
-                <small>مساحة عمل وكافيه</small>
+                <strong>${escapeHtml(business.name)}</strong>
+                ${business.tagline ? `<small>${escapeHtml(business.tagline)}</small>` : ""}
+                ${business.phone ? `<small><bdi>${escapeHtml(business.phone)}</bdi></small>` : ""}
             </header>
 
             <dl class="rp-meta">
@@ -689,7 +693,7 @@ function madarReceipt(invoice) {
 
             <div class="rp-barcode" aria-hidden="true"></div>
             <p class="rp-code" dir="ltr">${escapeHtml(invoice.number)}</p>
-            <p class="rp-foot">شكراً لزيارتكم</p>
+            ${business.receiptNote ? `<p class="rp-foot">${escapeHtml(business.receiptNote)}</p>` : ""}
         </article>`;
 }
 

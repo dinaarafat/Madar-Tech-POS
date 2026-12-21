@@ -4,17 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#03213D">
+    <title>الإعدادات | مدار تك</title>
+
+    <!-- Restores theme and sidebar state before first paint -->
     <script src="../js/sidebar-state.js"></script>
 
-    <title>مدار تك | الإعدادات</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo/logo-icon2.png">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../css/legacy.css">
+    <link rel="stylesheet" href="../css/style.css">
 
     <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
@@ -24,7 +28,7 @@
     <!-- App -->
     <script defer src="../js/catalog.js"></script>
     <script defer src="../js/script.js"></script>
-    <script defer src="../js/pages.js"></script>
+    <script defer src="../js/settings.js"></script>
 </head>
 
 <body>
@@ -34,69 +38,83 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
-            <div class="brand">
-                <img src="../assets/images/logo/logo-icon2.png" alt="مدار تك">
-            </div>
+            <a href="../index.html" class="brand" aria-label="مدار تك، لوحة التحكم">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-text">
+                    <strong>مدار تك</strong>
+                    <small>مساحة عمل وكافيه</small>
+                </span>
+            </a>
 
-            <nav class="navigation">
+            <nav class="navigation" aria-label="القائمة الرئيسية">
 
-                <span class="nav-title">القائمة الرئيسية</span>
+                <span class="nav-title">الرئيسية</span>
 
                 <a href="../index.html" class="nav-link" aria-label="لوحة التحكم">
                     <i data-lucide="layout-dashboard"></i>
-                    <span>لوحة التحكم</span>
+                    <span class="nav-label">لوحة التحكم</span>
                 </a>
 
                 <a href="pos.html" class="nav-link" aria-label="الكاشير">
                     <i data-lucide="shopping-cart"></i>
-                    <span>الكاشير</span>
+                    <span class="nav-label">الكاشير</span>
                 </a>
 
                 <a href="customers.html" class="nav-link" aria-label="العملاء">
                     <i data-lucide="users"></i>
-                    <span>العملاء</span>
+                    <span class="nav-label">العملاء</span>
                 </a>
 
                 <a href="subscriptions.html" class="nav-link" aria-label="الاشتراكات">
                     <i data-lucide="credit-card"></i>
-                    <span>الاشتراكات</span>
+                    <span class="nav-label">الاشتراكات</span>
+                    <span class="nav-count" aria-hidden="true" hidden></span>
                 </a>
 
-                <span class="nav-title">إدارة العمليات</span>
+                <span class="nav-title">العمليات</span>
 
-                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون">
+                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
-                    <span>المنتجات والمخزون</span>
+                    <span class="nav-label">المنتجات والمخزون</span>
+                    <span class="nav-count" aria-hidden="true">5</span>
                 </a>
 
                 <a href="purchases.html" class="nav-link" aria-label="المشتريات والموردون">
                     <i data-lucide="truck"></i>
-                    <span>المشتريات والموردون</span>
+                    <span class="nav-label">المشتريات والموردون</span>
                 </a>
 
                 <a href="expenses.html" class="nav-link" aria-label="المصروفات">
                     <i data-lucide="wallet"></i>
-                    <span>المصروفات</span>
+                    <span class="nav-label">المصروفات</span>
                 </a>
 
                 <a href="invoices.html" class="nav-link" aria-label="الفواتير">
                     <i data-lucide="receipt"></i>
-                    <span>الفواتير</span>
+                    <span class="nav-label">الفواتير</span>
                 </a>
 
                 <span class="nav-title">الإدارة</span>
 
                 <a href="reports.html" class="nav-link" aria-label="التقارير والإحصائيات">
                     <i data-lucide="chart-no-axes-combined"></i>
-                    <span>التقارير والإحصائيات</span>
+                    <span class="nav-label">التقارير والإحصائيات</span>
                 </a>
 
-                <a href="settings.html" class="nav-link active" aria-label="الإعدادات">
+                <a href="settings.html" class="nav-link active" aria-current="page" aria-label="الإعدادات">
                     <i data-lucide="settings"></i>
-                    <span>الإعدادات</span>
+                    <span class="nav-label">الإعدادات</span>
                 </a>
 
             </nav>
+
+            <div class="shift-card">
+                <span class="avatar" aria-hidden="true">م</span>
+                <span class="shift-info">
+                    <strong>مدير النظام</strong>
+                    <small>الوردية مفتوحة منذ 8:00 ص</small>
+                </span>
+            </div>
 
             <button type="button" class="logout" id="logoutBtn" aria-label="تسجيل الخروج">
                 <i data-lucide="log-out"></i>
@@ -113,47 +131,67 @@
             <!-- Header -->
             <header class="header">
 
-                <div class="header-right">
+                <div class="header-start">
                     <button type="button" class="icon-btn" id="menuBtn" aria-controls="sidebar" aria-label="القائمة">
-                        <i data-lucide="menu"></i>
+                        <i data-lucide="panel-right"></i>
                     </button>
 
-                    <h3>الإعدادات</h3>
+                    <nav class="breadcrumb" aria-label="مسار الصفحة">
+                        <span class="crumb-root">مدار تك</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span aria-current="page">الإعدادات</span>
+                    </nav>
                 </div>
 
-                <div class="header-left">
+                <div class="header-end">
 
-                    <span class="current-date" id="currentDate"></span>
+                    <span class="header-date" id="currentDate"></span>
+
+                    <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="الوضع الداكن">
+                        <i data-lucide="moon" class="icon-moon"></i>
+                        <i data-lucide="sun" class="icon-sun"></i>
+                    </button>
 
                     <div class="notification-wrapper">
 
                         <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
-                            id="notificationBtn" aria-label="الإشعارات" aria-expanded="false">
-
+                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
                             <i data-lucide="bell"></i>
-                            <span class="notification-count">3</span>
-
+                            <span class="notification-count" aria-hidden="true">3</span>
                         </button>
 
                         <div class="notification-panel" id="notificationPanel" hidden>
 
-                            <h4>الإشعارات</h4>
+                            <div class="notification-head">
+                                <h4>الإشعارات</h4>
+                                <span class="badge plain">3 جديدة</span>
+                            </div>
 
-                            <p>المياه المعدنية قاربت على النفاد.</p>
-                            <p>اشتراك أحد العملاء ينتهي قريباً.</p>
-                            <p>مخزون الأكواب الورقية منخفض.</p>
+                            <ul>
+                                <li class="notification-item">
+                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
+                                    <div>
+                                        <p>المياه المعدنية قاربت على النفاد.</p>
+                                        <small>المتبقي 5 من حد أدنى 15</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
+                                    <div>
+                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
+                                        <small>خلال يومين</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
+                                    <div>
+                                        <p>مخزون الأكواب الورقية منخفض.</p>
+                                        <small>المتبقي 8 من حد أدنى 20</small>
+                                    </div>
+                                </li>
+                            </ul>
 
-                        </div>
-                    </div>
-
-                    <div class="profile">
-                        <div class="avatar">
-                            <i data-lucide="user-round"></i>
-                        </div>
-
-                        <div>
-                            <strong>مدير النظام</strong>
-                            <small>مسؤول النظام</small>
                         </div>
                     </div>
 
@@ -161,113 +199,273 @@
 
             </header>
 
-            <div class="dashboard-content">
+            <div class="page">
+
                 <section class="page-heading">
                     <div>
                         <h1>الإعدادات</h1>
-                        <p>المستخدمون والصلاحيات والأسعار ووسائل الدفع.</p>
+                        <p class="lead">بيانات المكان والإيصال، أسعار الاشتراكات، حسابات الدفع، والمستخدمون وصلاحياتهم.</p>
                     </div>
                 </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>المستخدمون والصلاحيات</h3>
-                    </div>
-                    <form class="form-grid" data-mode=""><label>اسم المستخدم<input type="text"
-                                required></label><label>كلمة المرور<input type="password"
-                                required></label><label>الصلاحية<select>
-                                <option>مسؤول المخزون</option>
-                                <option>المالية</option>
-                            </select></label><button type="submit" class="action-btn primary">إضافة مستخدم</button>
-                    </form>
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">اسم المستخدم</th>
-                                    <th scope="col">كلمة المرور</th>
-                                    <th scope="col">الصلاحية</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="3">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>الأسعار</h3>
-                    </div>
-                    <form class="form-grid" data-mode=""><label>البند<input type="text"
-                                required></label><label>السعر<input type="number" min="0" step="any"
-                                required></label><button type="submit" class="action-btn primary">إضافة سعر</button>
-                    </form>
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">البند</th>
-                                    <th scope="col">السعر</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="2">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>وسائل الدفع وبيانات المحافظ</h3>
-                    </div>
-                    <form class="form-grid" data-mode=""><label>وسيلة الدفع<select>
-                                <option>بال باي</option>
-                                <option>جوال باي</option>
-                                <option>بنك فلسطين</option>
-                            </select></label><label>رقم المحفظة أو الحساب<input type="text" required></label><button
-                            type="submit" class="action-btn primary">حفظ</button></form>
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">وسيلة الدفع</th>
-                                    <th scope="col">رقم المحفظة أو الحساب</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="2">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>سجل التعديلات</h3>
-                    </div>
 
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">المستخدم</th>
-                                    <th scope="col">التعديل</th>
-                                    <th scope="col">التاريخ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="3">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                <div class="chips settings-tabs" role="tablist" aria-label="أقسام الإعدادات">
+                    <button type="button" class="chip active" role="tab" id="tab-business" aria-selected="true"
+                        aria-controls="panel-business" data-tab="business">
+                        <i data-lucide="store"></i>
+                        المكان والإيصال
+                    </button>
+                    <button type="button" class="chip" role="tab" id="tab-prices" aria-selected="false"
+                        aria-controls="panel-prices" data-tab="prices" tabindex="-1">
+                        <i data-lucide="tag"></i>
+                        أسعار الاشتراكات
+                    </button>
+                    <button type="button" class="chip" role="tab" id="tab-payments" aria-selected="false"
+                        aria-controls="panel-payments" data-tab="payments" tabindex="-1">
+                        <i data-lucide="wallet"></i>
+                        حسابات الدفع
+                    </button>
+                    <button type="button" class="chip" role="tab" id="tab-users" aria-selected="false"
+                        aria-controls="panel-users" data-tab="users" tabindex="-1">
+                        <i data-lucide="users"></i>
+                        المستخدمون والصلاحيات
+                    </button>
+                    <button type="button" class="chip" role="tab" id="tab-log" aria-selected="false"
+                        aria-controls="panel-log" data-tab="log" tabindex="-1">
+                        <i data-lucide="history"></i>
+                        سجل التعديلات
+                    </button>
+                    <button type="button" class="chip" role="tab" id="tab-data" aria-selected="false"
+                        aria-controls="panel-data" data-tab="data" tabindex="-1">
+                        <i data-lucide="database"></i>
+                        البيانات
+                    </button>
+                </div>
+
+                <!-- Business and receipt -->
+                <section id="panel-business" role="tabpanel" aria-labelledby="tab-business" class="split">
+
+                    <form class="card" id="businessForm">
+                        <div class="card-head">
+                            <div>
+                                <h2>المكان والإيصال</h2>
+                                <p>تظهر على كل إيصال يُطبع من الكاشير أو الفواتير</p>
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <label class="field" for="bizName">
+                                <span>اسم المكان</span>
+                                <input class="input" type="text" id="bizName" maxlength="40" required>
+                            </label>
+                            <label class="field" for="bizTagline">
+                                <span>الوصف تحت الاسم <span class="field-optional">اختياري</span></span>
+                                <input class="input" type="text" id="bizTagline" maxlength="50">
+                            </label>
+                            <label class="field" for="bizPhone">
+                                <span>رقم الهاتف <span class="field-optional">اختياري</span></span>
+                                <input class="input" type="tel" id="bizPhone" dir="ltr" inputmode="tel" maxlength="20">
+                            </label>
+                            <label class="field" for="bizAddress">
+                                <span>العنوان <span class="field-optional">اختياري</span></span>
+                                <input class="input" type="text" id="bizAddress" maxlength="80">
+                            </label>
+                            <label class="field field-full" for="bizNote">
+                                <span>رسالة آخر الإيصال <span class="field-optional">اختياري</span></span>
+                                <input class="input" type="text" id="bizNote" maxlength="60" placeholder="شكراً لزيارتكم">
+                            </label>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <i data-lucide="check"></i>
+                                حفظ بيانات المكان
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="businessReset">تراجع عن التغييرات</button>
+                        </div>
+                    </form>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>معاينة الإيصال</h2>
+                                <p>تتغير أثناء الكتابة، قبل الحفظ</p>
+                            </div>
+                        </div>
+                        <div class="receipt-stage" id="settingsReceipt"></div>
+                    </article>
+
                 </section>
+
+                <!-- Plan prices -->
+                <section id="panel-prices" role="tabpanel" aria-labelledby="tab-prices" class="split" hidden>
+
+                    <form class="card" id="pricesForm">
+                        <div class="card-head">
+                            <div>
+                                <h2>أسعار الاشتراكات</h2>
+                                <p>تُطبَّق على الاشتراكات الجديدة والتجديدات من الآن؛ ما دُفع سابقاً لا يتغير</p>
+                            </div>
+                        </div>
+
+                        <div class="price-list" id="priceFields"></div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <i data-lucide="check"></i>
+                                حفظ الأسعار
+                            </button>
+                        </div>
+                    </form>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>أسعار المنتجات</h2>
+                                <p>القهوة والشاي والسناكات وغيرها</p>
+                            </div>
+                        </div>
+                        <p class="settings-note">
+                            سعر كل منتج يُعدَّل من صفحة المخزون، من قائمة ⋯ بجانب المنتج، ويظهر في الكاشير مباشرة.
+                        </p>
+                        <a class="btn btn-secondary" href="inventory.html">
+                            <i data-lucide="package"></i>
+                            فتح المنتجات والمخزون
+                        </a>
+                    </article>
+
+                </section>
+
+                <!-- Payment accounts -->
+                <section id="panel-payments" role="tabpanel" aria-labelledby="tab-payments" hidden>
+
+                    <form class="card" id="paymentsForm">
+                        <div class="card-head">
+                            <div>
+                                <h2>حسابات الدفع</h2>
+                                <p>رقم المحفظة أو الحساب الذي يحوّل إليه العملاء، لتقرأه للعميل عند الدفع</p>
+                            </div>
+                        </div>
+
+                        <div class="payment-accounts" id="paymentFields"></div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <i data-lucide="check"></i>
+                                حفظ الحسابات
+                            </button>
+                        </div>
+                    </form>
+
+                </section>
+
+                <!-- Users and roles -->
+                <section id="panel-users" role="tabpanel" aria-labelledby="tab-users" class="split" hidden>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>المستخدمون</h2>
+                                <p id="usersLead">من يدخل إلى النظام وبأي صلاحية</p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" id="newUserBtn">
+                                <i data-lucide="user-plus"></i>
+                                مستخدم جديد
+                            </button>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">المستخدم</th>
+                                        <th scope="col">الصلاحية</th>
+                                        <th scope="col">الحالة</th>
+                                        <th scope="col"><span class="sr-only">الإجراءات</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody"></tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>ماذا تفتح كل صلاحية</h2>
+                                <p>الشاشات الظاهرة في القائمة لكل دور</p>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table class="table role-matrix" id="roleMatrix"></table>
+                        </div>
+                    </article>
+
+                </section>
+
+                <!-- Change log -->
+                <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>سجل التعديلات</h2>
+                                <p id="logLead">كل تغيير في الإعدادات، الأحدث أولاً</p>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">التاريخ</th>
+                                        <th scope="col">المستخدم</th>
+                                        <th scope="col">التعديل</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logTableBody"></tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- Backup and restore -->
+                <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" class="split even" hidden>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>نسخة احتياطية</h2>
+                                <p>كل البيانات محفوظة في هذا المتصفح فقط</p>
+                            </div>
+                        </div>
+                        <p class="settings-note">
+                            نزّل ملفاً بكل المنتجات والعملاء والفواتير والمشتريات والمصروفات والإعدادات،
+                            واحتفظ به لتستعيده على هذا الجهاز أو جهاز آخر.
+                        </p>
+                        <p class="settings-note" id="storageUsage"></p>
+                        <button type="button" class="btn btn-primary" id="backupBtn">
+                            <i data-lucide="download"></i>
+                            تنزيل نسخة احتياطية
+                        </button>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>استعادة نسخة</h2>
+                                <p>تحل محل كل البيانات الحالية في هذا المتصفح</p>
+                            </div>
+                        </div>
+                        <p class="settings-note">
+                            اختر ملف نسخة احتياطية نزّلته من هنا. نزّل نسخة من بياناتك الحالية أولاً إن كنت قد تحتاجها.
+                        </p>
+                        <label class="btn btn-secondary file-btn" for="restoreFile">
+                            <i data-lucide="upload"></i>
+                            اختيار ملف للاستعادة
+                            <input type="file" id="restoreFile" accept=".json,application/json" class="sr-only">
+                        </label>
+                    </article>
+
+                </section>
+
                 <footer class="footer">
                     جميع الحقوق محفوظة © مدار تك
                 </footer>
@@ -278,7 +476,63 @@
 
     </div>
 
-    <div class="toast" id="toast" role="status"></div>
+    <!-- Add or edit a user -->
+    <div class="modal-overlay" id="userModal" data-dialog aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="userModalTitle">مستخدم جديد</h2>
+            <p class="modal-lead" id="userModalLead">يدخل باسم المستخدم وكلمة المرور من صفحة تسجيل الدخول.</p>
+
+            <form id="userForm">
+                <div class="form-grid">
+                    <label class="field field-full" for="userName">
+                        <span>الاسم</span>
+                        <input class="input" type="text" id="userName" maxlength="40" required>
+                    </label>
+                    <label class="field" for="userUsername">
+                        <span>اسم المستخدم</span>
+                        <input class="input" type="text" id="userUsername" dir="ltr" maxlength="20"
+                            autocomplete="off" pattern="[A-Za-z0-9._\-]{3,20}" required>
+                        <small class="field-hint">3 إلى 20 حرفاً إنجليزياً أو رقماً</small>
+                    </label>
+                    <label class="field" for="userPassword">
+                        <span id="userPasswordLabel">كلمة المرور</span>
+                        <input class="input" type="password" id="userPassword" dir="ltr" minlength="4"
+                            autocomplete="new-password">
+                        <small class="field-hint" id="userPasswordHint">4 أحرف على الأقل</small>
+                    </label>
+                    <label class="field field-full" for="userRole">
+                        <span>الصلاحية</span>
+                        <select class="select" id="userRole" required></select>
+                    </label>
+                    <label class="check field-full" for="userActive">
+                        <input type="checkbox" id="userActive" checked>
+                        <span>
+                            الحساب مفعّل
+                            <small>الحساب الموقوف لا يستطيع الدخول، وتبقى عملياته في السجلات.</small>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="userSubmit">
+                        <i data-lucide="check"></i>
+                        <span>إضافة المستخدم</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
+                </div>
+            </form>
+
+        </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 
 </body>
 

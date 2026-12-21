@@ -2648,6 +2648,11 @@ fieldset.segmented {
 .page > :nth-child(3) { animation-delay: .12s; }
 .page > :nth-child(n + 4) { animation-delay: .18s; }
 
+/* A tab panel shown later must not replay the page entrance */
+.page > [role="tabpanel"] {
+    animation: none;
+}
+
 @keyframes rise {
     from { opacity: 0; transform: translateY(10px); }
     to   { opacity: 1; transform: none; }
@@ -4033,6 +4038,149 @@ fieldset.segmented {
     .bar-value {
         font-size: 10px;
     }
+}
+
+/* =========================
+   Settings
+========================= */
+
+.settings-tabs {
+    margin-bottom: calc(var(--sp-1) * -1);
+}
+
+.settings-note {
+    max-width: 60ch;
+    margin-bottom: var(--sp-5);
+    font-size: var(--fs-md);
+    line-height: 1.75;
+    color: var(--text-2);
+}
+
+/* The receipt preview stays in view while the form is edited */
+#panel-business .receipt-stage {
+    position: sticky;
+    top: 96px;
+}
+
+/* ----- Plan prices: a row per plan ----- */
+
+.price-list {
+    display: grid;
+}
+
+.price-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) minmax(120px, 180px);
+    align-items: center;
+    gap: var(--sp-4);
+    padding: var(--sp-4) 0;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.price-row:first-child {
+    padding-top: 0;
+}
+
+.price-row strong {
+    display: block;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.price-row small {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+}
+
+.price-input {
+    position: relative;
+}
+
+.price-input .input {
+    padding-inline-end: 36px;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+.price-input span {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: var(--sp-4);
+    color: var(--muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* ----- Payment accounts: a card per method ----- */
+
+.payment-accounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: var(--sp-4);
+}
+
+.payment-account {
+    display: grid;
+    gap: var(--sp-4);
+    padding: var(--sp-5);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface-2);
+}
+
+.payment-account-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    font-weight: 600;
+    color: var(--text);
+}
+
+.payment-account-head img {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-sm);
+    object-fit: cover;
+}
+
+/* ----- Users ----- */
+
+.role-matrix {
+    min-width: 440px;
+}
+
+.role-matrix th,
+.role-matrix td {
+    text-align: center;
+}
+
+.role-matrix tbody th {
+    font-weight: 500;
+    text-align: start;
+    color: var(--text-2);
+}
+
+.role-matrix .lucide {
+    width: 18px;
+    height: 18px;
+}
+
+.role-yes {
+    color: var(--success);
+}
+
+.role-no {
+    color: var(--line-strong);
+}
+
+.file-btn {
+    position: relative;
+    cursor: pointer;
+}
+
+.file-btn:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
 }
 
 /* =========================
