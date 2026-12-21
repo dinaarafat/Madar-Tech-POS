@@ -4,17 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#03213D">
+    <title>التقارير والإحصائيات | مدار تك</title>
+
+    <!-- Restores theme and sidebar state before first paint -->
     <script src="../js/sidebar-state.js"></script>
 
-    <title>مدار تك | التقارير والإحصائيات</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo/logo-icon2.png">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../css/legacy.css">
+    <link rel="stylesheet" href="../css/style.css">
 
     <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
@@ -24,7 +28,7 @@
     <!-- App -->
     <script defer src="../js/catalog.js"></script>
     <script defer src="../js/script.js"></script>
-    <script defer src="../js/pages.js"></script>
+    <script defer src="../js/reports.js"></script>
 </head>
 
 <body>
@@ -34,69 +38,83 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
-            <div class="brand">
-                <img src="../assets/images/logo/logo-icon2.png" alt="مدار تك">
-            </div>
+            <a href="../index.html" class="brand" aria-label="مدار تك، لوحة التحكم">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-text">
+                    <strong>مدار تك</strong>
+                    <small>مساحة عمل وكافيه</small>
+                </span>
+            </a>
 
-            <nav class="navigation">
+            <nav class="navigation" aria-label="القائمة الرئيسية">
 
-                <span class="nav-title">القائمة الرئيسية</span>
+                <span class="nav-title">الرئيسية</span>
 
                 <a href="../index.html" class="nav-link" aria-label="لوحة التحكم">
                     <i data-lucide="layout-dashboard"></i>
-                    <span>لوحة التحكم</span>
+                    <span class="nav-label">لوحة التحكم</span>
                 </a>
 
                 <a href="pos.html" class="nav-link" aria-label="الكاشير">
                     <i data-lucide="shopping-cart"></i>
-                    <span>الكاشير</span>
+                    <span class="nav-label">الكاشير</span>
                 </a>
 
                 <a href="customers.html" class="nav-link" aria-label="العملاء">
                     <i data-lucide="users"></i>
-                    <span>العملاء</span>
+                    <span class="nav-label">العملاء</span>
                 </a>
 
                 <a href="subscriptions.html" class="nav-link" aria-label="الاشتراكات">
                     <i data-lucide="credit-card"></i>
-                    <span>الاشتراكات</span>
+                    <span class="nav-label">الاشتراكات</span>
+                    <span class="nav-count" aria-hidden="true" hidden></span>
                 </a>
 
-                <span class="nav-title">إدارة العمليات</span>
+                <span class="nav-title">العمليات</span>
 
-                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون">
+                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
-                    <span>المنتجات والمخزون</span>
+                    <span class="nav-label">المنتجات والمخزون</span>
+                    <span class="nav-count" aria-hidden="true">5</span>
                 </a>
 
                 <a href="purchases.html" class="nav-link" aria-label="المشتريات والموردون">
                     <i data-lucide="truck"></i>
-                    <span>المشتريات والموردون</span>
+                    <span class="nav-label">المشتريات والموردون</span>
                 </a>
 
                 <a href="expenses.html" class="nav-link" aria-label="المصروفات">
                     <i data-lucide="wallet"></i>
-                    <span>المصروفات</span>
+                    <span class="nav-label">المصروفات</span>
                 </a>
 
                 <a href="invoices.html" class="nav-link" aria-label="الفواتير">
                     <i data-lucide="receipt"></i>
-                    <span>الفواتير</span>
+                    <span class="nav-label">الفواتير</span>
                 </a>
 
                 <span class="nav-title">الإدارة</span>
 
-                <a href="reports.html" class="nav-link active" aria-label="التقارير والإحصائيات">
+                <a href="reports.html" class="nav-link active" aria-current="page" aria-label="التقارير والإحصائيات">
                     <i data-lucide="chart-no-axes-combined"></i>
-                    <span>التقارير والإحصائيات</span>
+                    <span class="nav-label">التقارير والإحصائيات</span>
                 </a>
 
                 <a href="settings.html" class="nav-link" aria-label="الإعدادات">
                     <i data-lucide="settings"></i>
-                    <span>الإعدادات</span>
+                    <span class="nav-label">الإعدادات</span>
                 </a>
 
             </nav>
+
+            <div class="shift-card">
+                <span class="avatar" aria-hidden="true">م</span>
+                <span class="shift-info">
+                    <strong>مدير النظام</strong>
+                    <small>الوردية مفتوحة منذ 8:00 ص</small>
+                </span>
+            </div>
 
             <button type="button" class="logout" id="logoutBtn" aria-label="تسجيل الخروج">
                 <i data-lucide="log-out"></i>
@@ -113,47 +131,67 @@
             <!-- Header -->
             <header class="header">
 
-                <div class="header-right">
+                <div class="header-start">
                     <button type="button" class="icon-btn" id="menuBtn" aria-controls="sidebar" aria-label="القائمة">
-                        <i data-lucide="menu"></i>
+                        <i data-lucide="panel-right"></i>
                     </button>
 
-                    <h3>التقارير والإحصائيات</h3>
+                    <nav class="breadcrumb" aria-label="مسار الصفحة">
+                        <span class="crumb-root">مدار تك</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span aria-current="page">التقارير والإحصائيات</span>
+                    </nav>
                 </div>
 
-                <div class="header-left">
+                <div class="header-end">
 
-                    <span class="current-date" id="currentDate"></span>
+                    <span class="header-date" id="currentDate"></span>
+
+                    <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="الوضع الداكن">
+                        <i data-lucide="moon" class="icon-moon"></i>
+                        <i data-lucide="sun" class="icon-sun"></i>
+                    </button>
 
                     <div class="notification-wrapper">
 
                         <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
-                            id="notificationBtn" aria-label="الإشعارات" aria-expanded="false">
-
+                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
                             <i data-lucide="bell"></i>
-                            <span class="notification-count">3</span>
-
+                            <span class="notification-count" aria-hidden="true">3</span>
                         </button>
 
                         <div class="notification-panel" id="notificationPanel" hidden>
 
-                            <h4>الإشعارات</h4>
+                            <div class="notification-head">
+                                <h4>الإشعارات</h4>
+                                <span class="badge plain">3 جديدة</span>
+                            </div>
 
-                            <p>المياه المعدنية قاربت على النفاد.</p>
-                            <p>اشتراك أحد العملاء ينتهي قريباً.</p>
-                            <p>مخزون الأكواب الورقية منخفض.</p>
+                            <ul>
+                                <li class="notification-item">
+                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
+                                    <div>
+                                        <p>المياه المعدنية قاربت على النفاد.</p>
+                                        <small>المتبقي 5 من حد أدنى 15</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
+                                    <div>
+                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
+                                        <small>خلال يومين</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
+                                    <div>
+                                        <p>مخزون الأكواب الورقية منخفض.</p>
+                                        <small>المتبقي 8 من حد أدنى 20</small>
+                                    </div>
+                                </li>
+                            </ul>
 
-                        </div>
-                    </div>
-
-                    <div class="profile">
-                        <div class="avatar">
-                            <i data-lucide="user-round"></i>
-                        </div>
-
-                        <div>
-                            <strong>مدير النظام</strong>
-                            <small>مسؤول النظام</small>
                         </div>
                     </div>
 
@@ -161,170 +199,150 @@
 
             </header>
 
-            <div class="dashboard-content">
+            <div class="page">
+
+                <!-- Title, period and export -->
                 <section class="page-heading">
+
                     <div>
+                        <p class="date" id="periodLabel">هذا الشهر</p>
                         <h1>التقارير والإحصائيات</h1>
-                        <p>اختر التقرير والفترة.</p>
-                    </div>
-                </section>
-                <div class="form-grid"><label>من<input type="date"></label><label>إلى<input type="date"></label></div>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>المبيعات والإيرادات</h3>
                     </div>
 
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">التاريخ</th>
-                                    <th scope="col">المبيعات</th>
-                                    <th scope="col">الإيرادات</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="3">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>الاشتراكات</h3>
+                    <div class="page-actions">
+                        <fieldset class="segmented period-picker" aria-label="الفترة">
+                            <legend class="sr-only">الفترة</legend>
+                            <label><input type="radio" name="period" value="week"><span>هذا الأسبوع</span></label>
+                            <label><input type="radio" name="period" value="month" checked><span>هذا الشهر</span></label>
+                            <label><input type="radio" name="period" value="last-month"><span>الشهر الماضي</span></label>
+                            <label><input type="radio" name="period" value="custom"><span>فترة مخصصة</span></label>
+                        </fieldset>
+
+                        <button type="button" class="btn btn-primary" id="exportAllBtn">
+                            <i data-lucide="download"></i>
+                            <span>تصدير التقرير الشامل</span>
+                        </button>
                     </div>
 
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">العميل</th>
-                                    <th scope="col">النوع</th>
-                                    <th scope="col">الحالة</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="3">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
                 </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>المدفوعات</h3>
-                    </div>
 
-                    <div class="table-wrapper">
-                        <table>
+                <!-- Custom range -->
+                <form class="card range-bar" id="rangeForm" hidden>
+                    <label class="field" for="rangeFrom">
+                        <span>من</span>
+                        <input class="input" type="date" id="rangeFrom" required>
+                    </label>
+                    <label class="field" for="rangeTo">
+                        <span>إلى</span>
+                        <input class="input" type="date" id="rangeTo" required>
+                    </label>
+                    <button type="submit" class="btn btn-secondary">
+                        <i data-lucide="check"></i>
+                        عرض الفترة
+                    </button>
+                </form>
+
+                <section class="split is-stretch">
+
+                    <!-- Revenue over the period -->
+                    <article class="card revenue-card">
+
+                        <div class="card-head">
+                            <div>
+                                <h2>الإيرادات</h2>
+                                <p id="revenueLead">مقسمة حسب الأسبوع</p>
+                            </div>
+                        </div>
+
+                        <div class="revenue-total">
+                            <b id="revenueTotal">0 ₪</b>
+                            <span class="delta" id="revenueDelta"></span>
+                        </div>
+
+                        <div class="bar-chart" id="revenueChart" role="list" aria-label="الإيرادات حسب الفترة"></div>
+
+                    </article>
+
+                    <!-- Money in and out -->
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>الملخص المالي</h2>
+                                <p id="summaryLead">الإيرادات ناقص المشتريات والمصروفات</p>
+                            </div>
+                        </div>
+
+                        <table class="table summary-table">
                             <thead>
                                 <tr>
-                                    <th scope="col">العميل</th>
-                                    <th scope="col">المبلغ</th>
-                                    <th scope="col">الوسيلة</th>
-                                    <th scope="col">التاريخ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="4">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>المشتريات</h3>
-                    </div>
-
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">المورد</th>
-                                    <th scope="col">التكلفة</th>
-                                    <th scope="col">التاريخ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="3">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>المصروفات</h3>
-                    </div>
-
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">النوع</th>
+                                    <th scope="col">البند</th>
                                     <th scope="col">القيمة</th>
-                                    <th scope="col">التاريخ</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr class="empty">
-                                    <td colspan="3">لا توجد بيانات بعد</td>
+                                <tr>
+                                    <th scope="row">الإيرادات</th>
+                                    <td class="cell-num" id="sumRevenue">0 ₪</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><a href="purchases.html">المشتريات</a></th>
+                                    <td class="cell-num" id="sumPurchases">0 ₪</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><a href="expenses.html">المصروفات التشغيلية</a></th>
+                                    <td class="cell-num" id="sumExpenses">0 ₪</td>
                                 </tr>
                             </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th scope="row">الصافي التقديري</th>
+                                    <td class="cell-num" id="sumNet">0 ₪</td>
+                                </tr>
+                            </tfoot>
                         </table>
-                    </div>
+
+                        <h3 class="sub-head">مصادر الإيرادات</h3>
+                        <ul class="spend-list" id="sourceList"></ul>
+                    </article>
+
                 </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>حركة المخزون</h3>
+
+                <section class="split even">
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>الأكثر مبيعاً</h2>
+                                <p>الأصناف حسب الكمية المباعة في الفترة</p>
+                            </div>
+                        </div>
+                        <ol class="rank-list" id="topProducts"></ol>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>طرق الدفع</h2>
+                                <p>كيف دفع العملاء في الفترة</p>
+                            </div>
+                        </div>
+                        <ul class="spend-list" id="paymentList"></ul>
+                    </article>
+
+                </section>
+
+                <!-- Exports -->
+                <section class="card">
+                    <div class="card-head">
+                        <div>
+                            <h2>تقارير جاهزة للتصدير</h2>
+                            <p id="exportLead">ملف CSV يفتح في Excel، للفترة المختارة</p>
+                        </div>
                     </div>
 
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">المنتج</th>
-                                    <th scope="col">الحركة</th>
-                                    <th scope="col">الكمية</th>
-                                    <th scope="col">المتبقي</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="4">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    <div class="export-grid" id="exportGrid"></div>
                 </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>عمليات الموظفين</h3>
-                    </div>
 
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">الموظف</th>
-                                    <th scope="col">العملية</th>
-                                    <th scope="col">التاريخ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="3">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
                 <footer class="footer">
                     جميع الحقوق محفوظة © مدار تك
                 </footer>
@@ -335,7 +353,8 @@
 
     </div>
 
-    <div class="toast" id="toast" role="status"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 
 </body>
 
