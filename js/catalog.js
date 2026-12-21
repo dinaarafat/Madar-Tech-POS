@@ -486,3 +486,158 @@ function madarAddSubscription(customers, customer, planId, payment) {
     customer.start = start;
     customer.end = end;
 }
+
+// ========================================
+// Invoices: the cashier's (madarPosDemoInvoices, saved by pos.js) plus a
+// demo set (madarInvoices), read together by the invoices screen.
+// status: "paid" | "pending" | "refunded"; createdAt: ISO timestamp.
+// ========================================
+
+const MADAR_INVOICES_KEY = "madarInvoices";
+const MADAR_POS_INVOICES_KEY = "madarPosDemoInvoices";
+
+const MADAR_INVOICE_STATUS = {
+    paid: { label: "مدفوعة", tone: "success" },
+    pending: { label: "قيد الانتظار", tone: "warning" },
+    refunded: { label: "مستردة", tone: "danger" }
+};
+
+// Demo invoices reuse the demo customers' invoice numbers where they bought
+// something, so a customer's file and this list tell the same story.
+function madarBuildDemoInvoices() {
+    const catalogItem = id => MADAR_CATALOG.find(item => item.id === id);
+    const phoneOf = name => madarLoadCustomers().find(customer => customer.name === name)?.phone ?? "";
+
+    // [number, customer, days ago, "hh:mm", [[id, qty]...], payment, status, discount]
+    const rows = [
+        ["#1006", "", 0, "09:40", [["coffee", 2], ["kinder", 1]], "نقداً", "paid", 0],
+        ["#1007", "خالد عمر", 0, "11:15", [["pringles-paprika", 1], ["coffee", 1], ["cadbury-milk", 1]], "بنك فلسطين", "pending", 0],
+        ["#1012", "نور أحمد", 1, "10:15", [["coffee", 1], ["milka-hazelnut", 1]], "جوال باي", "paid", 0],
+        ["#1011", "يوسف حسن", 1, "16:40", [["coffee", 1], ["lavia", 2]], "نقداً", "paid", 0],
+        ["#1003", "محمد علي", 2, "09:05", [["sub-day", 1]], "نقداً", "paid", 0],
+        ["#1004", "محمد علي", 2, "13:10", [["tea", 2], ["noodles-hot", 2]], "نقداً", "paid", 0],
+        ["#1001", "أحمد محمد", 2, "15:20", [["coffee", 3], ["chips-cheese", 2]], "جوال باي", "paid", 0],
+        ["#1010", "رهف سمير", 3, "09:30", [["sub-month", 1]], "جوال باي", "paid", 0],
+        ["#1002", "", 3, "18:10", [["nescafe", 2], ["pringles-onion", 1], ["milka-plain", 2]], "بال باي", "paid", 4],
+        ["#1008", "", 4, "14:00", [["milka-oreo", 2], ["tea", 1]], "جوال باي", "refunded", 0],
+        ["#0990", "سارة خالد", 5, "12:25", [["sub-week", 1]], "بال باي", "paid", 0],
+        ["#0991", "سارة خالد", 5, "12:30", [["nescafe", 2], ["kinder", 1]], "بال باي", "paid", 0],
+        ["#0998", "ليان يوسف", 6, "08:45", [["sub-week", 1]], "بنك فلسطين", "paid", 0],
+        ["#1009", "ليان يوسف", 7, "17:30", [["noodles-chicken", 3], ["nescafe", 1]], "بال باي", "pending", 2],
+        ["#1005", "نور أحمد", 9, "11:00", [["sub-month", 1]], "جوال باي", "paid", 0]
+    ];
+
+    return rows.map(([number, customer, daysAgo, time, lines, payment, status, discount]) => {
+        const created = madarToDate(madarIsoDaysAgo(daysAgo));
+        const [hours, minutes] = time.split(":").map(Number);
+        created.setHours(hours, minutes, 0, 0);
+
+        const items = lines.map(([id, quantity]) => {
+            const item = catalogItem(id);
+            return { id, name: item.name, price: item.price, quantity };
+        });
+        const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+        return {
+            number,
+            customer,
+            phone: customer ? phoneOf(customer) : "",
+            items,
+            subtotal,
+            discount,
+            total: subtotal - discount,
+            payment,
+            status,
+            cashier: "موظف الكاشير",
+            createdAt: created.toISOString(),
+            date: created.toLocaleString("ar-PS-u-nu-latn"),
+            isDemo: true
+        };
+    });
+}
+
+// Invoices saved before createdAt existed: the cashier's number is
+// MD-<milliseconds>; otherwise read the localized date ("21/12/2026، 3:45:12 م").
+function madarInvoiceCreatedAt(invoice) {
+    if (invoice.createdAt && !Number.isNaN(Date.parse(invoice.createdAt))) return invoice.createdAt;
+
+    const stamp = Number(String(invoice.number ?? "").replace(/^MD-/, ""));
+    if (Number.isFinite(stamp) && stamp > 1e12) return new Date(stamp).toISOString();
+
+    const text = String(invoice.date ?? "");
+    const match = text.match(/(\d{1,2})\D+(\d{1,2})\D+(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/);
+    if (!match) return "";
+
+    const [, day, month, year, hourText = "0", minute = "0"] = match;
+    let hour = Number(hourText);
+    if (/م|PM/i.test(text) && hour < 12) hour += 12;
+    if (/ص|AM/i.test(text) && hour === 12) hour = 0;
+
+    const date = new Date(Number(year), Number(month) - 1, Number(day), hour, Number(minute));
+    return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
+function madarNormalizeInvoice(invoice, source) {
+    const items = Array.isArray(invoice.items) ? invoice.items : [];
+    const subtotal = Number(invoice.subtotal) ||
+        items.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0), 0);
+    const discount = Number(invoice.discount) || 0;
+
+    return {
+        ...invoice,
+        items,
+        subtotal,
+        discount,
+        total: Number.isFinite(Number(invoice.total)) ? Number(invoice.total) : subtotal - discount,
+        payment: invoice.payment || "نقداً",
+        status: MADAR_INVOICE_STATUS[invoice.status] ? invoice.status : "paid",
+        createdAt: madarInvoiceCreatedAt(invoice),
+        source
+    };
+}
+
+// All invoices, newest first; seeds the demo set on the very first open.
+function madarLoadInvoices() {
+    if (localStorage.getItem(MADAR_INVOICES_KEY) === null) {
+        try {
+            localStorage.setItem(MADAR_INVOICES_KEY, JSON.stringify(madarBuildDemoInvoices()));
+        } catch {
+            // Storage refused: the cashier's invoices are still listed.
+        }
+    }
+
+    return [
+        ...madarReadJSON(MADAR_POS_INVOICES_KEY).map(invoice => madarNormalizeInvoice(invoice, "pos")),
+        ...madarReadJSON(MADAR_INVOICES_KEY).map(invoice => madarNormalizeInvoice(invoice, "list"))
+    ].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+}
+
+// Changes one invoice's status where it is stored. Returns false when the
+// invoice is missing or the browser refuses to save.
+function madarSetInvoiceStatus(number, status) {
+    for (const key of [MADAR_POS_INVOICES_KEY, MADAR_INVOICES_KEY]) {
+        const list = madarReadJSON(key);
+        const invoice = list.find(item => item.number === number);
+        if (!invoice) continue;
+
+        invoice.status = status;
+        try {
+            localStorage.setItem(key, JSON.stringify(list));
+            return true;
+        } catch {
+            return false;
+        }
+    }
+    return false;
+}
+
+// Removes the demo invoices; the cashier's own invoices stay.
+function madarClearDemoInvoices() {
+    const kept = madarReadJSON(MADAR_INVOICES_KEY).filter(invoice => !invoice.isDemo);
+    try {
+        localStorage.setItem(MADAR_INVOICES_KEY, JSON.stringify(kept));
+        return true;
+    } catch {
+        return false;
+    }
+}

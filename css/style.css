@@ -2977,6 +2977,281 @@ fieldset.segmented {
 }
 
 /* =========================
+   Invoices: thermal receipt (.receipt-paper), built by madarReceipt()
+   in script.js. White paper in both themes, 80mm wide. The cashier's
+   printed receipt uses the same component.
+========================= */
+
+/* The tray the paper sits in */
+.receipt-stage {
+    display: grid;
+    justify-items: center;
+    padding: var(--sp-5) var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--surface-sunken);
+}
+
+.receipt-paper {
+    --paper-ink: #03213D;
+    --paper-muted: #5B6878;
+    --paper-rule: #9AA6B4;
+
+    position: relative;
+    width: 100%;
+    max-width: 302px;          /* 80mm */
+    padding: var(--sp-6) var(--sp-5);
+    color: var(--paper-ink);
+    background: #FFFFFF;
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.55;
+    /* Scalloped top and bottom edges, like a torn roll */
+    -webkit-mask:
+        radial-gradient(circle 5px at 50% 0, transparent 97%, #000) 0 0 / 12px 51% repeat-x,
+        radial-gradient(circle 5px at 50% 100%, transparent 97%, #000) 0 100% / 12px 51% repeat-x;
+    mask:
+        radial-gradient(circle 5px at 50% 0, transparent 97%, #000) 0 0 / 12px 51% repeat-x,
+        radial-gradient(circle 5px at 50% 100%, transparent 97%, #000) 0 100% / 12px 51% repeat-x;
+    filter: drop-shadow(0 6px 14px rgba(3, 33, 61, .12));
+    color-scheme: light;
+}
+
+.receipt-paper > * + * {
+    padding-top: var(--sp-3);
+    margin-top: var(--sp-3);
+    border-top: 1px dashed var(--paper-rule);
+}
+
+.rp-head {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    text-align: center;
+}
+
+.rp-logo {
+    width: 52px;
+    height: 44px;
+    margin-bottom: var(--sp-1);
+    background: url("../assets/images/logo/logo-icon3.png") no-repeat;
+    background-size: 200px;
+    background-position: -77px -61px;
+}
+
+.rp-head strong {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.rp-head small {
+    font-size: 11px;
+    color: var(--paper-muted);
+}
+
+.rp-meta,
+.rp-totals {
+    display: grid;
+    gap: 3px;
+}
+
+.rp-meta div,
+.rp-totals div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-3);
+}
+
+.rp-meta dt,
+.rp-totals dt {
+    color: var(--paper-muted);
+}
+
+.rp-meta dd,
+.rp-totals dd {
+    font-weight: 500;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+
+.rp-items {
+    display: grid;
+    gap: var(--sp-2);
+    list-style: none;
+}
+
+.rp-items li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--sp-3);
+}
+
+.rp-name {
+    font-weight: 500;
+}
+
+.rp-line {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+}
+
+.rp-qty {
+    grid-column: 1 / -1;
+    font-size: 11px;
+    color: var(--paper-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.rp-totals .rp-total {
+    margin-top: var(--sp-1);
+    font-family: var(--font-display);
+    font-size: 17px;
+}
+
+.rp-totals .rp-total dt,
+.rp-totals .rp-total dd {
+    color: var(--paper-ink);
+    font-weight: 600;
+}
+
+.rp-stamp {
+    justify-self: center;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 2px var(--sp-4) !important;
+    border: 2px solid #B42323 !important;
+    border-radius: var(--r-sm);
+    color: #B42323;
+    font-weight: 700;
+    transform: rotate(-4deg);
+}
+
+.rp-stamp + * {
+    border-top: 0;
+}
+
+/* A drawn barcode: thin and thick bars at uneven steps */
+.rp-barcode {
+    height: 46px;
+    margin-inline: var(--sp-2);
+    background:
+        repeating-linear-gradient(90deg,
+            var(--paper-ink) 0 2px, transparent 2px 4px,
+            var(--paper-ink) 4px 5px, transparent 5px 8px,
+            var(--paper-ink) 8px 11px, transparent 11px 12px,
+            var(--paper-ink) 12px 13px, transparent 13px 16px,
+            var(--paper-ink) 16px 17px, transparent 17px 19px) content-box;
+    background-size: 19px 100%;
+}
+
+.receipt-paper > .rp-barcode {
+    padding-top: var(--sp-3);
+    background-origin: content-box;
+}
+
+.receipt-paper > .rp-code {
+    margin-top: 2px;
+    padding-top: 0;
+    border-top: 0;
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-align: center;
+}
+
+.receipt-paper > .rp-foot {
+    font-weight: 600;
+    text-align: center;
+}
+
+.receipt-paper.is-refunded .rp-items,
+.receipt-paper.is-refunded .rp-totals {
+    opacity: .55;
+}
+
+/* Hidden holder that the browser prints (see the print section) */
+.receipt-print {
+    display: none;
+}
+
+.receipt-print.is-measuring {
+    position: absolute;
+    top: 0;
+    left: -9999px;
+    display: block;
+    width: 72mm;
+}
+
+.receipt-print .receipt-paper {
+    max-width: none;
+    padding: 0 0 4mm;
+    font-size: 11px;
+    -webkit-mask: none;
+    mask: none;
+    filter: none;
+}
+
+.receipt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin-top: var(--sp-4);
+}
+
+.receipt-actions .btn {
+    flex: 1 1 0;
+    justify-content: center;
+}
+
+/* Cash has no logo: a banknote in the same frame as the others */
+.pay-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.pay-icon .lucide {
+    width: 14px;
+    height: 14px;
+}
+
+/* Invoices table: what was bought, cut to one line */
+.cell-product .cell-items {
+    display: block;
+    max-width: 19ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Amount under its status badge, as .cell-plan does for subscriptions */
+.cell-amount {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+}
+
+.cell-amount .cell-num {
+    font-weight: 600;
+}
+
+.cell-amount small {
+    display: block;
+    font-family: var(--font-body);
+    font-size: var(--fs-xs);
+    font-weight: 400;
+}
+
+.table tbody tr[data-number] {
+    cursor: pointer;
+}
+
+/* =========================
    6. Responsive
 ========================= */
 
@@ -3273,4 +3548,33 @@ fieldset.segmented {
     .member-print {
         margin: 0;
     }
+
+    /* Thermal receipt: when the page holds one, print only it, 80mm wide */
+    body:has(> .receipt-print:not(:empty)) > :not(.receipt-print) {
+        display: none !important;
+    }
+
+    body:has(> .receipt-print:not(:empty)) {
+        background: #fff;
+    }
+
+    .receipt-print:not(:empty) {
+        display: block !important;
+        width: 72mm;
+        margin: 0 auto;
+        page: receipt;
+    }
+
+    .receipt-print .receipt-paper {
+        --paper-ink: #000;
+        --paper-muted: #333;
+        --paper-rule: #000;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+@page receipt {
+    size: 80mm 200mm;
+    margin: 4mm;
 }

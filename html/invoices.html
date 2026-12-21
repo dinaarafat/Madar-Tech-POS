@@ -4,17 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#03213D">
+    <title>الفواتير | مدار تك</title>
+
+    <!-- Restores theme and sidebar state before first paint -->
     <script src="../js/sidebar-state.js"></script>
 
-    <title>مدار تك | الفواتير</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo/logo-icon2.png">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../css/legacy.css">
+    <link rel="stylesheet" href="../css/style.css">
 
     <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
@@ -24,7 +28,7 @@
     <!-- App -->
     <script defer src="../js/catalog.js"></script>
     <script defer src="../js/script.js"></script>
-    <script defer src="../js/pages.js"></script>
+    <script defer src="../js/invoices.js"></script>
 </head>
 
 <body>
@@ -34,69 +38,83 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
-            <div class="brand">
-                <img src="../assets/images/logo/logo-icon2.png" alt="مدار تك">
-            </div>
+            <a href="../index.html" class="brand" aria-label="مدار تك، لوحة التحكم">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-text">
+                    <strong>مدار تك</strong>
+                    <small>مساحة عمل وكافيه</small>
+                </span>
+            </a>
 
-            <nav class="navigation">
+            <nav class="navigation" aria-label="القائمة الرئيسية">
 
-                <span class="nav-title">القائمة الرئيسية</span>
+                <span class="nav-title">الرئيسية</span>
 
                 <a href="../index.html" class="nav-link" aria-label="لوحة التحكم">
                     <i data-lucide="layout-dashboard"></i>
-                    <span>لوحة التحكم</span>
+                    <span class="nav-label">لوحة التحكم</span>
                 </a>
 
                 <a href="pos.html" class="nav-link" aria-label="الكاشير">
                     <i data-lucide="shopping-cart"></i>
-                    <span>الكاشير</span>
+                    <span class="nav-label">الكاشير</span>
                 </a>
 
                 <a href="customers.html" class="nav-link" aria-label="العملاء">
                     <i data-lucide="users"></i>
-                    <span>العملاء</span>
+                    <span class="nav-label">العملاء</span>
                 </a>
 
                 <a href="subscriptions.html" class="nav-link" aria-label="الاشتراكات">
                     <i data-lucide="credit-card"></i>
-                    <span>الاشتراكات</span>
+                    <span class="nav-label">الاشتراكات</span>
+                    <span class="nav-count" aria-hidden="true" hidden></span>
                 </a>
 
-                <span class="nav-title">إدارة العمليات</span>
+                <span class="nav-title">العمليات</span>
 
-                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون">
+                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
-                    <span>المنتجات والمخزون</span>
+                    <span class="nav-label">المنتجات والمخزون</span>
+                    <span class="nav-count" aria-hidden="true">5</span>
                 </a>
 
                 <a href="purchases.html" class="nav-link" aria-label="المشتريات والموردون">
                     <i data-lucide="truck"></i>
-                    <span>المشتريات والموردون</span>
+                    <span class="nav-label">المشتريات والموردون</span>
                 </a>
 
                 <a href="expenses.html" class="nav-link" aria-label="المصروفات">
                     <i data-lucide="wallet"></i>
-                    <span>المصروفات</span>
+                    <span class="nav-label">المصروفات</span>
                 </a>
 
-                <a href="invoices.html" class="nav-link active" aria-label="الفواتير">
+                <a href="invoices.html" class="nav-link active" aria-current="page" aria-label="الفواتير">
                     <i data-lucide="receipt"></i>
-                    <span>الفواتير</span>
+                    <span class="nav-label">الفواتير</span>
                 </a>
 
                 <span class="nav-title">الإدارة</span>
 
                 <a href="reports.html" class="nav-link" aria-label="التقارير والإحصائيات">
                     <i data-lucide="chart-no-axes-combined"></i>
-                    <span>التقارير والإحصائيات</span>
+                    <span class="nav-label">التقارير والإحصائيات</span>
                 </a>
 
                 <a href="settings.html" class="nav-link" aria-label="الإعدادات">
                     <i data-lucide="settings"></i>
-                    <span>الإعدادات</span>
+                    <span class="nav-label">الإعدادات</span>
                 </a>
 
             </nav>
+
+            <div class="shift-card">
+                <span class="avatar" aria-hidden="true">م</span>
+                <span class="shift-info">
+                    <strong>مدير النظام</strong>
+                    <small>الوردية مفتوحة منذ 8:00 ص</small>
+                </span>
+            </div>
 
             <button type="button" class="logout" id="logoutBtn" aria-label="تسجيل الخروج">
                 <i data-lucide="log-out"></i>
@@ -113,47 +131,67 @@
             <!-- Header -->
             <header class="header">
 
-                <div class="header-right">
+                <div class="header-start">
                     <button type="button" class="icon-btn" id="menuBtn" aria-controls="sidebar" aria-label="القائمة">
-                        <i data-lucide="menu"></i>
+                        <i data-lucide="panel-right"></i>
                     </button>
 
-                    <h3>الفواتير</h3>
+                    <nav class="breadcrumb" aria-label="مسار الصفحة">
+                        <span class="crumb-root">مدار تك</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span aria-current="page">الفواتير</span>
+                    </nav>
                 </div>
 
-                <div class="header-left">
+                <div class="header-end">
 
-                    <span class="current-date" id="currentDate"></span>
+                    <span class="header-date" id="currentDate"></span>
+
+                    <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="الوضع الداكن">
+                        <i data-lucide="moon" class="icon-moon"></i>
+                        <i data-lucide="sun" class="icon-sun"></i>
+                    </button>
 
                     <div class="notification-wrapper">
 
                         <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
-                            id="notificationBtn" aria-label="الإشعارات" aria-expanded="false">
-
+                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
                             <i data-lucide="bell"></i>
-                            <span class="notification-count">3</span>
-
+                            <span class="notification-count" aria-hidden="true">3</span>
                         </button>
 
                         <div class="notification-panel" id="notificationPanel" hidden>
 
-                            <h4>الإشعارات</h4>
+                            <div class="notification-head">
+                                <h4>الإشعارات</h4>
+                                <span class="badge plain">3 جديدة</span>
+                            </div>
 
-                            <p>المياه المعدنية قاربت على النفاد.</p>
-                            <p>اشتراك أحد العملاء ينتهي قريباً.</p>
-                            <p>مخزون الأكواب الورقية منخفض.</p>
+                            <ul>
+                                <li class="notification-item">
+                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
+                                    <div>
+                                        <p>المياه المعدنية قاربت على النفاد.</p>
+                                        <small>المتبقي 5 من حد أدنى 15</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
+                                    <div>
+                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
+                                        <small>خلال يومين</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
+                                    <div>
+                                        <p>مخزون الأكواب الورقية منخفض.</p>
+                                        <small>المتبقي 8 من حد أدنى 20</small>
+                                    </div>
+                                </li>
+                            </ul>
 
-                        </div>
-                    </div>
-
-                    <div class="profile">
-                        <div class="avatar">
-                            <i data-lucide="user-round"></i>
-                        </div>
-
-                        <div>
-                            <strong>مدير النظام</strong>
-                            <small>مسؤول النظام</small>
                         </div>
                     </div>
 
@@ -161,38 +199,191 @@
 
             </header>
 
-            <div class="dashboard-content">
+            <div class="page">
+
+                <!-- Title and actions -->
                 <section class="page-heading">
+
                     <div>
                         <h1>الفواتير</h1>
-                        <p>الفواتير السابقة وتفاصيلها وطرق الدفع.</p>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>الفواتير</h3>
+                        <p class="lead">الفواتير السابقة وتفاصيلها وطرق الدفع، مع إيصال كل فاتورة جاهزاً لإعادة الطباعة.</p>
                     </div>
 
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">الفاتورة</th>
-                                    <th scope="col">العميل</th>
-                                    <th scope="col">التفاصيل</th>
-                                    <th scope="col">المبلغ</th>
-                                    <th scope="col">طريقة الدفع</th>
-                                    <th scope="col">التاريخ</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="6">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                    <div class="page-actions">
+                        <div class="menu" id="pageMenu">
+                            <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
+                                aria-label="خيارات الصفحة">
+                                <i data-lucide="ellipsis"></i>
+                            </button>
+                            <div class="menu-list" role="menu" hidden>
+                                <button type="button" class="menu-item danger" role="menuitem" id="clearDemoInvoicesBtn">
+                                    <i data-lucide="eraser"></i>
+                                    مسح الفواتير التجريبية
+                                </button>
+                            </div>
+                        </div>
+
+                        <a href="pos.html" class="btn btn-primary" id="newInvoiceBtn">
+                            <i data-lucide="plus"></i>
+                            <span>فاتورة جديدة</span>
+                        </a>
                     </div>
+
                 </section>
+
+                <!-- Sales at a glance (refunded invoices are left out) -->
+                <section class="status-grid" aria-label="ملخص الفواتير">
+
+                    <div class="card status-tile">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-accent" data-invoice-ring="today" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="todayTotal">0 ₪</b>
+                            <span>فواتير اليوم</span>
+                            <small id="todayCaption">0 فاتورة</small>
+                        </span>
+                    </div>
+
+                    <div class="card status-tile">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-info" data-invoice-ring="week" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="weekTotal">0 ₪</b>
+                            <span>إجمالي هذا الأسبوع</span>
+                            <small id="weekCaption">منذ السبت</small>
+                        </span>
+                    </div>
+
+                    <div class="card status-tile">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-info" data-invoice-ring="average" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="averageInvoice">0 ₪</b>
+                            <span>متوسط الفاتورة</span>
+                            <small id="averageCaption">هذا الشهر</small>
+                        </span>
+                    </div>
+
+                    <button type="button" class="card status-tile" id="pendingTile" aria-pressed="false">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-warning" data-invoice-ring="pending" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="pendingCount">0</b>
+                            <span>قيد الانتظار</span>
+                            <small id="pendingCaption">0 ₪ لم تُحصَّل بعد</small>
+                        </span>
+                    </button>
+
+                </section>
+
+                <section class="split">
+
+                    <!-- Invoices list -->
+                    <article class="card">
+
+                        <div class="card-head">
+                            <div>
+                                <h2>سجل الفواتير</h2>
+                                <p id="displayedInvoices">0 فاتورة</p>
+                            </div>
+                        </div>
+
+                        <div class="chips" role="group" aria-label="حالة الفاتورة">
+                            <button type="button" class="chip active" data-invoice-filter="" aria-pressed="true">
+                                الكل <span class="chip-count" data-invoice-count="all">0</span>
+                            </button>
+                            <button type="button" class="chip" data-invoice-filter="paid" aria-pressed="false">
+                                مدفوعة <span class="chip-count" data-invoice-count="paid">0</span>
+                            </button>
+                            <button type="button" class="chip" data-invoice-filter="pending" aria-pressed="false">
+                                قيد الانتظار <span class="chip-count" data-invoice-count="pending">0</span>
+                            </button>
+                            <button type="button" class="chip" data-invoice-filter="refunded" aria-pressed="false">
+                                مستردة <span class="chip-count" data-invoice-count="refunded">0</span>
+                            </button>
+                        </div>
+
+                        <div class="toolbar">
+                            <label class="search" for="invoiceSearch">
+                                <i data-lucide="search"></i>
+                                <span class="sr-only">بحث عن فاتورة</span>
+                                <input type="search" id="invoiceSearch" placeholder="ابحث برقم الفاتورة أو اسم العميل"
+                                    autocomplete="off">
+                            </label>
+
+                            <label class="sr-only" for="paymentFilter">طريقة الدفع</label>
+                            <select class="select" id="paymentFilter">
+                                <option value="">كل طرق الدفع</option>
+                                <option value="نقداً">نقداً</option>
+                                <option value="جوال باي">جوال باي</option>
+                                <option value="بال باي">بال باي</option>
+                                <option value="بنك فلسطين">بنك فلسطين</option>
+                            </select>
+
+                            <label class="sr-only" for="dateFilter">الفترة</label>
+                            <select class="select" id="dateFilter">
+                                <option value="all">كل التواريخ</option>
+                                <option value="today">اليوم</option>
+                                <option value="week">هذا الأسبوع</option>
+                                <option value="month">هذا الشهر</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">الفاتورة</th>
+                                        <th scope="col">العميل والتفاصيل</th>
+                                        <th scope="col">المبلغ والحالة</th>
+                                        <th scope="col">طريقة الدفع</th>
+                                        <th scope="col"><span class="sr-only">الإجراءات</span></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="invoicesTableBody">
+                                    <tr class="skeleton-row"><td colspan="5"><span class="skeleton w-80"></span></td></tr>
+                                    <tr class="skeleton-row"><td colspan="5"><span class="skeleton w-60"></span></td></tr>
+                                    <tr class="skeleton-row"><td colspan="5"><span class="skeleton w-80"></span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </article>
+
+                    <!-- Receipt of the selected invoice -->
+                    <article class="card" id="receiptPanel" aria-live="polite">
+                        <div class="card-head">
+                            <div>
+                                <h2>معاينة الإيصال</h2>
+                                <p id="receiptLead">اختر فاتورة من الجدول لعرض إيصالها.</p>
+                            </div>
+                        </div>
+
+                        <div class="receipt-stage" id="receiptPreview"></div>
+
+                        <div class="receipt-actions">
+                            <button type="button" class="btn btn-secondary" id="reprintBtn" disabled>
+                                <i data-lucide="printer"></i>
+                                إعادة الطباعة
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="pdfBtn" disabled>
+                                <i data-lucide="file-down"></i>
+                                تحميل PDF
+                            </button>
+                        </div>
+                    </article>
+
+                </section>
+
                 <footer class="footer">
                     جميع الحقوق محفوظة © مدار تك
                 </footer>
@@ -203,7 +394,10 @@
 
     </div>
 
-    <div class="toast" id="toast" role="status"></div>
+    <!-- What the browser prints: the selected receipt only, 80mm wide -->
+    <section class="receipt-print" id="receiptPrint" aria-hidden="true"></section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </body>
 

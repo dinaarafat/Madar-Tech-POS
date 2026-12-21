@@ -351,39 +351,9 @@ function closePaymentModal() {
     lastFocusBeforeModal?.focus?.();
 }
 
+// The printed receipt is the shared .receipt-paper component (script.js).
 function buildReceipt(invoice) {
-    const rows = invoice.items.map(item => `
-        <tr>
-            <td>${escapeText(item.name)}</td>
-            <td>${item.quantity}</td>
-            <td>${currency(item.price * item.quantity)}</td>
-        </tr>`).join("");
-
-    byId("receiptPrint").innerHTML = `
-        <header class="rp-head">
-            <h2>مدار تك</h2>
-            <p>مساحة عمل وكافيه</p>
-        </header>
-
-        <dl class="rp-meta">
-            <div><dt>رقم الفاتورة</dt><dd>${escapeText(invoice.number)}</dd></div>
-            <div><dt>التاريخ</dt><dd>${escapeText(invoice.date)}</dd></div>
-            <div><dt>العميل</dt><dd>${escapeText(invoice.customer || "عميل نقدي")}</dd></div>
-            <div><dt>الدفع</dt><dd>${escapeText(invoice.payment)}</dd></div>
-        </dl>
-
-        <table>
-            <thead><tr><th>الصنف</th><th>الكمية</th><th>المبلغ</th></tr></thead>
-            <tbody>${rows}</tbody>
-        </table>
-
-        <dl class="rp-totals">
-            <div><dt>المجموع الفرعي</dt><dd>${currency(invoice.subtotal)}</dd></div>
-            <div><dt>الخصم</dt><dd>${currency(invoice.discount)}</dd></div>
-            <div class="receipt-total"><dt>الإجمالي</dt><dd>${currency(invoice.total)}</dd></div>
-        </dl>
-
-        <p class="rp-foot">شكراً لزيارتكم</p>`;
+    byId("receiptPrint").innerHTML = madarReceipt(invoice);
 }
 
 function confirmPayment() {
@@ -411,7 +381,8 @@ function confirmPayment() {
         discount: totals.discount,
         total: totals.total,
         payment: selectedPayment.value,
-        date: new Date().toLocaleString("ar-PS-u-nu-latn")
+        date: new Date().toLocaleString("ar-PS-u-nu-latn"),
+        createdAt: new Date().toISOString()
     };
 
     // Demo only: saved in this browser, not on a server.
@@ -436,7 +407,7 @@ function confirmPayment() {
     setCustomerEditing(false);
     renderCart();
 
-    window.setTimeout(() => window.print(), 250);
+    window.setTimeout(() => madarPrintReceipt(`فاتورة ${invoice.number}`), 250);
 }
 
 // =========================

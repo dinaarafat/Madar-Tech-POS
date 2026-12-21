@@ -142,9 +142,15 @@ function renderList(containerId, items, template, empty) {
 // Templates
 // =========================
 
+// Logo paths are relative to the project root; pages in html/ go one level up.
+const ASSET_PREFIX = /\/html\/[^/]*$/.test(location.pathname) ? "../" : "";
+
+// A payment method with its logo; cash gets a banknote icon.
 const paymentCell = payment => {
     const logo = PAYMENT_LOGOS[payment];
-    const image = logo ? `<img src="${logo}" alt="" loading="lazy">` : "";
+    const image = logo
+        ? `<img src="${ASSET_PREFIX}${logo}" alt="" loading="lazy">`
+        : '<span class="pay-icon" aria-hidden="true"><i data-lucide="banknote"></i></span>';
     return `<span class="pay-method">${image}${escapeHtml(payment)}</span>`;
 };
 
@@ -621,6 +627,95 @@ function renderNotifications() {
         : "");
 
     window.lucide?.createIcons();
+}
+
+// =========================
+// Thermal receipt (the .receipt-paper component lives in style.css).
+// Used by the cashier's printed receipt and the invoices screen.
+// =========================
+
+// "21/12/2026 · 14:20" from an invoice's createdAt, or its stored date text.
+function madarInvoiceWhen(invoice) {
+    const date = invoice.createdAt ? new Date(invoice.createdAt) : null;
+    if (!date || Number.isNaN(date.getTime())) return invoice.date || "";
+
+    const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+    return `${madarDisplayDate(madarToIso(date))} · ${time}`;
+}
+
+function madarReceipt(invoice) {
+    const status = MADAR_INVOICE_STATUS[invoice.status] ?? MADAR_INVOICE_STATUS.paid;
+    const lines = invoice.items.map(item => `
+        <li>
+            <span class="rp-name">${escapeHtml(item.name)}</span>
+            <span class="rp-line">${formatCurrency(item.price * item.quantity)}</span>
+            <small class="rp-qty">${item.quantity} × ${formatCurrency(item.price)}</small>
+        </li>`).join("");
+
+    const row = (label, value, className = "") =>
+        `<div${className ? ` class="${className}"` : ""}><dt>${label}</dt><dd>${value}</dd></div>`;
+
+    return `
+        <article class="receipt-paper${invoice.status === "refunded" ? " is-refunded" : ""}"
+            aria-label="إيصال الفاتورة ${escapeHtml(invoice.number)}">
+            <header class="rp-head">
+                <span class="rp-logo" aria-hidden="true"></span>
+                <strong>مدار تك</strong>
+                <small>مساحة عمل وكافيه</small>
+            </header>
+
+            <dl class="rp-meta">
+                ${row("رقم الفاتورة", `<bdi>${escapeHtml(invoice.number)}</bdi>`)}
+                ${row("التاريخ", `<bdi>${escapeHtml(madarInvoiceWhen(invoice))}</bdi>`)}
+                ${row("الكاشير", escapeHtml(invoice.cashier || "مدير النظام"))}
+                ${row("العميل", escapeHtml(invoice.customer || "عميل نقدي"))}
+                ${invoice.phone ? row("الجوال", `<bdi>${escapeHtml(invoice.phone)}</bdi>`) : ""}
+            </dl>
+
+            <ul class="rp-items">${lines}</ul>
+
+            <dl class="rp-totals">
+                ${row("المجموع الفرعي", formatCurrency(invoice.subtotal))}
+                ${invoice.discount ? row("الخصم", `− ${formatCurrency(invoice.discount)}`) : ""}
+                ${row("الإجمالي", formatCurrency(invoice.total), "rp-total")}
+            </dl>
+
+            <dl class="rp-meta">
+                ${row("طريقة الدفع", escapeHtml(invoice.payment))}
+                ${row("الحالة", status.label)}
+            </dl>
+
+            ${invoice.status === "refunded" ? '<p class="rp-stamp">مستردة</p>' : ""}
+
+            <div class="rp-barcode" aria-hidden="true"></div>
+            <p class="rp-code" dir="ltr">${escapeHtml(invoice.number)}</p>
+            <p class="rp-foot">شكراً لزيارتكم</p>
+        </article>`;
+}
+
+// Prints the receipt held in <section class="receipt-print" id="receiptPrint">
+// on an 80mm roll whose length fits the receipt. pdfName (optional) becomes
+// the suggested file name when the user saves it as PDF.
+function madarPrintReceipt(pdfName) {
+    const area = $("receiptPrint");
+    if (!area?.firstElementChild) return;
+
+    area.classList.add("is-measuring");
+    const heightMm = Math.ceil(area.offsetHeight * 25.4 / 96) + 10;
+    area.classList.remove("is-measuring");
+
+    let pageSize = $("receiptPageSize");
+    if (!pageSize) {
+        pageSize = document.createElement("style");
+        pageSize.id = "receiptPageSize";
+        document.head.append(pageSize);
+    }
+    pageSize.textContent = `@page receipt { size: 80mm ${Math.max(80, heightMm)}mm; margin: 4mm; }`;
+
+    const title = document.title;
+    if (pdfName) document.title = pdfName;
+    window.print();
+    document.title = title;
 }
 
 // =========================
