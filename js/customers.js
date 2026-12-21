@@ -12,180 +12,31 @@
 
 const $ = id => document.getElementById(id);
 
-const CUSTOMERS_KEY = "madarCustomers";
-const SOON_DAYS = 3;
+const CUSTOMERS_KEY = MADAR_CUSTOMERS_KEY;
 const HISTORY_SHOWN = 6;
 const PHONE_PATTERN = /^05\d{8}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STORAGE_FULL = "مساحة التخزين في المتصفح ممتلئة. لم يُحفظ التغيير.";
 
-// Subscription plans come from the catalog (sub-day / sub-week / sub-month).
-const PLAN_DAYS = { "sub-day": 1, "sub-week": 7, "sub-month": 30 };
-const PLAN_SHORT = { "sub-day": "يومي", "sub-week": "أسبوعي", "sub-month": "شهري" };
-const plans = MADAR_CATALOG.filter(item => item.category === "subscriptions");
-const planById = id => plans.find(plan => plan.id === id);
-const catalogItem = id => MADAR_CATALOG.find(item => item.id === id);
-
-// ========================================
-// Dates (ISO yyyy-mm-dd, local time)
-// ========================================
+// Plans, dates, demo data, loading, status and renewal are shared with
+// the subscriptions screen and the bell: they live in catalog.js. The
+// member card builder lives in script.js.
+const PLAN_DAYS = MADAR_PLAN_DAYS;
+const PLAN_SHORT = MADAR_PLAN_SHORT;
+const plans = madarPlans();
+const planById = madarPlanById;
 
 const today = () => madarIsoDaysAgo(0);
 
-const toDate = iso => {
-    const [y, m, d] = iso.split("-").map(Number);
-    return new Date(y, m - 1, d);
-};
-
-const toIso = date => [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0")
-].join("-");
-
-const addDays = (iso, days) => {
-    const date = toDate(iso);
-    date.setDate(date.getDate() + days);
-    return toIso(date);
-};
-
-const daysBetween = (from, to) => Math.round((toDate(to) - toDate(from)) / 86400000);
-
-// 2026-12-14 -> 14/12/2026, as on the dashboard.
-const displayDate = iso => iso.split("-").reverse().join("/");
-const monthYear = iso => iso.split("-").slice(0, 2).reverse().join("/");
+const addDays = madarAddDays;
+const displayDate = madarDisplayDate;
+const monthYear = madarMonthYear;
 
 // 0590000001 -> 059 000 0001
 const displayPhone = phone => phone.replace(/^(\d{3})(\d{3})(\d+)$/, "$1 $2 $3");
 
-const daysWord = n => (n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n <= 10 ? `${n} أيام` : `${n} يوماً`);
-
-// ========================================
-// Demo data: 8 customers, seeded once, every record isDemo
-// ========================================
-
-function buildDemoCustomers() {
-
-    const sub = (planId, daysAgo, payment, invoice, renewal = false) => {
-        const start = madarIsoDaysAgo(daysAgo);
-        return {
-            type: "subscription", planId, renewal, date: start, start,
-            end: addDays(start, PLAN_DAYS[planId] - 1),
-            amount: planById(planId).price, payment, invoice
-        };
-    };
-
-    // items: [[catalog id, quantity], ...]
-    const buy = (items, daysAgo, payment, invoice) => ({
-        type: "purchase",
-        date: madarIsoDaysAgo(daysAgo),
-        title: items.map(([id, qty]) => `${catalogItem(id).name} × ${qty}`).join("، "),
-        items: items.map(([id, qty]) => ({ id, qty })),
-        amount: items.reduce((sum, [id, qty]) => sum + catalogItem(id).price * qty, 0),
-        payment, invoice
-    });
-
-    const visit = (daysAgo, note) => ({ type: "visit", date: madarIsoDaysAgo(daysAgo), note });
-    const join = daysAgo => ({ type: "join", date: madarIsoDaysAgo(daysAgo) });
-
-    const people = [
-        ["أحمد محمد", "0590000001", "ahmad@example.com", 75, [
-            join(75),
-            sub("sub-month", 45, "بنك فلسطين", "#0871"),
-            sub("sub-month", 15, "جوال باي", "#0950", true),
-            buy([["coffee", 3], ["chips-cheese", 2]], 2, "جوال باي", "#1001"),
-            visit(1, "5 ساعات في مساحة العمل"),
-            visit(3, "3 ساعات في مساحة العمل")
-        ]],
-        ["سارة خالد", "0590000002", "", 20, [
-            join(20),
-            sub("sub-week", 5, "بال باي", "#0990"),
-            buy([["nescafe", 2], ["kinder", 1]], 5, "بال باي", "#0991"),
-            visit(2, "4 ساعات في مساحة العمل")
-        ]],
-        ["محمد علي", "0590000003", "", 50, [
-            join(50),
-            sub("sub-day", 49, "جوال باي", "#0912"),
-            sub("sub-day", 2, "نقداً", "#1003", true),
-            buy([["tea", 2], ["noodles-hot", 2]], 2, "نقداً", "#1004")
-        ]],
-        ["نور أحمد", "0590000004", "nour@example.com", 9, [
-            join(9),
-            sub("sub-month", 9, "جوال باي", "#1005"),
-            buy([["coffee", 1], ["milka-hazelnut", 1]], 1, "جوال باي", "#1012"),
-            visit(0, "منذ الصباح")
-        ]],
-        ["ليان يوسف", "0591234567", "", 35, [
-            join(35),
-            sub("sub-week", 13, "بال باي", "#0960"),
-            sub("sub-week", 6, "بنك فلسطين", "#0998", true),
-            visit(1, "6 ساعات في مساحة العمل")
-        ]],
-        ["خالد عمر", "0597654321", "khaled@example.com", 70, [
-            join(70),
-            buy([["pringles-paprika", 1], ["coffee", 1]], 40, "نقداً", "#0902"),
-            sub("sub-month", 32, "نقداً", "#0930")
-        ]],
-        ["رهف سمير", "0592223344", "", 3, [
-            join(3),
-            sub("sub-month", 3, "جوال باي", "#1010"),
-            visit(0, "قاعة الاجتماعات، ساعتان")
-        ]],
-        ["يوسف حسن", "0598887766", "", 1, [
-            join(1),
-            buy([["coffee", 1], ["lavia", 2]], 1, "نقداً", "#1011")
-        ]]
-    ];
-
-    return people.map(([name, phone, email, joinedAgo, history], index) => {
-        const entries = history
-            .map((entry, i) => ({ id: `demo-${index + 1}-${i + 1}`, isDemo: true, ...entry }))
-            .reverse()
-            .sort(byNewest);
-
-        const current = entries.find(entry => entry.type === "subscription");
-
-        return {
-            id: `demo-customer-${index + 1}`,
-            name,
-            phone,
-            email,
-            joined: madarIsoDaysAgo(joinedAgo),
-            cardNo: 140 + index * 67,
-            planId: current?.planId ?? "",
-            start: current?.start ?? "",
-            end: current?.end ?? "",
-            history: entries,
-            isDemo: true
-        };
-    });
-}
-
-// Newest first; the same day keeps the order it was recorded in.
-function byNewest(a, b) {
-    return b.date.localeCompare(a.date);
-}
-
-function loadCustomers() {
-    const saved = localStorage.getItem(CUSTOMERS_KEY);
-
-    if (saved !== null) {
-        try {
-            const list = JSON.parse(saved);
-            if (Array.isArray(list)) return list;
-        } catch {
-            // Damaged data: start again from the demo set below.
-        }
-    }
-
-    const demo = buildDemoCustomers();
-    try {
-        localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(demo));
-    } catch {
-        // Storage refused: the page still works for this visit.
-    }
-    return demo;
-}
+const byNewest = madarByNewest;
+const loadCustomers = madarLoadCustomers;
 
 let customers = loadCustomers();
 let selectedId = null;
@@ -195,12 +46,7 @@ let renewingId = null;
 // Returns false when the browser refuses (storage full), so callers can
 // undo the change instead of losing it silently.
 function saveCustomers() {
-    try {
-        localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
-        return true;
-    } catch {
-        return false;
-    }
+    return madarSaveCustomers(customers);
 }
 
 // Applies a change, saves it, and undoes it when saving fails.
@@ -208,7 +54,10 @@ function commit(change) {
     const before = JSON.stringify(customers);
     change();
 
-    if (saveCustomers()) return true;
+    if (saveCustomers()) {
+        refreshSubscriptionIndicators(customers);
+        return true;
+    }
 
     customers = JSON.parse(before);
     showToast(STORAGE_FULL, "error");
@@ -221,21 +70,12 @@ const findCustomer = id => customers.find(customer => customer.id === id);
 // Status
 // ========================================
 
-function getStatus(customer) {
-    if (!customer.planId || !customer.end) {
-        return { key: "none", label: "بدون اشتراك", tone: "", left: null };
-    }
-
-    const left = daysBetween(today(), customer.end);
-
-    if (left < 0) return { key: "expired", label: "منتهٍ", tone: "danger", left };
-    if (left <= SOON_DAYS) return { key: "soon", label: "قريب الانتهاء", tone: "warning", left };
-    return { key: "active", label: "نشط", tone: "success", left };
-}
+const getStatus = madarSubscriptionStatus;
 
 // Status of one subscription record, for the subscriptions log.
 function recordStatus(entry) {
     const now = today();
+    if (entry.cancelled) return { tone: "", label: "ملغى" };
     if (entry.start > now) return { tone: "info", label: "يبدأ لاحقاً" };
     return getStatus({ planId: entry.planId, end: entry.end });
 }
@@ -248,17 +88,7 @@ const totalPaid = customer =>
 const invoiceCount = customer =>
     customer.history.filter(entry => entry.invoice).length;
 
-function nextInvoiceNumber() {
-    const numbers = customers.flatMap(customer => customer.history)
-        .map(entry => Number(String(entry.invoice || "").replace("#", "")))
-        .filter(Number.isFinite);
-    return `#${String(Math.max(1000, ...numbers) + 1).padStart(4, "0")}`;
-}
-
-const nextCardNo = () => Math.max(100, ...customers.map(customer => customer.cardNo || 0)) + 1;
-
-const cardNumber = customer =>
-    `MDR · ${String(customer.cardNo).padStart(4, "0")} · ${customer.joined.slice(0, 4)}`;
+const nextCardNo = () => madarNextCardNo(customers);
 
 // A circle with the name's first letter.
 const avatar = customer =>
@@ -271,53 +101,7 @@ function refreshIcons() {
     window.lucide?.createIcons();
 }
 
-// ========================================
-// Member card (the component lives in style.css)
-// ========================================
-
-function memberCard(customer) {
-    const status = getStatus(customer);
-    const plan = planById(customer.planId);
-
-    let width = 0;
-    let left = "لا يوجد اشتراك. جدّد لتفعيل البطاقة";
-
-    if (plan) {
-        const total = PLAN_DAYS[plan.id];
-        // Days left including today, capped to the plan length.
-        const remaining = Math.max(0, Math.min(total, status.left + 1));
-
-        width = status.key === "expired" ? 100 : Math.max(4, Math.round((remaining / total) * 100));
-        left = status.key === "expired"
-            ? "انتهت الصلاحية، بحاجة إلى تجديد"
-            : status.left === 0
-                ? "ينتهي اليوم"
-                : status.left + 1 > total
-                    ? `متبقٍ ${daysWord(status.left + 1)}، يشمل التجديد القادم`
-                    : `متبقٍ ${daysWord(remaining)} من ${total}`;
-    }
-
-    return `
-        <article class="member-card is-${status.key}" aria-label="بطاقة عضوية ${escapeHtml(customer.name)}">
-            <span class="member-orbit" aria-hidden="true"></span>
-            <div class="member-card-top">
-                <div>
-                    <span class="member-eyebrow" dir="ltr">MADAR TECH · MEMBER</span>
-                    <strong class="member-plan">${plan ? escapeHtml(plan.name) : "بدون اشتراك"}</strong>
-                </div>
-                <span class="member-logo" aria-hidden="true"></span>
-            </div>
-            <div class="member-number" dir="ltr">${escapeHtml(cardNumber(customer))}</div>
-            <div class="member-foot">
-                <div class="member-meta">
-                    <strong>${escapeHtml(customer.name)}</strong>
-                    <span>${plan ? `صالحة حتى ${displayDate(customer.end)}` : `عضو منذ ${monthYear(customer.joined)}`}</span>
-                </div>
-                <div class="member-bar" aria-hidden="true"><span style="width: ${width}%"></span></div>
-                <span class="member-left">${left}</span>
-            </div>
-        </article>`;
-}
+const memberCard = madarMemberCard;
 
 // ========================================
 // Statistics
@@ -592,7 +376,7 @@ function historyItem(entry) {
 
     if (entry.type === "subscription") {
         const plan = planById(entry.planId);
-        title = `${entry.renewal ? "تجديد " : ""}${plan?.name ?? "اشتراك"}`;
+        title = `${entry.renewal ? "تجديد " : ""}${plan?.name ?? "اشتراك"}${entry.cancelled ? "، أُلغي" : ""}`;
         detail = `${displayDate(entry.date)}، ${escapeHtml(entry.payment)}، فاتورة ${escapeHtml(entry.invoice)}`;
     } else if (entry.type === "purchase") {
         title = escapeHtml(entry.title);
@@ -883,35 +667,10 @@ $("customerModal").addEventListener("dialog:close", () => { editingId = null; })
 // Subscriptions: new and renewal
 // ========================================
 
-// The new period starts the day after the current one ends, or today
-// when it has already ended.
-function renewalStart(customer) {
-    const now = today();
-    return customer.end && customer.end >= now ? addDays(customer.end, 1) : now;
-}
+const renewalStart = madarRenewalStart;
 
 function addSubscription(customer, planId, payment) {
-    const plan = planById(planId);
-    const start = renewalStart(customer);
-    const end = addDays(start, PLAN_DAYS[planId] - 1);
-    const renewal = customer.history.some(entry => entry.type === "subscription");
-
-    customer.history.unshift({
-        id: `${customer.id}-${Date.now()}`,
-        type: "subscription",
-        planId,
-        renewal,
-        date: today(),
-        start,
-        end,
-        amount: plan.price,
-        payment,
-        invoice: nextInvoiceNumber()
-    });
-
-    customer.planId = planId;
-    customer.start = start;
-    customer.end = end;
+    madarAddSubscription(customers, customer, planId, payment);
 }
 
 function renderRenewPlans(selected) {
@@ -1108,6 +867,11 @@ window.addEventListener("storage", event => {
     customers = loadCustomers();
     renderAll();
 });
+
+// customers.html?customer=<id> opens that customer's profile
+// (the subscriptions screen links here).
+const linked = new URLSearchParams(location.search).get("customer");
+if (linked && findCustomer(linked)) selectedId = linked;
 
 renderPlanOptions();
 renderAll();

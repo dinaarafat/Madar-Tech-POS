@@ -242,3 +242,247 @@ function madarStockAlerts(products = madarLoadStock().products) {
         }
     }
 })();
+
+// ========================================
+// Customers and their subscriptions in localStorage, shared by the
+// customers and subscriptions screens and by the sidebar counter and
+// the bell on every page.
+// ========================================
+
+const MADAR_CUSTOMERS_KEY = "madarCustomers";
+const MADAR_SOON_DAYS = 3;
+
+// Subscription plans come from the catalog (sub-day / sub-week / sub-month).
+const MADAR_PLAN_DAYS = { "sub-day": 1, "sub-week": 7, "sub-month": 30 };
+const MADAR_PLAN_SHORT = { "sub-day": "يومي", "sub-week": "أسبوعي", "sub-month": "شهري" };
+
+const madarPlans = () => MADAR_CATALOG.filter(item => item.category === "subscriptions");
+const madarPlanById = id => madarPlans().find(plan => plan.id === id);
+
+// Dates are ISO yyyy-mm-dd in local time.
+function madarToDate(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d);
+}
+
+function madarToIso(date) {
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+    ].join("-");
+}
+
+function madarAddDays(iso, days) {
+    const date = madarToDate(iso);
+    date.setDate(date.getDate() + days);
+    return madarToIso(date);
+}
+
+const madarDaysBetween = (from, to) => Math.round((madarToDate(to) - madarToDate(from)) / 86400000);
+
+// 2026-12-14 -> 14/12/2026, as on the dashboard.
+const madarDisplayDate = iso => iso.split("-").reverse().join("/");
+const madarMonthYear = iso => iso.split("-").slice(0, 2).reverse().join("/");
+
+const madarDaysWord = n => (n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n <= 10 ? `${n} أيام` : `${n} يوماً`);
+
+// Demo data: 8 customers, seeded once, every record isDemo.
+function madarBuildDemoCustomers() {
+    const catalogItem = id => MADAR_CATALOG.find(item => item.id === id);
+
+    const sub = (planId, daysAgo, payment, invoice, renewal = false) => {
+        const start = madarIsoDaysAgo(daysAgo);
+        return {
+            type: "subscription", planId, renewal, date: start, start,
+            end: madarAddDays(start, MADAR_PLAN_DAYS[planId] - 1),
+            amount: madarPlanById(planId).price, payment, invoice
+        };
+    };
+
+    // items: [[catalog id, quantity], ...]
+    const buy = (items, daysAgo, payment, invoice) => ({
+        type: "purchase",
+        date: madarIsoDaysAgo(daysAgo),
+        title: items.map(([id, qty]) => `${catalogItem(id).name} × ${qty}`).join("، "),
+        items: items.map(([id, qty]) => ({ id, qty })),
+        amount: items.reduce((sum, [id, qty]) => sum + catalogItem(id).price * qty, 0),
+        payment, invoice
+    });
+
+    const visit = (daysAgo, note) => ({ type: "visit", date: madarIsoDaysAgo(daysAgo), note });
+    const join = daysAgo => ({ type: "join", date: madarIsoDaysAgo(daysAgo) });
+
+    const people = [
+        ["أحمد محمد", "0590000001", "ahmad@example.com", 75, [
+            join(75),
+            sub("sub-month", 45, "بنك فلسطين", "#0871"),
+            sub("sub-month", 15, "جوال باي", "#0950", true),
+            buy([["coffee", 3], ["chips-cheese", 2]], 2, "جوال باي", "#1001"),
+            visit(1, "5 ساعات في مساحة العمل"),
+            visit(3, "3 ساعات في مساحة العمل")
+        ]],
+        ["سارة خالد", "0590000002", "", 20, [
+            join(20),
+            sub("sub-week", 5, "بال باي", "#0990"),
+            buy([["nescafe", 2], ["kinder", 1]], 5, "بال باي", "#0991"),
+            visit(2, "4 ساعات في مساحة العمل")
+        ]],
+        ["محمد علي", "0590000003", "", 50, [
+            join(50),
+            sub("sub-day", 49, "جوال باي", "#0912"),
+            sub("sub-day", 2, "نقداً", "#1003", true),
+            buy([["tea", 2], ["noodles-hot", 2]], 2, "نقداً", "#1004")
+        ]],
+        ["نور أحمد", "0590000004", "nour@example.com", 9, [
+            join(9),
+            sub("sub-month", 9, "جوال باي", "#1005"),
+            buy([["coffee", 1], ["milka-hazelnut", 1]], 1, "جوال باي", "#1012"),
+            visit(0, "منذ الصباح")
+        ]],
+        ["ليان يوسف", "0591234567", "", 35, [
+            join(35),
+            sub("sub-week", 13, "بال باي", "#0960"),
+            sub("sub-week", 6, "بنك فلسطين", "#0998", true),
+            visit(1, "6 ساعات في مساحة العمل")
+        ]],
+        ["خالد عمر", "0597654321", "khaled@example.com", 70, [
+            join(70),
+            buy([["pringles-paprika", 1], ["coffee", 1]], 40, "نقداً", "#0902"),
+            sub("sub-month", 32, "نقداً", "#0930")
+        ]],
+        ["رهف سمير", "0592223344", "", 3, [
+            join(3),
+            sub("sub-month", 3, "جوال باي", "#1010"),
+            visit(0, "قاعة الاجتماعات، ساعتان")
+        ]],
+        ["يوسف حسن", "0598887766", "", 1, [
+            join(1),
+            buy([["coffee", 1], ["lavia", 2]], 1, "نقداً", "#1011")
+        ]]
+    ];
+
+    return people.map(([name, phone, email, joinedAgo, history], index) => {
+        const entries = history
+            .map((entry, i) => ({ id: `demo-${index + 1}-${i + 1}`, isDemo: true, ...entry }))
+            .reverse()
+            .sort(madarByNewest);
+
+        const current = entries.find(entry => entry.type === "subscription");
+
+        return {
+            id: `demo-customer-${index + 1}`,
+            name,
+            phone,
+            email,
+            joined: madarIsoDaysAgo(joinedAgo),
+            cardNo: 140 + index * 67,
+            planId: current?.planId ?? "",
+            start: current?.start ?? "",
+            end: current?.end ?? "",
+            history: entries,
+            isDemo: true
+        };
+    });
+}
+
+// Newest first; the same day keeps the order it was recorded in.
+function madarByNewest(a, b) {
+    return b.date.localeCompare(a.date);
+}
+
+// Returns the customers, seeding the demo set on the very first open.
+function madarLoadCustomers() {
+    const saved = localStorage.getItem(MADAR_CUSTOMERS_KEY);
+
+    if (saved !== null) {
+        try {
+            const list = JSON.parse(saved);
+            if (Array.isArray(list)) return list;
+        } catch {
+            // Damaged data: start again from the demo set below.
+        }
+    }
+
+    const demo = madarBuildDemoCustomers();
+    try {
+        localStorage.setItem(MADAR_CUSTOMERS_KEY, JSON.stringify(demo));
+    } catch {
+        // Storage refused: the page still works for this visit.
+    }
+    return demo;
+}
+
+// Returns false when the browser refuses (storage full).
+function madarSaveCustomers(customers) {
+    try {
+        localStorage.setItem(MADAR_CUSTOMERS_KEY, JSON.stringify(customers));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// "active" = more than 3 days left, "soon" = 0 to 3 days, "expired" = ended.
+function madarSubscriptionStatus(customer) {
+    if (!customer.planId || !customer.end) {
+        return { key: "none", label: "بدون اشتراك", tone: "", left: null };
+    }
+
+    const left = madarDaysBetween(madarIsoDaysAgo(0), customer.end);
+
+    if (left < 0) return { key: "expired", label: "منتهٍ", tone: "danger", left };
+    if (left <= MADAR_SOON_DAYS) return { key: "soon", label: "قريب الانتهاء", tone: "warning", left };
+    return { key: "active", label: "نشط", tone: "success", left };
+}
+
+// Customers whose subscription ends within 3 days or has ended, the most urgent first.
+function madarSubscriptionAlerts(customers = madarLoadCustomers()) {
+    return customers
+        .map(customer => ({ customer, status: madarSubscriptionStatus(customer) }))
+        .filter(({ status }) => status.key === "soon" || status.key === "expired")
+        .sort((a, b) => (a.status.key === b.status.key
+            ? (a.status.key === "soon" ? a.status.left - b.status.left : b.status.left - a.status.left)
+            : a.status.key === "soon" ? -1 : 1));
+}
+
+// The new period starts the day after the current one ends, or today
+// when it has already ended.
+function madarRenewalStart(customer) {
+    const now = madarIsoDaysAgo(0);
+    return customer.end && customer.end >= now ? madarAddDays(customer.end, 1) : now;
+}
+
+function madarNextInvoiceNumber(customers) {
+    const numbers = customers.flatMap(customer => customer.history)
+        .map(entry => Number(String(entry.invoice || "").replace("#", "")))
+        .filter(Number.isFinite);
+    return `#${String(Math.max(1000, ...numbers) + 1).padStart(4, "0")}`;
+}
+
+const madarNextCardNo = customers => Math.max(100, ...customers.map(customer => customer.cardNo || 0)) + 1;
+
+// Adds a plan to a customer (renewal or first subscription) and records it in the history.
+function madarAddSubscription(customers, customer, planId, payment) {
+    const plan = madarPlanById(planId);
+    const start = madarRenewalStart(customer);
+    const end = madarAddDays(start, MADAR_PLAN_DAYS[planId] - 1);
+    const renewal = customer.history.some(entry => entry.type === "subscription");
+
+    customer.history.unshift({
+        id: `${customer.id}-${Date.now()}`,
+        type: "subscription",
+        planId,
+        renewal,
+        date: madarIsoDaysAgo(0),
+        start,
+        end,
+        amount: plan.price,
+        payment,
+        invoice: madarNextInvoiceNumber(customers)
+    });
+
+    customer.planId = planId;
+    customer.start = start;
+    customer.end = end;
+}

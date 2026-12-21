@@ -4,17 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#03213D">
+    <title>الاشتراكات | مدار تك</title>
+
+    <!-- Restores theme and sidebar state before first paint -->
     <script src="../js/sidebar-state.js"></script>
 
-    <title>مدار تك | الاشتراكات</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo/logo-icon2.png">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../css/legacy.css">
+    <link rel="stylesheet" href="../css/style.css">
 
     <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
@@ -25,6 +29,7 @@
     <script defer src="../js/catalog.js"></script>
     <script defer src="../js/script.js"></script>
     <script defer src="../js/pages.js"></script>
+    <script defer src="../js/subscriptions.js"></script>
 </head>
 
 <body>
@@ -34,69 +39,83 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
-            <div class="brand">
-                <img src="../assets/images/logo/logo-icon2.png" alt="مدار تك">
-            </div>
+            <a href="../index.html" class="brand" aria-label="مدار تك، لوحة التحكم">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-text">
+                    <strong>مدار تك</strong>
+                    <small>مساحة عمل وكافيه</small>
+                </span>
+            </a>
 
-            <nav class="navigation">
+            <nav class="navigation" aria-label="القائمة الرئيسية">
 
-                <span class="nav-title">القائمة الرئيسية</span>
+                <span class="nav-title">الرئيسية</span>
 
                 <a href="../index.html" class="nav-link" aria-label="لوحة التحكم">
                     <i data-lucide="layout-dashboard"></i>
-                    <span>لوحة التحكم</span>
+                    <span class="nav-label">لوحة التحكم</span>
                 </a>
 
                 <a href="pos.html" class="nav-link" aria-label="الكاشير">
                     <i data-lucide="shopping-cart"></i>
-                    <span>الكاشير</span>
+                    <span class="nav-label">الكاشير</span>
                 </a>
 
                 <a href="customers.html" class="nav-link" aria-label="العملاء">
                     <i data-lucide="users"></i>
-                    <span>العملاء</span>
+                    <span class="nav-label">العملاء</span>
                 </a>
 
-                <a href="subscriptions.html" class="nav-link active" aria-label="الاشتراكات">
+                <a href="subscriptions.html" class="nav-link active" aria-current="page" aria-label="الاشتراكات">
                     <i data-lucide="credit-card"></i>
-                    <span>الاشتراكات</span>
+                    <span class="nav-label">الاشتراكات</span>
+                    <span class="nav-count" aria-hidden="true" hidden></span>
                 </a>
 
-                <span class="nav-title">إدارة العمليات</span>
+                <span class="nav-title">العمليات</span>
 
-                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون">
+                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
-                    <span>المنتجات والمخزون</span>
+                    <span class="nav-label">المنتجات والمخزون</span>
+                    <span class="nav-count" aria-hidden="true">5</span>
                 </a>
 
                 <a href="purchases.html" class="nav-link" aria-label="المشتريات والموردون">
                     <i data-lucide="truck"></i>
-                    <span>المشتريات والموردون</span>
+                    <span class="nav-label">المشتريات والموردون</span>
                 </a>
 
                 <a href="expenses.html" class="nav-link" aria-label="المصروفات">
                     <i data-lucide="wallet"></i>
-                    <span>المصروفات</span>
+                    <span class="nav-label">المصروفات</span>
                 </a>
 
                 <a href="invoices.html" class="nav-link" aria-label="الفواتير">
                     <i data-lucide="receipt"></i>
-                    <span>الفواتير</span>
+                    <span class="nav-label">الفواتير</span>
                 </a>
 
                 <span class="nav-title">الإدارة</span>
 
                 <a href="reports.html" class="nav-link" aria-label="التقارير والإحصائيات">
                     <i data-lucide="chart-no-axes-combined"></i>
-                    <span>التقارير والإحصائيات</span>
+                    <span class="nav-label">التقارير والإحصائيات</span>
                 </a>
 
                 <a href="settings.html" class="nav-link" aria-label="الإعدادات">
                     <i data-lucide="settings"></i>
-                    <span>الإعدادات</span>
+                    <span class="nav-label">الإعدادات</span>
                 </a>
 
             </nav>
+
+            <div class="shift-card">
+                <span class="avatar" aria-hidden="true">م</span>
+                <span class="shift-info">
+                    <strong>مدير النظام</strong>
+                    <small>الوردية مفتوحة منذ 8:00 ص</small>
+                </span>
+            </div>
 
             <button type="button" class="logout" id="logoutBtn" aria-label="تسجيل الخروج">
                 <i data-lucide="log-out"></i>
@@ -113,47 +132,67 @@
             <!-- Header -->
             <header class="header">
 
-                <div class="header-right">
+                <div class="header-start">
                     <button type="button" class="icon-btn" id="menuBtn" aria-controls="sidebar" aria-label="القائمة">
-                        <i data-lucide="menu"></i>
+                        <i data-lucide="panel-right"></i>
                     </button>
 
-                    <h3>الاشتراكات</h3>
+                    <nav class="breadcrumb" aria-label="مسار الصفحة">
+                        <span class="crumb-root">مدار تك</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span aria-current="page">الاشتراكات</span>
+                    </nav>
                 </div>
 
-                <div class="header-left">
+                <div class="header-end">
 
-                    <span class="current-date" id="currentDate"></span>
+                    <span class="header-date" id="currentDate"></span>
+
+                    <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="الوضع الداكن">
+                        <i data-lucide="moon" class="icon-moon"></i>
+                        <i data-lucide="sun" class="icon-sun"></i>
+                    </button>
 
                     <div class="notification-wrapper">
 
                         <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
-                            id="notificationBtn" aria-label="الإشعارات" aria-expanded="false">
-
+                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
                             <i data-lucide="bell"></i>
-                            <span class="notification-count">3</span>
-
+                            <span class="notification-count" aria-hidden="true">3</span>
                         </button>
 
                         <div class="notification-panel" id="notificationPanel" hidden>
 
-                            <h4>الإشعارات</h4>
+                            <div class="notification-head">
+                                <h4>الإشعارات</h4>
+                                <span class="badge plain">3 جديدة</span>
+                            </div>
 
-                            <p>المياه المعدنية قاربت على النفاد.</p>
-                            <p>اشتراك أحد العملاء ينتهي قريباً.</p>
-                            <p>مخزون الأكواب الورقية منخفض.</p>
+                            <ul>
+                                <li class="notification-item">
+                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
+                                    <div>
+                                        <p>المياه المعدنية قاربت على النفاد.</p>
+                                        <small>المتبقي 5 من حد أدنى 15</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
+                                    <div>
+                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
+                                        <small>خلال يومين</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
+                                    <div>
+                                        <p>مخزون الأكواب الورقية منخفض.</p>
+                                        <small>المتبقي 8 من حد أدنى 20</small>
+                                    </div>
+                                </li>
+                            </ul>
 
-                        </div>
-                    </div>
-
-                    <div class="profile">
-                        <div class="avatar">
-                            <i data-lucide="user-round"></i>
-                        </div>
-
-                        <div>
-                            <strong>مدير النظام</strong>
-                            <small>مسؤول النظام</small>
                         </div>
                     </div>
 
@@ -161,49 +200,180 @@
 
             </header>
 
-            <div class="dashboard-content">
+            <div class="page">
+
+                <!-- Title and actions -->
                 <section class="page-heading">
+
                     <div>
                         <h1>الاشتراكات</h1>
-                        <p>الخطط والأسعار وعدد البطاقات والخدمات وتواريخ الصلاحية.</p>
+                        <p class="lead">اشتراكات العملاء وتواريخ انتهائها، والتجديد وبطاقات العضوية من مكان واحد.</p>
                     </div>
+
+                    <div class="page-actions">
+                        <a href="customers.html" class="btn btn-secondary">
+                            <i data-lucide="users"></i>
+                            <span>العملاء</span>
+                        </a>
+
+                        <button type="button" class="btn btn-primary" id="newSubscriptionBtn">
+                            <i data-lucide="plus"></i>
+                            <span>اشتراك جديد</span>
+                        </button>
+                    </div>
+
                 </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>اشتراك جديد</h3>
+
+                <!-- Subscription counts: the first three filter the table -->
+                <section class="status-grid" aria-label="ملخص الاشتراكات">
+
+                    <button type="button" class="card status-tile" data-sub-tile="active" aria-pressed="false">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-accent" data-sub-ring="active" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="activeSubs">0</b>
+                            <span>نشطة</span>
+                            <small>متبقٍ أكثر من 3 أيام</small>
+                        </span>
+                    </button>
+
+                    <button type="button" class="card status-tile" data-sub-tile="soon" aria-pressed="false">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-warning" data-sub-ring="soon" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="soonSubs">0</b>
+                            <span>تنتهي خلال 3 أيام</span>
+                            <small>جدّدها قبل أن تنتهي</small>
+                        </span>
+                    </button>
+
+                    <button type="button" class="card status-tile" data-sub-tile="expired" aria-pressed="false">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-danger" data-sub-ring="expired" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="expiredSubs">0</b>
+                            <span>منتهية</span>
+                            <small>بحاجة إلى تجديد</small>
+                        </span>
+                    </button>
+
+                    <div class="card status-tile">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-info" data-sub-ring="revenue" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="monthRevenue">0 ₪</b>
+                            <span>إيراد الاشتراكات هذا الشهر</span>
+                            <small id="lastMonthRevenue">الشهر الماضي 0 ₪</small>
+                        </span>
                     </div>
-                    <form class="form-grid" data-mode="sub"><label>العميل<input type="text" required></label><label>نوع
-                            الاشتراك<select>
-                                <option>يومي</option>
-                                <option>أسبوعي</option>
-                                <option>شهري</option>
-                            </select></label><label>الخدمات<input type="text" required></label><label>عدد البطاقات<input
-                                type="number" min="0" step="any" required></label><label>سعر البطاقة<input type="number"
-                                min="0" step="any" required></label><label>تاريخ البداية<input type="date"
-                                required></label><button type="submit" class="action-btn primary">حساب وإضافة</button>
-                    </form>
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">العميل</th>
-                                    <th scope="col">نوع الاشتراك</th>
-                                    <th scope="col">الخدمات</th>
-                                    <th scope="col">عدد البطاقات</th>
-                                    <th scope="col">سعر البطاقة</th>
-                                    <th scope="col">تاريخ البداية</th>
-                                    <th scope="col">الإجمالي</th>
-                                    <th scope="col">تاريخ الانتهاء</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="8">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+
                 </section>
+
+                <section class="split">
+
+                    <!-- Subscriptions list -->
+                    <article class="card">
+
+                        <div class="card-head">
+                            <div>
+                                <h2>قائمة الاشتراكات</h2>
+                                <p id="displayedSubs">0 اشتراك</p>
+                            </div>
+                        </div>
+
+                        <div class="chips" role="group" aria-label="حالة الاشتراك">
+                            <button type="button" class="chip active" data-sub-filter="" aria-pressed="true">
+                                الكل <span class="chip-count" data-sub-count="all">0</span>
+                            </button>
+                            <button type="button" class="chip" data-sub-filter="active" aria-pressed="false">
+                                نشطة <span class="chip-count" data-sub-count="active">0</span>
+                            </button>
+                            <button type="button" class="chip" data-sub-filter="soon" aria-pressed="false">
+                                قريبة الانتهاء <span class="chip-count" data-sub-count="soon">0</span>
+                            </button>
+                            <button type="button" class="chip" data-sub-filter="expired" aria-pressed="false">
+                                منتهية <span class="chip-count" data-sub-count="expired">0</span>
+                            </button>
+                        </div>
+
+                        <div class="toolbar">
+                            <label class="search" for="subSearch">
+                                <i data-lucide="search"></i>
+                                <span class="sr-only">بحث عن اشتراك</span>
+                                <input type="search" id="subSearch" placeholder="ابحث باسم العميل أو رقم الجوال"
+                                    autocomplete="off">
+                            </label>
+
+                            <label class="sr-only" for="planFilter">نوع الاشتراك</label>
+                            <select class="select" id="planFilter">
+                                <option value="">كل الأنواع</option>
+                                <option value="sub-day">يومي</option>
+                                <option value="sub-week">أسبوعي</option>
+                                <option value="sub-month">شهري</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">العميل</th>
+                                        <th scope="col">الاشتراك</th>
+                                        <th scope="col">الفترة</th>
+                                        <th scope="col">المتبقي</th>
+                                        <th scope="col">المبلغ</th>
+                                        <th scope="col"><span class="sr-only">الإجراءات</span></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="subsTableBody">
+                                    <tr class="skeleton-row"><td colspan="6"><span class="skeleton w-80"></span></td></tr>
+                                    <tr class="skeleton-row"><td colspan="6"><span class="skeleton w-60"></span></td></tr>
+                                    <tr class="skeleton-row"><td colspan="6"><span class="skeleton w-80"></span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </article>
+
+                    <div class="side-stack">
+
+                        <!-- The three plans and their active members -->
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>أنواع الاشتراك</h2>
+                                    <p>السعر والمدة وعدد المشتركين الآن</p>
+                                </div>
+                            </div>
+
+                            <div class="plan-list" id="planCards"></div>
+                        </article>
+
+                        <!-- Ending within 3 days, or ended -->
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>تنتهي قريباً</h2>
+                                    <p id="expiringLead">خلال 3 أيام، أو انتهت ولم تُجدَّد</p>
+                                </div>
+                            </div>
+
+                            <div class="attention-list" id="expiringList"></div>
+                        </article>
+
+                    </div>
+
+                </section>
+
                 <footer class="footer">
                     جميع الحقوق محفوظة © مدار تك
                 </footer>
@@ -214,7 +384,157 @@
 
     </div>
 
-    <div class="toast" id="toast" role="status"></div>
+    <!-- ================= New subscription dialog ================= -->
+    <div class="modal-overlay" id="subscriptionModal" data-dialog aria-hidden="true">
+
+        <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="subscriptionModalTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="subscriptionModalTitle">اشتراك جديد</h2>
+            <p class="modal-lead">يُسجَّل في ملف العميل مع فاتورة، ويظهر في قائمة الاشتراكات فوراً.</p>
+
+            <form id="subscriptionForm" novalidate>
+
+                <div class="form-grid">
+                    <label class="field field-full" for="subCustomer" id="subCustomerField">
+                        <span>العميل</span>
+                        <input class="input" type="text" id="subCustomer" list="customerOptions"
+                            placeholder="اكتب اسم العميل أو اختره من القائمة" autocomplete="off" required
+                            aria-describedby="subCustomerHint subCustomerError">
+                        <datalist id="customerOptions"></datalist>
+                        <small class="field-hint" id="subCustomerHint">اسم غير مسجل يُضاف إلى العملاء تلقائياً.</small>
+                        <span class="field-error" id="subCustomerError" hidden></span>
+                    </label>
+
+                    <div class="field field-full">
+                        <span id="subPlanLabel">نوع الاشتراك</span>
+                        <div class="segmented is-block" id="subPlans" role="radiogroup" aria-labelledby="subPlanLabel"></div>
+                    </div>
+
+                    <label class="field field-full" for="subServices" id="subServicesField">
+                        <span>الخدمات</span>
+                        <input class="input" type="text" id="subServices" required autocomplete="off"
+                            placeholder="مثل: مساحة العمل، الإنترنت، قاعة الاجتماعات" aria-describedby="subServicesError">
+                        <span class="field-error" id="subServicesError" hidden></span>
+                    </label>
+
+                    <label class="field" for="subQuantity" id="subQuantityField">
+                        <span>عدد البطاقات</span>
+                        <input class="input" type="number" id="subQuantity" min="1" step="1" value="1" required
+                            inputmode="numeric" aria-describedby="subQuantityError">
+                        <span class="field-error" id="subQuantityError" hidden></span>
+                    </label>
+
+                    <label class="field" for="subPrice" id="subPriceField">
+                        <span>سعر البطاقة</span>
+                        <input class="input" type="number" id="subPrice" min="0" step="any" required
+                            inputmode="decimal" aria-describedby="subPriceError">
+                        <span class="field-error" id="subPriceError" hidden></span>
+                    </label>
+
+                    <label class="field" for="subStart">
+                        <span>تاريخ البداية</span>
+                        <input class="input" type="date" id="subStart" required>
+                    </label>
+
+                    <label class="field" for="subPayment">
+                        <span>وسيلة الدفع</span>
+                        <select class="select" id="subPayment">
+                            <option value="نقداً">نقداً</option>
+                            <option value="جوال باي">جوال باي</option>
+                            <option value="بال باي">بال باي</option>
+                            <option value="بنك فلسطين">بنك فلسطين</option>
+                        </select>
+                    </label>
+
+                    <p class="renew-summary field-full" id="subSummary" aria-live="polite"></p>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="check"></i>
+                        <span id="subSubmitText">إضافة الاشتراك</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
+                </div>
+
+            </form>
+        </section>
+    </div>
+
+    <!-- ================= Renew subscription dialog ================= -->
+    <div class="modal-overlay" id="renewModal" data-dialog aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="renewModalTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="renewModalTitle">تجديد الاشتراك</h2>
+            <p class="modal-lead" id="renewLead"></p>
+
+            <form id="renewForm">
+
+                <div class="form-grid">
+                    <div class="field field-full">
+                        <span id="renewPlanLabel">نوع الاشتراك</span>
+                        <div class="segmented is-block" id="renewPlans" role="radiogroup" aria-labelledby="renewPlanLabel"></div>
+                    </div>
+
+                    <label class="field field-full" for="renewPayment">
+                        <span>وسيلة الدفع</span>
+                        <select class="select" id="renewPayment">
+                            <option value="نقداً">نقداً</option>
+                            <option value="جوال باي">جوال باي</option>
+                            <option value="بال باي">بال باي</option>
+                            <option value="بنك فلسطين">بنك فلسطين</option>
+                        </select>
+                    </label>
+
+                    <p class="renew-summary field-full" id="renewSummary" aria-live="polite"></p>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="refresh-cw"></i>
+                        <span id="renewSubmitText">تأكيد التجديد</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
+                </div>
+
+            </form>
+        </section>
+    </div>
+
+    <!-- ================= Member card dialog (preview + print) ================= -->
+    <div class="modal-overlay" id="cardModal" data-dialog aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="cardModalTitle">بطاقة العضوية</h2>
+            <p class="modal-lead">راجع البيانات، ثم اطبع البطاقة وسلّمها للعميل.</p>
+
+            <div class="member-print" id="cardPreview"></div>
+
+            <div class="form-actions">
+                <button type="button" class="btn btn-primary" id="printCardBtn">
+                    <i data-lucide="printer"></i>
+                    طباعة البطاقة
+                </button>
+                <button type="button" class="btn btn-secondary" data-dialog-close>إغلاق</button>
+            </div>
+        </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </body>
 

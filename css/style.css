@@ -2872,6 +2872,111 @@ fieldset.segmented {
 }
 
 /* =========================
+   Subscriptions: plans, days left, quick renewals
+   (html/subscriptions.html)
+========================= */
+
+/* ----- Plan cards: price, length and active members of each plan ----- */
+
+.plan-list {
+    display: grid;
+    gap: var(--sp-3);
+}
+
+.plan-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    padding: var(--sp-4);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+}
+
+/* The plan's letter on the member card's navy, in both themes */
+.plan-mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #2A5179;
+    border-radius: 14px;
+    background: var(--brand-navy);
+    font-family: var(--font-display);
+    font-size: var(--fs-lg);
+    font-weight: 500;
+    color: var(--brand-lime);
+}
+
+.plan-card h3 {
+    font-family: var(--font-body);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--text);
+}
+
+.plan-card small {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+}
+
+.plan-price {
+    font-family: var(--font-display);
+    font-size: var(--fs-lg);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+/* Share of the members on this plan */
+.plan-share {
+    grid-column: 2 / -1;
+    display: grid;
+    gap: 6px;
+}
+
+.plan-share .attention-row {
+    margin-bottom: 0;
+}
+
+/* ----- Days left in a table cell: badge, then a bar ----- */
+
+.cell-left {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    min-width: 120px;
+}
+
+.cell-left .progress {
+    width: 100%;
+}
+
+.cell-left small {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+/* ----- "تنتهي قريباً": an attention item with a button at its end ----- */
+
+.attention-item.has-action {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+
+.attention-item.has-action .attention-row {
+    margin-bottom: 2px;
+}
+
+.attention-note {
+    display: block;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+}
+
+/* =========================
    6. Responsive
 ========================= */
 

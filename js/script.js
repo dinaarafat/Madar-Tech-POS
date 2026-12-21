@@ -508,37 +508,87 @@ function syncThemeToggle() {
 }
 
 // =========================
-// Stock indicators on every page: the sidebar counter next to
-// "المنتجات والمخزون" and the bell's list. Both count the items at or
-// under their minimum. inventory.js calls this again after each change.
+// Indicators on every page: the sidebar counters next to
+// "المنتجات والمخزون" and "الاشتراكات", and the bell, which lists the
+// stock alerts first, then the subscriptions ending within 3 days or
+// ended. inventory.js calls refreshStockIndicators after each change;
+// customers.js and subscriptions.js call refreshSubscriptionIndicators.
 // =========================
 
 const NOTIFICATION_LIMIT = 5;
+const notificationState = { stock: [], subscriptions: [] };
+
+// Sets the counter of one sidebar link; hidden at zero.
+function setNavCount(selector, count, label, countLabel) {
+    const navLink = document.querySelector(selector);
+    if (!navLink) return null;
+
+    let badge = navLink.querySelector(".nav-count");
+    if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "nav-count";
+        badge.setAttribute("aria-hidden", "true");
+        navLink.append(badge);
+    }
+    badge.textContent = count;
+    badge.hidden = count === 0;
+    navLink.setAttribute("aria-label", count ? `${label}، ${countLabel}` : label);
+    return navLink;
+}
 
 function refreshStockIndicators(products) {
     if (typeof madarStockAlerts !== "function") return;
 
     const alerts = madarStockAlerts(products ?? madarLoadStock().products);
     const count = alerts.length;
+    const navLink = setNavCount('.nav-link[href$="inventory.html"]', count, "المنتجات والمخزون",
+        `${count} ${count === 1 ? "تنبيه" : "تنبيهات"}`);
+    const href = navLink?.getAttribute("href") ?? "#";
 
-    // Sidebar counter
-    const navLink = document.querySelector('.nav-link[href$="inventory.html"]');
-    if (navLink) {
-        let badge = navLink.querySelector(".nav-count");
-        if (!badge) {
-            badge = document.createElement("span");
-            badge.className = "nav-count";
-            badge.setAttribute("aria-hidden", "true");
-            navLink.append(badge);
-        }
-        badge.textContent = count;
-        badge.hidden = count === 0;
-        navLink.setAttribute("aria-label", count
-            ? `المنتجات والمخزون، ${count} ${count === 1 ? "تنبيه" : "تنبيهات"}`
-            : "المنتجات والمخزون");
-    }
+    notificationState.stock = alerts.map(product => {
+        const isOut = product.quantity === 0;
+        return {
+            href,
+            tone: isOut ? "danger" : "warning",
+            icon: isOut ? "package-x" : "package",
+            title: product.name,
+            detail: isOut
+                ? `نفد من المخزون، الحد الأدنى ${product.minimum}`
+                : `قارب على النفاد، المتبقي ${product.quantity} من حد أدنى ${product.minimum}`
+        };
+    });
 
-    // Bell
+    renderNotifications();
+}
+
+function refreshSubscriptionIndicators(customers) {
+    if (typeof madarSubscriptionAlerts !== "function") return;
+
+    const alerts = madarSubscriptionAlerts(customers ?? madarLoadCustomers());
+    const count = alerts.length;
+    const navLink = setNavCount('.nav-link[href$="subscriptions.html"]', count, "الاشتراكات",
+        `${count} تحتاج تجديداً`);
+    const href = navLink?.getAttribute("href") ?? "#";
+
+    notificationState.subscriptions = alerts.map(({ customer, status }) => ({
+        href,
+        tone: status.key === "expired" ? "danger" : "warning",
+        icon: status.key === "expired" ? "calendar-x" : "calendar-clock",
+        title: `اشتراك ${customer.name}`,
+        detail: status.key === "expired"
+            ? `انتهى في ${madarDisplayDate(customer.end)}، بحاجة إلى تجديد`
+            : status.left === 0
+                ? "ينتهي اليوم"
+                : `متبقٍ ${madarDaysWord(status.left + 1)}، ينتهي في ${madarDisplayDate(customer.end)}`
+    }));
+
+    renderNotifications();
+}
+
+function renderNotifications() {
+    const items = [...notificationState.stock, ...notificationState.subscriptions];
+    const count = items.length;
+
     const bellCount = document.querySelector("#notificationBtn .notification-count");
     if (bellCount) {
         bellCount.textContent = count;
@@ -553,33 +603,75 @@ function refreshStockIndicators(products) {
     if (!list) return;
 
     if (count === 0) {
-        list.innerHTML = '<li class="notification-empty">كل الأصناف فوق الحد الأدنى. ستظهر هنا الأصناف التي تقارب على النفاد.</li>';
+        list.innerHTML = '<li class="notification-empty">لا تنبيهات الآن. ستظهر هنا الأصناف التي تقارب على النفاد والاشتراكات التي تنتهي خلال 3 أيام.</li>';
         return;
     }
 
-    const href = navLink?.getAttribute("href") ?? "#";
-
-    list.innerHTML = alerts.slice(0, NOTIFICATION_LIMIT).map(product => {
-        const isOut = product.quantity === 0;
-        const detail = isOut
-            ? `نفد من المخزون، الحد الأدنى ${escapeHtml(product.minimum)}`
-            : `قارب على النفاد، المتبقي ${escapeHtml(product.quantity)} من حد أدنى ${escapeHtml(product.minimum)}`;
-
-        return `
+    list.innerHTML = items.slice(0, NOTIFICATION_LIMIT).map(item => `
         <li>
-            <a class="notification-item" href="${escapeHtml(href)}">
-                <span class="n-icon ${isOut ? "danger" : "warning"}"><i data-lucide="${isOut ? "package-x" : "package"}"></i></span>
+            <a class="notification-item" href="${escapeHtml(item.href)}">
+                <span class="n-icon ${item.tone}"><i data-lucide="${item.icon}"></i></span>
                 <div>
-                    <p>${escapeHtml(product.name)}</p>
-                    <small>${detail}</small>
+                    <p>${escapeHtml(item.title)}</p>
+                    <small>${escapeHtml(item.detail)}</small>
                 </div>
             </a>
-        </li>`;
-    }).join("") + (count > NOTIFICATION_LIMIT
-        ? `<li class="notification-empty">و${count - NOTIFICATION_LIMIT} أصناف أخرى في صفحة المخزون.</li>`
+        </li>`).join("") + (count > NOTIFICATION_LIMIT
+        ? `<li class="notification-empty">و${count - NOTIFICATION_LIMIT} تنبيهات أخرى في صفحتي المخزون والاشتراكات.</li>`
         : "");
 
     window.lucide?.createIcons();
+}
+
+// =========================
+// Member card (the component lives in style.css). Used by the customers
+// and subscriptions screens.
+// =========================
+
+function madarMemberCard(customer) {
+    const status = madarSubscriptionStatus(customer);
+    const plan = madarPlanById(customer.planId);
+
+    let width = 0;
+    let left = "لا يوجد اشتراك. جدّد لتفعيل البطاقة";
+
+    if (plan) {
+        const total = MADAR_PLAN_DAYS[plan.id];
+        // Days left including today, capped to the plan length.
+        const remaining = Math.max(0, Math.min(total, status.left + 1));
+
+        width = status.key === "expired" ? 100 : Math.max(4, Math.round((remaining / total) * 100));
+        left = status.key === "expired"
+            ? "انتهت الصلاحية، بحاجة إلى تجديد"
+            : status.left === 0
+                ? "ينتهي اليوم"
+                : status.left + 1 > total
+                    ? `متبقٍ ${madarDaysWord(status.left + 1)}، يشمل التجديد القادم`
+                    : `متبقٍ ${madarDaysWord(remaining)} من ${total}`;
+    }
+
+    const cardNumber = `MDR · ${String(customer.cardNo).padStart(4, "0")} · ${customer.joined.slice(0, 4)}`;
+
+    return `
+        <article class="member-card is-${status.key}" aria-label="بطاقة عضوية ${escapeHtml(customer.name)}">
+            <span class="member-orbit" aria-hidden="true"></span>
+            <div class="member-card-top">
+                <div>
+                    <span class="member-eyebrow" dir="ltr">MADAR TECH · MEMBER</span>
+                    <strong class="member-plan">${plan ? escapeHtml(plan.name) : "بدون اشتراك"}</strong>
+                </div>
+                <span class="member-logo" aria-hidden="true"></span>
+            </div>
+            <div class="member-number" dir="ltr">${escapeHtml(cardNumber)}</div>
+            <div class="member-foot">
+                <div class="member-meta">
+                    <strong>${escapeHtml(customer.name)}</strong>
+                    <span>${plan ? `صالحة حتى ${madarDisplayDate(customer.end)}` : `عضو منذ ${madarMonthYear(customer.joined)}`}</span>
+                </div>
+                <div class="member-bar" aria-hidden="true"><span style="width: ${width}%"></span></div>
+                <span class="member-left">${left}</span>
+            </div>
+        </article>`;
 }
 
 function closeMobileMenu() {
@@ -786,10 +878,12 @@ function init() {
     syncMenuState();
     syncThemeToggle();
     refreshStockIndicators(stock.products);
+    refreshSubscriptionIndicators();
 
-    // Another tab changed the stock.
+    // Another tab changed the stock or the customers.
     window.addEventListener("storage", event => {
         if (event.key === "madarProducts") refreshStockIndicators();
+        if (event.key === "madarCustomers") refreshSubscriptionIndicators();
     });
 
     const now = new Date();
