@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#03213D">
+    <title>تسجيل الدخول | مدار تك</title>
+
+    <!-- Restores the theme before first paint -->
+    <script src="js/sidebar-state.js"></script>
+
+    <link rel="icon" type="image/png" href="assets/images/logo/logo-icon2.png">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- App -->
+    <script defer src="js/catalog.js"></script>
+    <script defer src="js/login.js"></script>
+</head>
+
+<body class="login-body">
+
+    <main class="login">
+
+        <!-- The brand: navy in both themes, with the orbit -->
+        <section class="login-art" aria-label="مدار تك">
+
+            <svg class="login-orbits" viewBox="0 0 600 600" aria-hidden="true">
+                <circle cx="300" cy="300" r="290"></circle>
+                <circle cx="300" cy="300" r="220"></circle>
+                <circle cx="300" cy="300" r="150"></circle>
+                <circle cx="300" cy="300" r="80"></circle>
+                <circle class="login-satellite" cx="520" cy="190" r="7"></circle>
+                <circle class="login-star" cx="170" cy="130" r="4"></circle>
+            </svg>
+
+            <div class="login-brand">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span>
+                    <b id="brandName">مدار تك</b>
+                    <small dir="ltr">COWORKING SPACE &amp; COFFEE</small>
+                </span>
+            </div>
+
+            <div class="login-pitch">
+                <h1>كل اشتراك، كل فنجان،<br><span>في مدار واحد.</span></h1>
+                <p>نظام الكاشير والمخزون والاشتراكات لمساحة مدار تك، بواجهة عربية سريعة ودقيقة.</p>
+            </div>
+
+            <ul class="login-areas" aria-label="أقسام النظام">
+                <li>الكاشير</li>
+                <li>الاشتراكات</li>
+                <li>المخزون</li>
+                <li>التقارير</li>
+            </ul>
+
+        </section>
+
+        <!-- Sign in -->
+        <section class="login-panel">
+
+            <form class="login-form" id="loginForm" novalidate>
+
+                <div class="login-head">
+                    <h2>أهلاً بعودتك</h2>
+                    <p id="loginLead">سجّل الدخول لبدء ورديتك.</p>
+                </div>
+
+                <label class="field" for="loginUsername">
+                    <span>اسم المستخدم</span>
+                    <input class="input" type="text" id="loginUsername" autocomplete="username" dir="ltr"
+                        placeholder="admin" autocapitalize="none" spellcheck="false" required>
+                </label>
+
+                <div class="field">
+                    <span class="login-label-row">
+                        <label for="loginPassword">كلمة المرور</label>
+                        <button type="button" class="link-btn" id="forgotBtn" aria-expanded="false"
+                            aria-controls="forgotNote">نسيت كلمة المرور؟</button>
+                    </span>
+                    <span class="password-field">
+                        <input class="input" type="password" id="loginPassword" autocomplete="current-password"
+                            dir="ltr" placeholder="••••••••" required>
+                        <button type="button" class="icon-btn" id="togglePassword" aria-pressed="false"
+                            aria-label="إظهار كلمة المرور">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </span>
+                </div>
+
+                <p class="login-note" id="forgotNote" hidden>
+                    اطلب من مدير النظام تعيين كلمة مرور جديدة لك من الإعدادات، تبويب المستخدمون والصلاحيات.
+                </p>
+
+                <label class="login-remember" for="rememberMe">
+                    <input type="checkbox" id="rememberMe">
+                    تذكّرني على هذا الجهاز
+                </label>
+
+                <p class="login-error" id="loginError" role="alert" hidden></p>
+
+                <button type="submit" class="btn btn-primary login-submit" id="loginSubmit">تسجيل الدخول</button>
+
+                <p class="login-foot">الصلاحيات تُحدَّد حسب الدور: مدير، كاشير، مسؤول مخزون، مالية</p>
+                <p class="login-foot login-demo">للتجربة: <bdi>admin</bdi> وكلمة المرور <bdi>1234</bdi></p>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>
