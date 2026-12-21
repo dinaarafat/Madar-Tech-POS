@@ -791,3 +791,65 @@ function madarRecordPurchase(purchase, employee) {
     ]);
     return ok ? saved : null;
 }
+
+// ========================================
+// Expenses: running costs (rent, bills, salaries...). They do not touch
+// the stock. recurring: true marks a cost expected every month.
+// ========================================
+
+const MADAR_EXPENSES_KEY = "madarExpenses";
+
+const MADAR_EXPENSE_CATEGORIES = {
+    rent: { label: "إيجار", icon: "house" },
+    utilities: { label: "كهرباء ومياه", icon: "zap" },
+    internet: { label: "إنترنت واتصالات", icon: "wifi" },
+    salaries: { label: "رواتب", icon: "users" },
+    maintenance: { label: "صيانة", icon: "wrench" },
+    supplies: { label: "نظافة وضيافة", icon: "sparkles" },
+    other: { label: "أخرى", icon: "receipt" }
+};
+
+// ISO date of a day in the month `monthsAgo` months before this one.
+function madarIsoInMonth(monthsAgo, day) {
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
+    const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    date.setDate(Math.min(day, last));
+    return madarToIso(date);
+}
+
+function madarBuildDemoExpenses() {
+    // [months ago, day, title, category, amount, payment, recurring, notes]
+    const rows = [
+        [1, 1, "إيجار المكان", "rent", 1500, "بنك فلسطين", true, ""],
+        [1, 3, "اشتراك الإنترنت", "internet", 180, "جوال باي", true, "خط الألياف 100 ميغا"],
+        [1, 9, "فاتورة الكهرباء", "utilities", 390, "نقداً", false, ""],
+        [1, 12, "مياه الشرب", "utilities", 60, "نقداً", false, "6 جالونات"],
+        [1, 16, "مواد تنظيف", "supplies", 70, "نقداً", false, ""],
+        [1, 22, "صيانة الطابعة", "maintenance", 120, "نقداً", false, "تغيير رأس الطباعة"],
+        [1, 28, "راتب موظف الكاشير", "salaries", 2000, "بنك فلسطين", true, ""],
+        [0, 1, "إيجار المكان", "rent", 1500, "بنك فلسطين", true, ""],
+        [0, 3, "اشتراك الإنترنت", "internet", 180, "جوال باي", true, "خط الألياف 100 ميغا"],
+        [0, 8, "مياه الشرب", "utilities", 55, "نقداً", false, ""],
+        [0, 10, "فاتورة الكهرباء", "utilities", 420, "نقداً", false, "ارتفاع بسبب التدفئة"],
+        [0, 14, "ضيافة اجتماع العملاء", "supplies", 85, "بال باي", false, ""],
+        [0, 17, "صيانة المكيف", "maintenance", 250, "نقداً", false, ""],
+        [0, 19, "مواد تنظيف", "supplies", 60, "نقداً", false, ""]
+    ];
+    const todayIso = madarToIso(new Date());
+
+    return rows
+        .map(([monthsAgo, day, title, category, amount, payment, recurring, notes], index) => ({
+            id: `demo-exp-${index}`,
+            title, category, amount, payment, recurring, notes,
+            date: madarIsoInMonth(monthsAgo, day),
+            isDemo: true
+        }))
+        .filter(expense => expense.date <= todayIso);
+}
+
+// Newest first.
+function madarLoadExpenses() {
+    madarSeedOnce(MADAR_EXPENSES_KEY, madarBuildDemoExpenses);
+    return madarReadJSON(MADAR_EXPENSES_KEY).sort((a, b) => b.date.localeCompare(a.date));
+}

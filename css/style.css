@@ -3483,6 +3483,179 @@ fieldset.segmented {
 }
 
 /* =========================
+   Expenses
+========================= */
+
+/* ----- Checkbox with a two-line label ----- */
+
+.check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.check input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--brand-navy);
+}
+
+[data-theme="dark"] .check input {
+    accent-color: var(--accent);
+}
+
+.check small {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.check:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* ----- Category: icon in a small tile, then its name ----- */
+
+.cat-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--text-2);
+}
+
+.cat-icon .lucide {
+    width: 16px;
+    height: 16px;
+}
+
+.cell-category {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    white-space: nowrap;
+    color: var(--text-2);
+}
+
+.cell-stack {
+    display: grid;
+    gap: 2px;
+}
+
+.cell-stack small {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+}
+
+.recurring-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-inline-start: var(--sp-2);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--muted);
+    vertical-align: middle;
+}
+
+.recurring-mark .lucide {
+    width: 12px;
+    height: 12px;
+}
+
+/* ----- "أين ذهب المال": a bar per category, the largest first ----- */
+
+.spend-list {
+    display: grid;
+    gap: var(--sp-4);
+    list-style: none;
+}
+
+.spend-item {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--sp-3);
+    row-gap: 6px;
+}
+
+.spend-item .cat-icon {
+    grid-row: span 2;
+}
+
+.spend-name {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.spend-amount {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+}
+
+.spend-item .progress {
+    grid-column: 2;
+}
+
+/* Lime is too faint on white: navy bars in the light theme */
+.spend-item .progress > span {
+    background: var(--brand-navy);
+}
+
+[data-theme="dark"] .spend-item .progress > span {
+    background: var(--accent);
+}
+
+.spend-delta {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    text-align: end;
+    white-space: nowrap;
+}
+
+.spend-delta.is-up {
+    color: var(--danger);
+}
+
+.spend-delta.is-down {
+    color: var(--success);
+}
+
+.spend-total {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--sp-5);
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--line-soft);
+    font-weight: 600;
+    color: var(--text);
+}
+
+.spend-total span:last-child {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+/* =========================
    6. Responsive
 ========================= */
 
