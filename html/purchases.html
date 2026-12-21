@@ -4,17 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#03213D">
+    <title>المشتريات والموردون | مدار تك</title>
+
+    <!-- Restores theme and sidebar state before first paint -->
     <script src="../js/sidebar-state.js"></script>
 
-    <title>مدار تك | المشتريات والموردون</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo/logo-icon2.png">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../css/legacy.css">
+    <link rel="stylesheet" href="../css/style.css">
 
     <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
@@ -24,7 +28,7 @@
     <!-- App -->
     <script defer src="../js/catalog.js"></script>
     <script defer src="../js/script.js"></script>
-    <script defer src="../js/pages.js"></script>
+    <script defer src="../js/purchases.js"></script>
 </head>
 
 <body>
@@ -34,69 +38,83 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
-            <div class="brand">
-                <img src="../assets/images/logo/logo-icon2.png" alt="مدار تك">
-            </div>
+            <a href="../index.html" class="brand" aria-label="مدار تك، لوحة التحكم">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-text">
+                    <strong>مدار تك</strong>
+                    <small>مساحة عمل وكافيه</small>
+                </span>
+            </a>
 
-            <nav class="navigation">
+            <nav class="navigation" aria-label="القائمة الرئيسية">
 
-                <span class="nav-title">القائمة الرئيسية</span>
+                <span class="nav-title">الرئيسية</span>
 
                 <a href="../index.html" class="nav-link" aria-label="لوحة التحكم">
                     <i data-lucide="layout-dashboard"></i>
-                    <span>لوحة التحكم</span>
+                    <span class="nav-label">لوحة التحكم</span>
                 </a>
 
                 <a href="pos.html" class="nav-link" aria-label="الكاشير">
                     <i data-lucide="shopping-cart"></i>
-                    <span>الكاشير</span>
+                    <span class="nav-label">الكاشير</span>
                 </a>
 
                 <a href="customers.html" class="nav-link" aria-label="العملاء">
                     <i data-lucide="users"></i>
-                    <span>العملاء</span>
+                    <span class="nav-label">العملاء</span>
                 </a>
 
                 <a href="subscriptions.html" class="nav-link" aria-label="الاشتراكات">
                     <i data-lucide="credit-card"></i>
-                    <span>الاشتراكات</span>
+                    <span class="nav-label">الاشتراكات</span>
+                    <span class="nav-count" aria-hidden="true" hidden></span>
                 </a>
 
-                <span class="nav-title">إدارة العمليات</span>
+                <span class="nav-title">العمليات</span>
 
-                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون">
+                <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
-                    <span>المنتجات والمخزون</span>
+                    <span class="nav-label">المنتجات والمخزون</span>
+                    <span class="nav-count" aria-hidden="true">5</span>
                 </a>
 
-                <a href="purchases.html" class="nav-link active" aria-label="المشتريات والموردون">
+                <a href="purchases.html" class="nav-link active" aria-current="page" aria-label="المشتريات والموردون">
                     <i data-lucide="truck"></i>
-                    <span>المشتريات والموردون</span>
+                    <span class="nav-label">المشتريات والموردون</span>
                 </a>
 
                 <a href="expenses.html" class="nav-link" aria-label="المصروفات">
                     <i data-lucide="wallet"></i>
-                    <span>المصروفات</span>
+                    <span class="nav-label">المصروفات</span>
                 </a>
 
                 <a href="invoices.html" class="nav-link" aria-label="الفواتير">
                     <i data-lucide="receipt"></i>
-                    <span>الفواتير</span>
+                    <span class="nav-label">الفواتير</span>
                 </a>
 
                 <span class="nav-title">الإدارة</span>
 
                 <a href="reports.html" class="nav-link" aria-label="التقارير والإحصائيات">
                     <i data-lucide="chart-no-axes-combined"></i>
-                    <span>التقارير والإحصائيات</span>
+                    <span class="nav-label">التقارير والإحصائيات</span>
                 </a>
 
                 <a href="settings.html" class="nav-link" aria-label="الإعدادات">
                     <i data-lucide="settings"></i>
-                    <span>الإعدادات</span>
+                    <span class="nav-label">الإعدادات</span>
                 </a>
 
             </nav>
+
+            <div class="shift-card">
+                <span class="avatar" aria-hidden="true">م</span>
+                <span class="shift-info">
+                    <strong>مدير النظام</strong>
+                    <small>الوردية مفتوحة منذ 8:00 ص</small>
+                </span>
+            </div>
 
             <button type="button" class="logout" id="logoutBtn" aria-label="تسجيل الخروج">
                 <i data-lucide="log-out"></i>
@@ -113,47 +131,67 @@
             <!-- Header -->
             <header class="header">
 
-                <div class="header-right">
+                <div class="header-start">
                     <button type="button" class="icon-btn" id="menuBtn" aria-controls="sidebar" aria-label="القائمة">
-                        <i data-lucide="menu"></i>
+                        <i data-lucide="panel-right"></i>
                     </button>
 
-                    <h3>المشتريات والموردون</h3>
+                    <nav class="breadcrumb" aria-label="مسار الصفحة">
+                        <span class="crumb-root">مدار تك</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span aria-current="page">المشتريات والموردون</span>
+                    </nav>
                 </div>
 
-                <div class="header-left">
+                <div class="header-end">
 
-                    <span class="current-date" id="currentDate"></span>
+                    <span class="header-date" id="currentDate"></span>
+
+                    <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="الوضع الداكن">
+                        <i data-lucide="moon" class="icon-moon"></i>
+                        <i data-lucide="sun" class="icon-sun"></i>
+                    </button>
 
                     <div class="notification-wrapper">
 
                         <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
-                            id="notificationBtn" aria-label="الإشعارات" aria-expanded="false">
-
+                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
                             <i data-lucide="bell"></i>
-                            <span class="notification-count">3</span>
-
+                            <span class="notification-count" aria-hidden="true">3</span>
                         </button>
 
                         <div class="notification-panel" id="notificationPanel" hidden>
 
-                            <h4>الإشعارات</h4>
+                            <div class="notification-head">
+                                <h4>الإشعارات</h4>
+                                <span class="badge plain">3 جديدة</span>
+                            </div>
 
-                            <p>المياه المعدنية قاربت على النفاد.</p>
-                            <p>اشتراك أحد العملاء ينتهي قريباً.</p>
-                            <p>مخزون الأكواب الورقية منخفض.</p>
+                            <ul>
+                                <li class="notification-item">
+                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
+                                    <div>
+                                        <p>المياه المعدنية قاربت على النفاد.</p>
+                                        <small>المتبقي 5 من حد أدنى 15</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
+                                    <div>
+                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
+                                        <small>خلال يومين</small>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
+                                    <div>
+                                        <p>مخزون الأكواب الورقية منخفض.</p>
+                                        <small>المتبقي 8 من حد أدنى 20</small>
+                                    </div>
+                                </li>
+                            </ul>
 
-                        </div>
-                    </div>
-
-                    <div class="profile">
-                        <div class="avatar">
-                            <i data-lucide="user-round"></i>
-                        </div>
-
-                        <div>
-                            <strong>مدير النظام</strong>
-                            <small>مسؤول النظام</small>
                         </div>
                     </div>
 
@@ -161,66 +199,192 @@
 
             </header>
 
-            <div class="dashboard-content">
+            <div class="page">
+
+                <!-- Title and actions -->
                 <section class="page-heading">
+
                     <div>
                         <h1>المشتريات والموردون</h1>
-                        <p>البضائع الواردة وتكاليفها وبيانات الموردين.</p>
+                        <p class="lead">البضاعة الواردة وتكلفتها، وما عليك للموردين. كل شراء تسجّله يُضاف إلى المخزون مباشرة.</p>
                     </div>
+
+                    <div class="page-actions">
+                        <div class="menu" id="pageMenu">
+                            <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
+                                aria-label="خيارات الصفحة">
+                                <i data-lucide="ellipsis"></i>
+                            </button>
+                            <div class="menu-list" role="menu" hidden>
+                                <button type="button" class="menu-item danger" role="menuitem" id="clearDemoPurchasesBtn">
+                                    <i data-lucide="eraser"></i>
+                                    مسح البيانات التجريبية
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-secondary" id="newSupplierBtn">
+                            <i data-lucide="user-plus"></i>
+                            <span>مورد جديد</span>
+                        </button>
+
+                        <button type="button" class="btn btn-primary" id="newPurchaseBtn">
+                            <i data-lucide="plus"></i>
+                            <span>تسجيل مشتريات</span>
+                        </button>
+                    </div>
+
                 </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>المشتريات</h3>
+
+                <!-- Purchases at a glance -->
+                <section class="status-grid" aria-label="ملخص المشتريات">
+
+                    <div class="card status-tile">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-info" data-purchase-ring="month" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="monthTotal">0 ₪</b>
+                            <span>مشتريات هذا الشهر</span>
+                            <small id="monthCaption">0 فاتورة شراء</small>
+                        </span>
                     </div>
-                    <form class="form-grid" data-mode="total"><label>المورد<input type="text"
-                                required></label><label>المنتج<input type="text" required></label><label>تاريخ
-                            الشراء<input type="date" required></label><label>الكمية<input type="number" min="0"
-                                step="any" required></label><label>تكلفة الوحدة<input type="number" min="0" step="any"
-                                required></label><button type="submit" class="action-btn primary">تسجيل مشتريات</button>
-                    </form>
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">المورد</th>
-                                    <th scope="col">المنتج</th>
-                                    <th scope="col">تاريخ الشراء</th>
-                                    <th scope="col">الكمية</th>
-                                    <th scope="col">تكلفة الوحدة</th>
-                                    <th scope="col">الإجمالي</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="6">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
+
+                    <button type="button" class="card status-tile" id="dueTile" aria-pressed="false">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-warning" data-purchase-ring="due" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="dueTotal">0 ₪</b>
+                            <span>مستحق للموردين</span>
+                            <small id="dueCaption">لا مبالغ آجلة</small>
+                        </span>
+                    </button>
+
+                    <div class="card status-tile">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-accent" data-purchase-ring="suppliers" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="supplierCount">0</b>
+                            <span>الموردون</span>
+                            <small id="supplierCaption">تعاملت معهم هذا الشهر</small>
+                        </span>
                     </div>
+
+                    <div class="card status-tile">
+                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-danger" data-purchase-ring="reorder" cx="28" cy="28" r="23"></circle>
+                        </svg>
+                        <span class="status-text">
+                            <b id="reorderCount">0</b>
+                            <span>أصناف تحتاج طلباً</span>
+                            <small id="reorderCaption">عند الحد الأدنى أو تحته</small>
+                        </span>
+                    </div>
+
                 </section>
-                <section class="panel">
-                    <div class="panel-heading">
-                        <h3>الموردون</h3>
+
+                <section class="split">
+
+                    <!-- Purchases list -->
+                    <article class="card">
+
+                        <div class="card-head">
+                            <div>
+                                <h2>سجل المشتريات</h2>
+                                <p id="displayedPurchases">0 فاتورة شراء</p>
+                            </div>
+                        </div>
+
+                        <div class="chips" role="group" aria-label="حالة الدفع">
+                            <button type="button" class="chip active" data-purchase-filter="" aria-pressed="true">
+                                الكل <span class="chip-count" data-purchase-count="all">0</span>
+                            </button>
+                            <button type="button" class="chip" data-purchase-filter="paid" aria-pressed="false">
+                                مدفوعة <span class="chip-count" data-purchase-count="paid">0</span>
+                            </button>
+                            <button type="button" class="chip" data-purchase-filter="due" aria-pressed="false">
+                                آجلة <span class="chip-count" data-purchase-count="due">0</span>
+                            </button>
+                        </div>
+
+                        <div class="toolbar">
+                            <label class="search" for="purchaseSearch">
+                                <i data-lucide="search"></i>
+                                <span class="sr-only">بحث في المشتريات</span>
+                                <input type="search" id="purchaseSearch" placeholder="ابحث برقم الفاتورة أو المورد أو الصنف"
+                                    autocomplete="off">
+                            </label>
+
+                            <label class="sr-only" for="supplierFilter">المورد</label>
+                            <select class="select" id="supplierFilter">
+                                <option value="">كل الموردين</option>
+                            </select>
+
+                            <label class="sr-only" for="purchaseDateFilter">الفترة</label>
+                            <select class="select" id="purchaseDateFilter">
+                                <option value="all">كل التواريخ</option>
+                                <option value="week">آخر 7 أيام</option>
+                                <option value="month">هذا الشهر</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">الفاتورة</th>
+                                        <th scope="col">المورد والأصناف</th>
+                                        <th scope="col">المبلغ والحالة</th>
+                                        <th scope="col"><span class="sr-only">الإجراءات</span></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="purchasesTableBody">
+                                    <tr class="skeleton-row"><td colspan="4"><span class="skeleton w-80"></span></td></tr>
+                                    <tr class="skeleton-row"><td colspan="4"><span class="skeleton w-60"></span></td></tr>
+                                    <tr class="skeleton-row"><td colspan="4"><span class="skeleton w-80"></span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </article>
+
+                    <div class="side-stack">
+
+                        <!-- Low stock, with a one-click order from its last supplier -->
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>تحتاج إعادة طلب</h2>
+                                    <p id="reorderLead">أصناف عند حدها الأدنى، مع آخر مورد لكل منها</p>
+                                </div>
+                            </div>
+
+                            <div class="attention-list" id="reorderList"></div>
+                        </article>
+
+                        <!-- Suppliers and what is owed to each -->
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>الموردون</h2>
+                                    <p>اختر مورداً لعرض مشترياته فقط</p>
+                                </div>
+                            </div>
+
+                            <ul class="supplier-list" id="supplierList"></ul>
+                        </article>
+
                     </div>
-                    <form class="form-grid" data-mode=""><label>اسم المورد<input type="text"
-                                required></label><label>بيانات التواصل<input type="text" required></label><button
-                            type="submit" class="action-btn primary">إضافة مورد</button></form>
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th scope="col">اسم المورد</th>
-                                    <th scope="col">بيانات التواصل</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="empty">
-                                    <td colspan="2">لا توجد بيانات بعد</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+
                 </section>
+
                 <footer class="footer">
                     جميع الحقوق محفوظة © مدار تك
                 </footer>
@@ -231,7 +395,153 @@
 
     </div>
 
-    <div class="toast" id="toast" role="status"></div>
+    <!-- Record a purchase -->
+    <div class="modal-overlay" id="purchaseModal" data-dialog aria-hidden="true">
+
+        <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="purchaseModalTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="purchaseModalTitle">تسجيل مشتريات</h2>
+            <p class="modal-lead">تُضاف الكميات إلى المخزون عند الحفظ، وتظهر في حركات كل صنف.</p>
+
+            <form id="purchaseForm" novalidate>
+
+                <div class="form-grid">
+                    <label class="field" for="purchaseSupplier">
+                        <span>المورد</span>
+                        <select class="select" id="purchaseSupplier" required>
+                            <option value="">اختر المورد</option>
+                        </select>
+                    </label>
+
+                    <label class="field" for="purchaseDate">
+                        <span>تاريخ الشراء</span>
+                        <input class="input" type="date" id="purchaseDate" required>
+                    </label>
+
+                    <label class="field" for="purchaseReference">
+                        <span>رقم فاتورة المورد <span class="field-optional">اختياري</span></span>
+                        <input class="input" type="text" id="purchaseReference" placeholder="كما هو على فاتورته" dir="auto">
+                    </label>
+
+                    <div class="field">
+                    <span id="purchaseStatusLabel">الدفع</span>
+                    <fieldset class="segmented" aria-labelledby="purchaseStatusLabel">
+                        <label>
+                            <input type="radio" name="purchaseStatus" value="paid" checked>
+                            <span>مدفوعة الآن</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="purchaseStatus" value="due">
+                            <span>آجلة</span>
+                        </label>
+                    </fieldset>
+                    </div>
+                </div>
+
+                <div class="purchase-lines">
+                    <div class="purchase-lines-head" aria-hidden="true">
+                        <span>الصنف</span>
+                        <span>الكمية</span>
+                        <span>تكلفة الوحدة</span>
+                        <span>المبلغ</span>
+                        <span></span>
+                    </div>
+                    <div id="purchaseLines"></div>
+                    <button type="button" class="btn btn-ghost btn-sm" id="addLineBtn">
+                        <i data-lucide="plus"></i>
+                        إضافة صنف
+                    </button>
+                </div>
+
+                <div class="purchase-sum">
+                    <span>إجمالي الفاتورة</span>
+                    <strong id="purchaseTotal">0 ₪</strong>
+                </div>
+
+                <label class="field" for="purchaseNotes">
+                    <span>ملاحظات <span class="field-optional">اختياري</span></span>
+                    <input class="input" type="text" id="purchaseNotes" placeholder="مثلاً: تسليم ناقص صندوق واحد">
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="check"></i>
+                        حفظ وإضافة إلى المخزون
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
+                </div>
+
+            </form>
+
+        </section>
+    </div>
+
+    <!-- Add or edit a supplier -->
+    <div class="modal-overlay" id="supplierModal" data-dialog aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="supplierModalTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="supplierModalTitle">مورد جديد</h2>
+            <p class="modal-lead">يظهر في قائمة الموردين وفي نافذة تسجيل المشتريات.</p>
+
+            <form id="supplierForm">
+
+                <div class="form-grid">
+                    <label class="field field-full" for="supplierName">
+                        <span>اسم المورد</span>
+                        <input class="input" type="text" id="supplierName" placeholder="اسم الشركة أو الشخص" required>
+                    </label>
+
+                    <label class="field" for="supplierPhone">
+                        <span>رقم الجوال</span>
+                        <input class="input" type="tel" id="supplierPhone" placeholder="05XXXXXXXX" dir="ltr"
+                            inputmode="tel" pattern="0[0-9]{9}" required>
+                    </label>
+
+                    <label class="field" for="supplierSupplies">
+                        <span>ماذا يورّد</span>
+                        <input class="input" type="text" id="supplierSupplies" placeholder="مثلاً: قهوة وشاي">
+                    </label>
+
+                    <label class="field field-full" for="supplierNotes">
+                        <span>ملاحظات <span class="field-optional">اختياري</span></span>
+                        <input class="input" type="text" id="supplierNotes" placeholder="مواعيد التوريد، شروط الدفع">
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="supplierSubmit">
+                        <i data-lucide="check"></i>
+                        إضافة المورد
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
+                </div>
+
+            </form>
+
+        </section>
+    </div>
+
+    <!-- One purchase in full -->
+    <div class="modal-overlay" id="purchaseDetailModal" data-dialog aria-hidden="true">
+        <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="purchaseDetailTitle">
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+            <div id="purchaseDetail"></div>
+        </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 
 </body>
 

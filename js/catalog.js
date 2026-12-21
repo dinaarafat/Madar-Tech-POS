@@ -641,3 +641,153 @@ function madarClearDemoInvoices() {
         return false;
     }
 }
+
+// ========================================
+// Suppliers and purchases. A purchase raises the stock of each item it
+// holds and adds a "purchase" movement, so the inventory screen shows it.
+// Purchase status: "paid" | "due" (owed to the supplier).
+// ========================================
+
+const MADAR_SUPPLIERS_KEY = "madarSuppliers";
+const MADAR_PURCHASES_KEY = "madarPurchases";
+
+const MADAR_PURCHASE_STATUS = {
+    paid: { label: "مدفوعة", tone: "success" },
+    due: { label: "آجلة", tone: "warning" }
+};
+
+function madarBuildDemoSuppliers() {
+    return [
+        { id: "sup-amin", name: "شركة الأمين للتوزيع", phone: "0599123456", supplies: "قهوة وشاي ونسكافيه", notes: "يورّد صباح الأحد والأربعاء" },
+        { id: "sup-rayyan", name: "مؤسسة الريان للمواد الغذائية", phone: "0598456123", supplies: "شيبس وبرنجلز وإندومي", notes: "" },
+        { id: "sup-hadith", name: "موزع الشوكولاتة الحديث", phone: "0597789012", supplies: "Milka وKinder وCadbury", notes: "الدفع خلال 14 يوماً" },
+        { id: "sup-nour", name: "مستلزمات النور", phone: "0592345678", supplies: "أكواب ورقية ومستلزمات ضيافة", notes: "" }
+    ].map(supplier => ({ ...supplier, isDemo: true }));
+}
+
+// These match the demo "purchase" movements in MADAR_DEMO_HISTORY, so the
+// stock they brought in is already counted.
+function madarBuildDemoPurchases() {
+    // [number, supplierId, days ago, [[productId, quantity, unit cost]...], status, supplier's invoice]
+    const rows = [
+        ["ش-0101", "sup-rayyan", 10, [["noodles-chicken", 24, 1.2]], "paid", "R-5521"],
+        ["ش-0102", "sup-amin", 9, [["coffee", 40, 6]], "paid", "A-1180"],
+        ["ش-0103", "sup-rayyan", 9, [["pringles-onion", 12, 8]], "paid", "R-5540"],
+        ["ش-0104", "sup-amin", 8, [["tea", 30, 2.5]], "paid", "A-1186"],
+        ["ش-0105", "sup-hadith", 7, [["milka-plain", 48, 4.5]], "due", "H-302"],
+        ["ش-0106", "sup-hadith", 3, [["kinder", 24, 2.5]], "due", "H-317"]
+    ];
+
+    return rows.map(([number, supplierId, daysAgo, lines, status, reference]) => {
+        const items = lines.map(([productId, quantity, cost]) => ({
+            productId,
+            name: MADAR_CATALOG.find(item => item.id === productId)?.name ?? productId,
+            quantity,
+            cost
+        }));
+        return {
+            number,
+            supplierId,
+            reference,
+            date: madarIsoDaysAgo(daysAgo),
+            items,
+            total: items.reduce((sum, item) => sum + item.quantity * item.cost, 0),
+            status,
+            notes: "",
+            isDemo: true
+        };
+    });
+}
+
+function madarSeedOnce(key, build) {
+    if (localStorage.getItem(key) !== null) return;
+    try {
+        localStorage.setItem(key, JSON.stringify(build()));
+    } catch {
+        // Storage refused: the page shows an empty list.
+    }
+}
+
+function madarLoadSuppliers() {
+    madarSeedOnce(MADAR_SUPPLIERS_KEY, madarBuildDemoSuppliers);
+    return madarReadJSON(MADAR_SUPPLIERS_KEY);
+}
+
+// Newest first.
+function madarLoadPurchases() {
+    madarSeedOnce(MADAR_PURCHASES_KEY, madarBuildDemoPurchases);
+    return madarReadJSON(MADAR_PURCHASES_KEY)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number));
+}
+
+// Saves several keys together: if one write fails, the earlier ones are
+// put back, so stock, movements and purchases never disagree.
+function madarSaveAll(entries) {
+    const previous = entries.map(([key]) => [key, localStorage.getItem(key)]);
+    try {
+        entries.forEach(([key, value]) => localStorage.setItem(key, JSON.stringify(value)));
+        return true;
+    } catch {
+        previous.forEach(([key, value]) => {
+            try {
+                if (value === null) localStorage.removeItem(key);
+                else localStorage.setItem(key, value);
+            } catch {
+                // Nothing more can be done.
+            }
+        });
+        return false;
+    }
+}
+
+function madarNextPurchaseNumber(purchases) {
+    const last = Math.max(100, ...purchases.map(purchase => Number(String(purchase.number).replace(/\D/g, "")) || 0));
+    return `ش-${String(last + 1).padStart(4, "0")}`;
+}
+
+// Records a purchase: raises each item's stock and logs a movement.
+// purchase = { supplierId, reference, date, items: [{ productId, quantity, cost }], status, notes }
+// Returns the saved purchase, or null when the browser refuses to save.
+function madarRecordPurchase(purchase, employee) {
+    const { products, movements } = madarLoadStock();
+    const purchases = madarLoadPurchases();
+    const supplier = madarLoadSuppliers().find(item => item.id === purchase.supplierId);
+    const number = madarNextPurchaseNumber(purchases);
+
+    const items = purchase.items.map(line => {
+        const product = products.find(item => item.id === line.productId);
+        product.quantity += line.quantity;
+        movements.unshift({
+            id: `${Date.now()}-${line.productId}`,
+            productId: product.id,
+            productName: product.name,
+            type: "purchase",
+            quantity: line.quantity,
+            balance: product.quantity,
+            date: purchase.date,
+            employee,
+            notes: `مشتريات ${number}${supplier ? ` من ${supplier.name}` : ""}`
+        });
+        return { productId: product.id, name: product.name, quantity: line.quantity, cost: line.cost };
+    });
+
+    const saved = {
+        number,
+        supplierId: purchase.supplierId,
+        reference: purchase.reference || "",
+        date: purchase.date,
+        items,
+        total: items.reduce((sum, item) => sum + item.quantity * item.cost, 0),
+        status: purchase.status === "due" ? "due" : "paid",
+        notes: purchase.notes || "",
+        createdAt: new Date().toISOString()
+    };
+    purchases.unshift(saved);
+
+    const ok = madarSaveAll([
+        [MADAR_PRODUCTS_KEY, products],
+        [MADAR_MOVEMENTS_KEY, movements],
+        [MADAR_PURCHASES_KEY, purchases]
+    ]);
+    return ok ? saved : null;
+}
