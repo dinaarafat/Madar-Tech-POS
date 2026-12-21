@@ -99,20 +99,25 @@
     transform: scale(.98);
 }
 
+/* The photo fills its frame edge to edge: product photos are 4:3. */
 .product-photo {
     position: relative;
     display: block;
     aspect-ratio: 4 / 3;
     border-radius: var(--r-md);
-    background: #FFFFFF;
+    background: var(--surface-sunken);
     overflow: hidden;
 }
 
-[data-theme="dark"] .product-photo {
-    background: #F2F5F9;
+.product-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
 }
 
-/* No photo, or one that failed to load: a circle with the first letter. */
+/* No photo, or one that failed to load: the frame holds the first letter. */
 .product-initial {
     display: none;
 }
@@ -120,28 +125,16 @@
 .product-photo.no-photo {
     display: grid;
     place-items: center;
-    background: var(--surface-sunken);
+    background: var(--surface-raised);
 }
 
 .product-photo.no-photo .product-initial {
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    background: var(--surface-raised);
+    display: block;
     font-family: var(--font-display);
-    font-size: var(--fs-xl);
-    font-weight: 600;
+    font-size: var(--fs-3xl);
+    font-weight: 500;
+    line-height: 1;
     color: var(--text-2);
-}
-
-.product-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    padding: var(--sp-2);
 }
 
 .low-tag {

@@ -1104,21 +1104,24 @@ img {
     color: var(--text-2);
 }
 
+/* The photo fills the square, as product cards do in the cashier. */
 .thumb img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
 }
 
-[data-theme="dark"] .thumb img {
-    background: #fff;
-}
-
-/* No photo: a circle with the name's first letter. */
+/* No photo: the first letter. A circle for people, the square for products. */
 .thumb.is-initial {
     border-radius: 50%;
     background: var(--surface-raised);
     font-size: var(--fs-base);
+}
+
+.thumb.is-initial.is-product {
+    border-radius: 12px;
 }
 
 .cell-product strong {

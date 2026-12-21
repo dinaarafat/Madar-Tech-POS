@@ -110,7 +110,7 @@ function escapeHTML(value) {
 // A photo, or a circle with the name's first letter.
 const thumb = product => product.image
     ? `<span class="thumb"><img src="${escapeHTML(product.image)}" alt="" loading="lazy"></span>`
-    : `<span class="thumb is-initial" aria-hidden="true">${escapeHTML(product.name.trim().charAt(0))}</span>`;
+    : `<span class="thumb is-initial is-product" aria-hidden="true">${escapeHTML(product.name.trim().charAt(0))}</span>`;
 
 // ========================================
 // Product image
