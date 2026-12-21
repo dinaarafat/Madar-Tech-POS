@@ -2654,6 +2654,224 @@ fieldset.segmented {
 }
 
 /* =========================
+   Customers and subscriptions: member card, plan picker
+   (html/customers.html; reused by html/subscriptions.html)
+========================= */
+
+/* ----- Member card: navy in both themes, with the brand's orbit lines ----- */
+
+.member-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--sp-5);
+    min-height: 220px;
+    padding: var(--sp-6);
+    border: 1px solid #2A5179;
+    border-radius: var(--r-lg);
+    background: var(--brand-navy);
+    box-shadow: var(--shadow-2);
+    color: #EEF3F8;
+}
+
+/* Three thin orbits around the top corner */
+.member-orbit {
+    position: absolute;
+    top: -120px;
+    left: -120px;
+    z-index: -1;
+    width: 280px;
+    height: 280px;
+    border: 1px solid rgba(213, 225, 89, .32);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.member-orbit::before,
+.member-orbit::after {
+    content: "";
+    position: absolute;
+    border: inherit;
+    border-radius: 50%;
+}
+
+.member-orbit::before { inset: 37px; }
+.member-orbit::after  { inset: 74px; }
+
+.member-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-3);
+}
+
+.member-eyebrow {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--brand-lime);
+}
+
+.member-plan {
+    display: block;
+    margin-top: var(--sp-1);
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    font-weight: 500;
+    color: #fff;
+}
+
+/* The brand mark, cropped from the logo as in the sidebar */
+.member-logo {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 12px;
+    background: #0B2341 url("../assets/images/logo/logo-icon2.png") no-repeat;
+    background-size: 168px;
+    background-position: -61px -47px;
+}
+
+.member-number {
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    letter-spacing: 4px;
+    color: #C3D1DE;
+    white-space: nowrap;
+}
+
+.member-foot {
+    display: grid;
+    gap: var(--sp-2);
+}
+
+.member-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+    font-size: var(--fs-xs);
+    color: #C3D1DE;
+}
+
+.member-meta strong {
+    font-weight: 600;
+    color: #fff;
+}
+
+.member-bar {
+    height: 5px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, .12);
+}
+
+.member-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--brand-lime);
+    transition: width var(--dur-3) var(--ease);
+}
+
+.member-left {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--brand-lime);
+}
+
+.member-card.is-soon .member-bar > span { background: #F7B955; }
+.member-card.is-soon .member-left       { color: #F7B955; }
+.member-card.is-expired .member-bar > span { background: #FF8A8A; }
+.member-card.is-expired .member-left       { color: #FF9C9C; }
+.member-card.is-none .member-left          { color: #9AAFC3; }
+
+/* ----- Table: status badge over the plan and its end date ----- */
+
+.cell-plan {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+}
+
+.cell-plan small {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+/* ----- Customer profile (side panel) ----- */
+
+.profile-body {
+    display: grid;
+    gap: var(--sp-5);
+}
+
+.profile-body .kpi-grid {
+    margin-bottom: 0;
+}
+
+.kpi-grid.is-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+}
+
+.profile-actions .btn {
+    flex: 1 1 140px;
+}
+
+/* ----- Plan picker: a full-width segmented control with prices ----- */
+
+.segmented.is-block {
+    display: flex;
+    width: 100%;
+}
+
+.segmented.is-block label {
+    flex: 1;
+}
+
+.segmented.is-block span {
+    gap: 0;
+    min-height: 52px;
+    padding: var(--sp-2) var(--sp-3);
+    line-height: 1.35;
+}
+
+.segmented.is-block small {
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    opacity: .8;
+}
+
+.renew-summary {
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    border: 1px dashed var(--line-strong);
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+}
+
+.renew-summary strong {
+    color: var(--text);
+}
+
+/* The member card inside the "إصدار بطاقة" dialog */
+.member-print {
+    margin-top: var(--sp-6);
+}
+
+/* =========================
    6. Responsive
 ========================= */
 
@@ -2860,6 +3078,19 @@ fieldset.segmented {
     .payment-modal {
         padding: var(--sp-6) var(--sp-5);
     }
+
+    .member-card {
+        padding: var(--sp-5);
+    }
+
+    .member-number {
+        font-size: var(--fs-lg);
+        letter-spacing: 2px;
+    }
+
+    .kpi-grid.is-three {
+        gap: var(--sp-2);
+    }
 }
 
 /* =========================
@@ -2897,5 +3128,44 @@ fieldset.segmented {
     .card {
         box-shadow: none;
         break-inside: avoid;
+    }
+
+    /* "طباعة البطاقة": only the member card in the open dialog */
+    body.is-printing-card > :not(.modal-overlay.show) {
+        display: none !important;
+    }
+
+    body.is-printing-card .modal-overlay.show {
+        position: static;
+        display: block;
+        padding: 0;
+        background: none;
+        backdrop-filter: none;
+    }
+
+    body.is-printing-card .modal-overlay.show .modal {
+        width: auto;
+        max-height: none;
+        overflow: visible;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        transform: none;
+    }
+
+    body.is-printing-card .modal > :not(.member-print) {
+        display: none !important;
+    }
+
+    .member-card {
+        width: 90mm;
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .member-print {
+        margin: 0;
     }
 }
