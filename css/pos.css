@@ -112,6 +112,31 @@
     background: #F2F5F9;
 }
 
+/* No photo, or one that failed to load: a circle with the first letter. */
+.product-initial {
+    display: none;
+}
+
+.product-photo.no-photo {
+    display: grid;
+    place-items: center;
+    background: var(--surface-sunken);
+}
+
+.product-photo.no-photo .product-initial {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface-raised);
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    font-weight: 600;
+    color: var(--text-2);
+}
+
 .product-photo img {
     width: 100%;
     height: 100%;

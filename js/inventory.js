@@ -3,7 +3,8 @@
 // ========================================
 // INVENTORY - MADAR TECH
 // Depends on script.js (showToast, emptyState, stockAlert, statusBadge,
-// openDialog, closeDialog, RING_CIRCUMFERENCE) and catalog.js (MADAR_CATALOG).
+// openDialog, closeDialog, RING_CIRCUMFERENCE, refreshStockIndicators) and
+// catalog.js (madarLoadStock, madarStockAlerts, madarIsoDaysAgo).
 // Wrapped in a function so its names never clash with script.js globals.
 // ========================================
 
@@ -11,8 +12,8 @@
 
 const $ = id => document.getElementById(id);
 
-const PRODUCTS_KEY = "madarProducts";
-const MOVEMENTS_KEY = "madarMovements";
+const PRODUCTS_KEY = MADAR_PRODUCTS_KEY;
+const MOVEMENTS_KEY = MADAR_MOVEMENTS_KEY;
 
 const movementNames = {
     purchase: "وارد (شراء)",
@@ -39,131 +40,8 @@ const money = value => `${priceFormatter.format(value)} ₪`;
 // 2026-12-14 -> 14/12/2026, as on the dashboard.
 const displayDate = iso => iso.split("-").reverse().join("/");
 
-// ========================================
-// Demo data: the cashier's catalog, seeded once on first open.
-// Every seeded record carries isDemo so it can be cleared on its own.
-// ========================================
-
-// id: [quantity, minimum]
-const DEMO_STOCK = {
-    "tea": [4, 10], "coffee": [3, 10], "nescafe": [22, 10],
-    "chips-ketchup": [15, 8], "chips-cheese": [12, 8], "chips-salt": [9, 8],
-    "pringles-onion": [6, 6], "pringles-paprika": [18, 8],
-    "milka-plain": [36, 12], "milka-hazelnut": [20, 12], "milka-oreo": [14, 12], "milka-strawberry": [16, 12],
-    "m-and-m-chocolate": [25, 10], "m-and-m-pistachio": [30, 10], "lavia": [40, 15],
-    "cadbury-bubbly": [11, 10], "cadbury-milk": [13, 10], "kinder": [24, 10],
-    "noodles-chicken": [0, 6], "noodles-vegetables": [18, 6], "noodles-mi-goreng": [20, 6], "noodles-hot": [2, 6]
-};
-
-// Oldest first: [days ago, type, quantity, employee, notes]
-const DEMO_HISTORY = {
-    "coffee": [
-        [9, "purchase", 40, "مسؤول المخزون", "فاتورة المورد"],
-        [6, "sale", 30, "موظف الكاشير", ""],
-        [4, "internal", 4, "مسؤول المخزون", "ضيافة الاجتماعات"],
-        [3, "damaged", 2, "مسؤول المخزون", "عبوة مفتوحة"],
-        [1, "sale", 6, "موظف الكاشير", ""]
-    ],
-    "tea": [
-        [8, "purchase", 30, "مسؤول المخزون", ""],
-        [5, "sale", 20, "موظف الكاشير", ""],
-        [2, "sale", 6, "موظف الكاشير", ""]
-    ],
-    "pringles-onion": [
-        [9, "purchase", 12, "مسؤول المخزون", ""],
-        [5, "sale", 5, "موظف الكاشير", ""],
-        [3, "return", 1, "موظف الكاشير", "استبدال عبوة"],
-        [1, "sale", 2, "موظف الكاشير", ""]
-    ],
-    "noodles-chicken": [
-        [10, "purchase", 24, "مسؤول المخزون", ""],
-        [4, "sale", 20, "موظف الكاشير", ""],
-        [1, "sale", 4, "موظف الكاشير", ""]
-    ],
-    "milka-plain": [
-        [7, "purchase", 48, "مسؤول المخزون", ""],
-        [2, "sale", 12, "موظف الكاشير", ""]
-    ],
-    "kinder": [
-        [3, "purchase", 24, "مسؤول المخزون", ""]
-    ]
-};
-
-function isoDaysAgo(days) {
-    const date = new Date();
-    date.setDate(date.getDate() - days);
-    return [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0")
-    ].join("-");
-}
-
-function buildDemoData() {
-    const demoProducts = MADAR_CATALOG
-        .filter(item => item.category !== "subscriptions" && DEMO_STOCK[item.id])
-        .map(item => ({
-            id: item.id,
-            name: item.name,
-            category: MADAR_CATEGORY_TITLES[item.category],
-            price: item.price,
-            quantity: DEMO_STOCK[item.id][0],
-            minimum: DEMO_STOCK[item.id][1],
-            image: item.image,
-            isDemo: true
-        }));
-
-    const demoMovements = [];
-
-    for (const [productId, history] of Object.entries(DEMO_HISTORY)) {
-        const product = demoProducts.find(p => p.id === productId);
-        if (!product) continue;
-
-        // Work out the opening balance so the history ends at today's quantity.
-        const net = history.reduce((sum, [, type, qty]) => sum + (INCOMING.includes(type) ? qty : -qty), 0);
-        let balance = product.quantity - net;
-
-        history.forEach(([daysAgo, type, quantity, employee, notes], index) => {
-            balance += INCOMING.includes(type) ? quantity : -quantity;
-            demoMovements.push({
-                id: `demo-${productId}-${index}`,
-                productId,
-                productName: product.name,
-                type,
-                quantity,
-                balance,
-                date: isoDaysAgo(daysAgo),
-                employee,
-                notes,
-                isDemo: true
-            });
-        });
-    }
-
-    // Newest first, as new movements are added.
-    demoMovements.sort((a, b) => b.date.localeCompare(a.date));
-
-    return { demoProducts, demoMovements };
-}
-
-function loadData() {
-    const firstOpen =
-        localStorage.getItem(PRODUCTS_KEY) === null &&
-        localStorage.getItem(MOVEMENTS_KEY) === null;
-
-    if (firstOpen && typeof MADAR_CATALOG !== "undefined") {
-        const { demoProducts, demoMovements } = buildDemoData();
-        localStorage.setItem(PRODUCTS_KEY, JSON.stringify(demoProducts));
-        localStorage.setItem(MOVEMENTS_KEY, JSON.stringify(demoMovements));
-    }
-
-    return {
-        products: JSON.parse(localStorage.getItem(PRODUCTS_KEY) || "[]"),
-        movements: JSON.parse(localStorage.getItem(MOVEMENTS_KEY) || "[]")
-    };
-}
-
-let { products, movements } = loadData();
+// Products and movements, with the demo data, come from catalog.js.
+let { products, movements } = madarLoadStock();
 
 let editingProductId = null;
 let selectedProductId = null;
@@ -172,10 +50,20 @@ let selectedProductId = null;
 // Save Data
 // ========================================
 
+// Returns false when the browser refuses (storage full), so callers can
+// undo the change instead of losing it silently.
 function saveData() {
-    localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
-    localStorage.setItem(MOVEMENTS_KEY, JSON.stringify(movements));
+    try {
+        localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
+        localStorage.setItem(MOVEMENTS_KEY, JSON.stringify(movements));
+        return true;
+    } catch {
+        // Storage full: the caller undoes the change and shows a toast.
+        return false;
+    }
 }
+
+const STORAGE_FULL = "مساحة التخزين في المتصفح ممتلئة. احذف صوراً أو منتجات قديمة ثم أعد المحاولة.";
 
 // ========================================
 // Toast
@@ -219,9 +107,171 @@ function escapeHTML(value) {
     })[char]);
 }
 
+// A photo, or a circle with the name's first letter.
 const thumb = product => product.image
     ? `<span class="thumb"><img src="${escapeHTML(product.image)}" alt="" loading="lazy"></span>`
-    : `<span class="thumb" aria-hidden="true">${escapeHTML(product.name.trim().charAt(0))}</span>`;
+    : `<span class="thumb is-initial" aria-hidden="true">${escapeHTML(product.name.trim().charAt(0))}</span>`;
+
+// ========================================
+// Product image
+// ========================================
+
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const IMAGE_MAX_SIDE = 400;
+const IMAGE_QUALITY = 0.8;
+
+// The error to show for a file, or "" when it can be used.
+function imageFileError(file) {
+    if (!IMAGE_TYPES.includes(file.type)) return "نوع الملف غير مدعوم. اختر صورة JPG أو PNG أو WEBP.";
+    if (file.size > IMAGE_MAX_BYTES) return "حجم الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.";
+    return "";
+}
+
+function loadImage(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+        image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("The image could not be read.")); };
+        image.src = url;
+    });
+}
+
+// Shrinks the photo to 400px on its longest side, compresses it to JPEG
+// at 0.8 and returns where it is kept: today a data URL stored with the
+// product. To upload to a server later, replace this one function's body
+// and return the uploaded file's URL.
+async function saveProductImage(file) {
+    const image = await loadImage(file);
+    const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext("2d");
+    // JPEG has no transparency: give PNG and WEBP cut-outs a white ground.
+    context.fillStyle = "#FFFFFF";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
+
+    return canvas.toDataURL("image/jpeg", IMAGE_QUALITY);
+}
+
+const formatBytes = bytes => bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} ك.ب`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} م.ب`;
+
+// What the dialog will do with the image on save.
+const imageState = {
+    file: null,         // a newly chosen file, compressed on save
+    removed: false,     // the current image is to be removed
+    previewUrl: null    // object URL of the chosen file
+};
+
+function setImageError(message) {
+    $("imageError").textContent = message;
+    $("imageError").hidden = !message;
+    $("imageField").classList.toggle("is-invalid", Boolean(message));
+}
+
+function showImagePreview(src, name, meta) {
+    $("imagePreviewImg").src = src;
+    $("imageName").textContent = name;
+    $("imageMeta").textContent = meta;
+    $("imagePreview").hidden = false;
+    $("imageDropzone").hidden = true;
+}
+
+function showImageDropzone() {
+    $("imagePreview").hidden = true;
+    $("imagePreviewImg").removeAttribute("src");
+    $("imageDropzone").hidden = false;
+}
+
+function clearChosenImage() {
+    if (imageState.previewUrl) URL.revokeObjectURL(imageState.previewUrl);
+    imageState.file = null;
+    imageState.previewUrl = null;
+    $("productImage").value = "";
+}
+
+// Puts the dialog's image field back to the product's current photo, or empty.
+function resetImageField(currentImage = "") {
+    clearChosenImage();
+    imageState.removed = false;
+    setImageError("");
+
+    if (currentImage) {
+        showImagePreview(currentImage, "الصورة الحالية", "اضغط \"تغيير\" لاختيار صورة أخرى.");
+    } else {
+        showImageDropzone();
+    }
+}
+
+function chooseImage(file) {
+    if (!file) return;
+
+    const error = imageFileError(file);
+    if (error) {
+        setImageError(error);
+        $("productImage").value = "";
+        return;
+    }
+
+    setImageError("");
+    clearChosenImage();
+    imageState.file = file;
+    imageState.removed = false;
+    imageState.previewUrl = URL.createObjectURL(file);
+
+    showImagePreview(imageState.previewUrl, file.name,
+        `${formatBytes(file.size)}، تُصغَّر إلى ${IMAGE_MAX_SIDE}px عند الحفظ.`);
+}
+
+$("productImage").addEventListener("change", event => chooseImage(event.target.files[0]));
+
+$("changeImageBtn").addEventListener("click", () => $("productImage").click());
+
+$("removeImageBtn").addEventListener("click", () => {
+    clearChosenImage();
+    imageState.removed = true;
+    setImageError("");
+    showImageDropzone();
+    $("imageDropzone").focus();
+});
+
+// Drag a photo anywhere onto the field.
+["dragenter", "dragover"].forEach(type => {
+    $("imageField").addEventListener(type, event => {
+        if (![...event.dataTransfer.types].includes("Files")) return;
+        event.preventDefault();
+        $("imageField").classList.add("is-dragover");
+    });
+});
+
+["dragleave", "drop"].forEach(type => {
+    $("imageField").addEventListener(type, event => {
+        if (type === "dragleave" && $("imageField").contains(event.relatedTarget)) return;
+        $("imageField").classList.remove("is-dragover");
+    });
+});
+
+$("imageField").addEventListener("drop", event => {
+    event.preventDefault();
+    chooseImage(event.dataTransfer.files[0]);
+});
+
+// The drop zone is a button-like label: Enter and Space open the picker.
+$("imageDropzone").addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        $("productImage").click();
+    }
+});
 
 const emptyRow = (columns, title, text) =>
     `<tr class="empty"><td colspan="${columns}">${emptyState(title, text)}</td></tr>`;
@@ -538,12 +588,16 @@ function setProductFormMode(isEditing) {
 
 $("newProductBtn").addEventListener("click", () => {
     $("productForm").reset();
+    resetImageField();
     openDialog("productModal");
 });
 
-$("productForm").addEventListener("submit", event => {
+$("productForm").addEventListener("submit", async event => {
 
     event.preventDefault();
+
+    const submit = $("productForm").querySelector('button[type="submit"]');
+    if (submit.disabled) return;
 
     const name = $("productName").value.trim();
     const category = $("productCategory").value;
@@ -575,45 +629,73 @@ $("productForm").addEventListener("submit", event => {
         return;
     }
 
-    if (editingProductId !== null) {
+    const existing = editingProductId !== null
+        ? products.find(p => p.id === editingProductId)
+        : null;
 
-        const product = products.find(p => p.id === editingProductId);
+    if (editingProductId !== null && !existing) return;
 
-        if (!product) return;
+    const previousImage = existing?.image ?? "";
+    let image = imageState.removed ? "" : previousImage;
 
+    if (imageState.file) {
+        submit.disabled = true;
+        try {
+            image = await saveProductImage(imageState.file);
+        } catch {
+            submit.disabled = false;
+            setImageError("تعذّرت قراءة الصورة. جرّب صورة أخرى.");
+            return;
+        }
+        submit.disabled = false;
+    }
+
+    // Kept to undo the change if the browser refuses to store it.
+    const before = existing ? { ...existing } : null;
+    let product;
+
+    if (existing) {
+        product = existing;
         product.name = name;
         product.category = category;
         product.price = price;
         product.minimum = minimum;
-
-        // لا نغير الكمية من شاشة التعديل.
-        // تغيير الكمية يتم من خلال سجل حركة المخزون.
-
-        selectedProductId = product.id;
-        inventoryToast("تم حفظ تعديلات المنتج.");
-
+        // الكمية لا تتغير من شاشة التعديل، بل من سجل حركة المخزون.
     } else {
-
-        const id = Date.now().toString();
-
-        products.push({
-            id,
-            name,
-            category,
-            price,
-            quantity,
-            minimum
-        });
-
-        selectedProductId = id;
-        inventoryToast("تمت إضافة المنتج.");
+        product = { id: Date.now().toString(), name, category, price, quantity, minimum };
+        products.push(product);
     }
 
-    saveData();
+    product.image = image;
+
+    let message = existing ? "تم حفظ تعديلات المنتج." : "تمت إضافة المنتج.";
+    let tone = "success";
+
+    if (!saveData()) {
+        // Storage is full. A new photo is the likely cause: keep everything
+        // else and save the product with its previous photo.
+        const imageChanged = image !== previousImage;
+        product.image = previousImage;
+
+        if (imageChanged && saveData()) {
+            message = "مساحة التخزين في المتصفح ممتلئة، فحُفظ المنتج بدون الصورة الجديدة. اختر صورة أصغر أو احذف صوراً قديمة.";
+            tone = "error";
+        } else {
+            // Nothing could be stored: undo, and leave the dialog open with
+            // what was typed so nothing is lost.
+            if (before) Object.assign(product, before);
+            else products = products.filter(p => p !== product);
+            inventoryToast(STORAGE_FULL, "error");
+            return;
+        }
+    }
+
+    selectedProductId = product.id;
     renderAll();
 
     // Closing the dialog resets the form and leaves edit mode.
     closeDialog("productModal");
+    inventoryToast(message, tone);
 });
 
 // ========================================
@@ -647,6 +729,7 @@ $("productsTableBody").addEventListener("click", event => {
         $("productPrice").value = product.price;
         $("productQuantity").value = product.quantity;
         $("productMinimum").value = product.minimum;
+        resetImageField(product.image);
 
         // الكمية للعرض فقط أثناء التعديل
         setProductFormMode(true);
@@ -669,10 +752,16 @@ $("productsTableBody").addEventListener("click", event => {
 
         if (!confirmed) return;
 
+        const kept = products;
         products = products.filter(p => p.id !== id);
-        if (selectedProductId === id) selectedProductId = null;
 
-        saveData();
+        if (!saveData()) {
+            products = kept;
+            inventoryToast(STORAGE_FULL, "error");
+            return;
+        }
+
+        if (selectedProductId === id) selectedProductId = null;
         renderAll();
 
         inventoryToast("تم حذف المنتج.");
@@ -684,6 +773,8 @@ $("productsTableBody").addEventListener("click", event => {
 // ========================================
 
 $("productForm").addEventListener("reset", () => {
+
+    resetImageField();
 
     setTimeout(() => {
         editingProductId = null;
@@ -781,6 +872,7 @@ $("movementForm").addEventListener("submit", event => {
         ? product.quantity + quantity
         : product.quantity - quantity;
 
+    const previousQuantity = product.quantity;
     product.quantity = newQuantity;
 
     movements.unshift({
@@ -795,9 +887,14 @@ $("movementForm").addEventListener("submit", event => {
         notes
     });
 
-    selectedProductId = productId;
+    if (!saveData()) {
+        product.quantity = previousQuantity;
+        movements.shift();
+        inventoryToast(STORAGE_FULL, "error");
+        return;
+    }
 
-    saveData();
+    selectedProductId = productId;
     renderAll();
 
     closeDialog("movementModal");
@@ -852,9 +949,7 @@ function renderAlerts() {
 
     const container = $("stockAlerts");
 
-    const alerts = products
-        .filter(product => getStatus(product).key !== "available")
-        .sort((a, b) => a.quantity - b.quantity);
+    const alerts = madarStockAlerts(products);
 
     if (alerts.length === 0) {
         container.innerHTML = emptyState("المخزون بخير", "كل الأصناف فوق الحد الأدنى.");
@@ -886,11 +981,17 @@ $("clearDemoBtn").addEventListener("click", () => {
 
     if (!confirmed) return;
 
+    const kept = { products, movements };
     products = products.filter(product => !product.isDemo);
     movements = movements.filter(movement => !movement.isDemo);
-    if (!products.some(p => p.id === selectedProductId)) selectedProductId = null;
 
-    saveData();
+    if (!saveData()) {
+        ({ products, movements } = kept);
+        inventoryToast(STORAGE_FULL, "error");
+        return;
+    }
+
+    if (!products.some(p => p.id === selectedProductId)) selectedProductId = null;
     renderAll();
 
     inventoryToast("تم مسح البيانات التجريبية.");
@@ -911,7 +1012,7 @@ $("stockFilter").addEventListener("change", renderProducts);
 // ========================================
 
 function setMovementDate() {
-    $("movementDate").value = isoDaysAgo(0);
+    $("movementDate").value = madarIsoDaysAgo(0);
 }
 
 // ========================================
@@ -945,6 +1046,9 @@ function renderAll() {
     renderPanel();
 
     if (!$("movementsPanel").hidden) showTab("movementsPanel");
+
+    // The sidebar counter and the bell follow the stock (script.js).
+    if (typeof refreshStockIndicators === "function") refreshStockIndicators(products);
 
     refreshIcons();
 }

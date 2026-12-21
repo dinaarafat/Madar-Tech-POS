@@ -71,9 +71,12 @@ const productCard = product => {
     return `
     <button class="product-card" type="button" data-id="${escapeText(product.id)}"
         aria-label="أضف ${escapeText(product.name)}، ${formatPrice(product.price)}">
-        <span class="product-photo">
-            <img src="${escapeText(product.image)}" alt="" loading="lazy"
-                onerror="this.remove()">
+        <span class="product-photo${product.image ? "" : " no-photo"}">
+            ${product.image
+                ? `<img src="${escapeText(product.image)}" alt="" loading="lazy"
+                    onerror="this.parentElement.classList.add('no-photo'); this.remove()">`
+                : ""}
+            <span class="product-initial" aria-hidden="true">${escapeText(product.name.trim().charAt(0))}</span>
             ${product.lowStock ? '<span class="low-tag">كمية منخفضة</span>' : ""}
         </span>
         <span class="product-name">${escapeText(product.name)}</span>

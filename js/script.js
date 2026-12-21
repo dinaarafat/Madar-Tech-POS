@@ -57,27 +57,35 @@ const PAYMENT_LOGOS = {
     "بنك فلسطين": "assets/images/Payment/bank-palestine.jpg"
 };
 
-const lowStockProducts = [
-    { name: "العصير", quantity: 0, minimum: 10 },
-    { name: "القهوة", quantity: 3, minimum: 10 },
-    { name: "الشاي", quantity: 4, minimum: 10 },
-    { name: "المياه المعدنية", quantity: 5, minimum: 15 },
-    { name: "الأكواب الورقية", quantity: 8, minimum: 20 }
-];
+// Stock comes from the inventory (catalog.js), the same data on every page.
+const stock = typeof madarLoadStock === "function"
+    ? madarLoadStock()
+    : { products: [], movements: [] };
 
-const movements = [
-    { product: "المياه المعدنية", type: "بيع", quantity: -30, remaining: 5, date: "14/12/2026" },
-    { product: "الأكواب الورقية", type: "تالف", quantity: -2, remaining: 8, date: "12/12/2026" },
-    { product: "المياه المعدنية", type: "استهلاك داخلي", quantity: -3, remaining: 35, date: "12/12/2026" },
-    { product: "المياه المعدنية", type: "بيع", quantity: -12, remaining: 38, date: "11/12/2026" },
-    { product: "المياه المعدنية", type: "شراء", quantity: 50, remaining: 50, date: "10/12/2026" }
-];
+const lowStockProducts = typeof madarStockAlerts === "function"
+    ? madarStockAlerts(stock.products)
+    : [];
+
+const STOCK_MOVEMENT_NAMES = {
+    purchase: "شراء", sale: "بيع", return: "مرتجع", damaged: "تالف", internal: "استهلاك داخلي"
+};
+
+const STOCK_INCOMING = ["purchase", "return"];
+
+// The latest five, in the shape of the dashboard's table.
+const movements = stock.movements.slice(0, 5).map(movement => ({
+    product: movement.productName,
+    type: STOCK_MOVEMENT_NAMES[movement.type] ?? movement.type,
+    quantity: STOCK_INCOMING.includes(movement.type) ? movement.quantity : -movement.quantity,
+    remaining: movement.balance,
+    date: String(movement.date).split("-").reverse().join("/")
+}));
 
 // Current status does not change with the financial period.
 const currentStatus = {
     activeSubscriptions: 84,
     expiredSubscriptions: 12,
-    products: 56,
+    products: stock.products.length - lowStockProducts.length,
     lowStock: lowStockProducts.length
 };
 
@@ -169,7 +177,7 @@ const stockAlert = ({ name, quantity, minimum }) => {
     </div>`;
 };
 
-const MOVEMENT_TONES = { "شراء": "success", "بيع": "info", "استهلاك داخلي": "", "تالف": "danger" };
+const MOVEMENT_TONES = { "شراء": "success", "مرتجع": "success", "بيع": "info", "استهلاك داخلي": "", "تالف": "danger" };
 
 const movementRow = ({ product, type, quantity, remaining, date }) => `
     <tr>
@@ -384,7 +392,7 @@ function renderStatus() {
     requestAnimationFrame(() => {
         document.querySelectorAll("[data-ring]").forEach(ring => {
             const key = ring.dataset.ring;
-            const length = (currentStatus[key] / ringTotals[key]) * RING_CIRCUMFERENCE;
+            const length = ringTotals[key] ? (currentStatus[key] / ringTotals[key]) * RING_CIRCUMFERENCE : 0;
             ring.style.strokeDasharray = `${length.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`;
         });
     });
@@ -499,6 +507,81 @@ function syncThemeToggle() {
     themeToggle.setAttribute("aria-label", isDark ? "الوضع الفاتح" : "الوضع الداكن");
 }
 
+// =========================
+// Stock indicators on every page: the sidebar counter next to
+// "المنتجات والمخزون" and the bell's list. Both count the items at or
+// under their minimum. inventory.js calls this again after each change.
+// =========================
+
+const NOTIFICATION_LIMIT = 5;
+
+function refreshStockIndicators(products) {
+    if (typeof madarStockAlerts !== "function") return;
+
+    const alerts = madarStockAlerts(products ?? madarLoadStock().products);
+    const count = alerts.length;
+
+    // Sidebar counter
+    const navLink = document.querySelector('.nav-link[href$="inventory.html"]');
+    if (navLink) {
+        let badge = navLink.querySelector(".nav-count");
+        if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "nav-count";
+            badge.setAttribute("aria-hidden", "true");
+            navLink.append(badge);
+        }
+        badge.textContent = count;
+        badge.hidden = count === 0;
+        navLink.setAttribute("aria-label", count
+            ? `المنتجات والمخزون، ${count} ${count === 1 ? "تنبيه" : "تنبيهات"}`
+            : "المنتجات والمخزون");
+    }
+
+    // Bell
+    const bellCount = document.querySelector("#notificationBtn .notification-count");
+    if (bellCount) {
+        bellCount.textContent = count;
+        bellCount.hidden = count === 0;
+    }
+    notificationBtn?.setAttribute("aria-label", count ? `الإشعارات، ${count} جديدة` : "الإشعارات، لا جديد");
+
+    const headBadge = notificationPanel?.querySelector(".notification-head .badge");
+    if (headBadge) headBadge.textContent = count ? `${count} جديدة` : "لا جديد";
+
+    const list = notificationPanel?.querySelector("ul");
+    if (!list) return;
+
+    if (count === 0) {
+        list.innerHTML = '<li class="notification-empty">كل الأصناف فوق الحد الأدنى. ستظهر هنا الأصناف التي تقارب على النفاد.</li>';
+        return;
+    }
+
+    const href = navLink?.getAttribute("href") ?? "#";
+
+    list.innerHTML = alerts.slice(0, NOTIFICATION_LIMIT).map(product => {
+        const isOut = product.quantity === 0;
+        const detail = isOut
+            ? `نفد من المخزون، الحد الأدنى ${escapeHtml(product.minimum)}`
+            : `قارب على النفاد، المتبقي ${escapeHtml(product.quantity)} من حد أدنى ${escapeHtml(product.minimum)}`;
+
+        return `
+        <li>
+            <a class="notification-item" href="${escapeHtml(href)}">
+                <span class="n-icon ${isOut ? "danger" : "warning"}"><i data-lucide="${isOut ? "package-x" : "package"}"></i></span>
+                <div>
+                    <p>${escapeHtml(product.name)}</p>
+                    <small>${detail}</small>
+                </div>
+            </a>
+        </li>`;
+    }).join("") + (count > NOTIFICATION_LIMIT
+        ? `<li class="notification-empty">و${count - NOTIFICATION_LIMIT} أصناف أخرى في صفحة المخزون.</li>`
+        : "");
+
+    window.lucide?.createIcons();
+}
+
 function closeMobileMenu() {
     document.documentElement.classList.remove("mobile-menu-open");
     persistSidebarState("madarSidebarMobileOpen", false);
@@ -562,6 +645,12 @@ function toggleMenu(toggle) {
     toggle.setAttribute("aria-expanded", String(willOpen));
     if (!willOpen) return;
 
+    positionMenu(toggle);
+    list.querySelector("button, a")?.focus({ preventScroll: true });
+}
+
+function positionMenu(toggle) {
+    const list = toggle.nextElementSibling;
     const rect = toggle.getBoundingClientRect();
     const width = list.offsetWidth;
     const height = list.offsetHeight;
@@ -570,7 +659,21 @@ function toggleMenu(toggle) {
     // RTL: the list grows from the toggle's left edge into the row.
     list.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
     list.style.top = `${below ? rect.bottom + 6 : Math.max(8, rect.top - height - 6)}px`;
-    list.querySelector("button, a")?.focus();
+}
+
+// A fixed list follows its toggle on scroll, and closes once the toggle
+// has left the screen.
+function followOpenMenu() {
+    const toggle = document.querySelector(".menu-toggle[aria-expanded='true']");
+    if (!toggle) return;
+
+    const rect = toggle.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) {
+        closeMenus();
+        return;
+    }
+
+    positionMenu(toggle);
 }
 
 function bindEvents() {
@@ -658,7 +761,7 @@ function bindEvents() {
     });
 
     // A fixed menu would drift away from its row.
-    window.addEventListener("scroll", () => closeMenus(), { passive: true });
+    window.addEventListener("scroll", followOpenMenu, { passive: true });
     window.addEventListener("resize", () => closeMenus());
 
     periodFilter?.addEventListener("change", () => {
@@ -682,6 +785,12 @@ function init() {
     bindEvents();
     syncMenuState();
     syncThemeToggle();
+    refreshStockIndicators(stock.products);
+
+    // Another tab changed the stock.
+    window.addEventListener("storage", event => {
+        if (event.key === "madarProducts") refreshStockIndicators();
+    });
 
     const now = new Date();
 

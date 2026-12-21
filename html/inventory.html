@@ -26,8 +26,8 @@
         crossorigin="anonymous"></script>
 
     <!-- App -->
-    <script defer src="../js/script.js"></script>
     <script defer src="../js/catalog.js"></script>
+    <script defer src="../js/script.js"></script>
     <script defer src="../js/inventory.js"></script>
 </head>
 
@@ -496,6 +496,41 @@
                         <input class="input" type="number" id="productMinimum" min="0" step="1" value="5"
                             inputmode="numeric" required>
                     </label>
+
+                    <!-- Product photo: optional. Saved by saveProductImage() in inventory.js -->
+                    <div class="field field-full image-field" id="imageField">
+                        <span id="imageFieldLabel">صورة المنتج <small class="field-optional">اختيارية</small></span>
+
+                        <input type="file" id="productImage" class="sr-only" tabindex="-1"
+                            accept="image/jpeg,image/png,image/webp" aria-labelledby="imageFieldLabel">
+
+                        <label class="dropzone" id="imageDropzone" for="productImage" tabindex="0"
+                            role="button" aria-describedby="imageFormats imageError">
+                            <span class="dropzone-icon" aria-hidden="true"><i data-lucide="image-plus"></i></span>
+                            <strong>اضغط لاختيار صورة أو اسحبها هنا</strong>
+                            <small id="imageFormats">JPG أو PNG أو WEBP، حتى 5 ميغابايت</small>
+                        </label>
+
+                        <div class="image-preview" id="imagePreview" hidden>
+                            <img id="imagePreviewImg" alt="معاينة صورة المنتج">
+                            <span class="image-preview-text">
+                                <strong id="imageName"></strong>
+                                <small id="imageMeta"></small>
+                            </span>
+                            <span class="image-preview-actions">
+                                <button type="button" class="btn btn-secondary btn-sm" id="changeImageBtn">
+                                    <i data-lucide="refresh-cw"></i>
+                                    تغيير
+                                </button>
+                                <button type="button" class="btn btn-ghost btn-sm is-danger" id="removeImageBtn">
+                                    <i data-lucide="trash-2"></i>
+                                    إزالة
+                                </button>
+                            </span>
+                        </div>
+
+                        <p class="field-error" id="imageError" role="alert" hidden></p>
+                    </div>
                 </div>
 
                 <div class="form-actions">
