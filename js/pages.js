@@ -43,14 +43,23 @@ document.querySelectorAll("form[data-mode]").forEach(form => {
             }
         }
 
-        const tbody = form.parentElement.querySelector("tbody");
+        // A form inside a dialog names its table: data-target="#tbodyId".
+        // Otherwise the table sits next to the form, as before.
+        const tbody = form.dataset.target
+            ? document.querySelector(form.dataset.target)
+            : form.parentElement.querySelector("tbody");
         tbody.querySelector(".empty")?.remove();
 
         const row = tbody.insertRow();
         values.forEach(value => { row.insertCell().textContent = value; });
 
         form.reset();
-        showToast("تمت الإضافة");
+
+        const dialog = form.closest(".modal-overlay[data-dialog]");
+        if (dialog) closeDialog(dialog);
+
+        showToast(form.dataset.success || "تمت الإضافة");
+        form.dispatchEvent(new CustomEvent("row:added", { bubbles: true, detail: { row, values } }));
     });
 });
 
