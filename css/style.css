@@ -2753,7 +2753,12 @@ fieldset.segmented {
     white-space: nowrap;
 }
 
-/* Internet sign-in: two values side by side, typed on screen in a fixed-width face */
+/* Internet sign-in: two values side by side in a fixed-width face, sized
+   to the card's width (the card is the size container) */
+.member-card {
+    container-type: inline-size;
+}
+
 .member-creds {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2771,104 +2776,16 @@ fieldset.segmented {
     color: #9AAFC3;
 }
 
-.member-cred-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-}
-
 .member-cred-value {
-    flex: 1 1 auto;
-    min-width: 0;
     overflow-wrap: anywhere;
     font-family: var(--font-mono);
-    font-size: 15px;
+    font-size: clamp(15px, 6cqi, 22px);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.3;
     color: #fff;
 }
 
 .member-cred.is-secret .member-cred-value {
-    color: var(--brand-lime);
-}
-
-.member-cred-mask {
-    white-space: nowrap;
-    letter-spacing: 1px;
-}
-
-/* A narrow card (phone, side panel) stacks the two values */
-.member-card {
-    container-type: inline-size;
-}
-
-@container (max-width: 380px) {
-    .member-creds {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--sp-3);
-    }
-}
-
-.member-cred-real,
-.member-cred.is-revealed .member-cred-mask {
-    display: none;
-}
-
-.member-cred.is-revealed .member-cred-real {
-    display: block;
-}
-
-.member-tool {
-    display: inline-grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, .14);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, .04);
-    color: #C3D1DE;
-    cursor: pointer;
-    transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
-}
-
-.member-tool:hover {
-    border-color: rgba(213, 225, 89, .5);
-    background: rgba(255, 255, 255, .08);
-    color: #fff;
-}
-
-.member-tool:focus-visible {
-    outline: 2px solid var(--brand-lime);
-    outline-offset: 2px;
-}
-
-.member-icon {
-    width: 15px;
-    height: 15px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.member-tool .is-done,
-.member-tool .is-eye-off,
-.member-tool.is-copied .is-copy,
-.member-cred.is-revealed .is-eye {
-    display: none;
-}
-
-.member-tool.is-copied .is-done,
-.member-cred.is-revealed .is-eye-off {
-    display: block;
-}
-
-.member-tool.is-copied {
-    border-color: rgba(213, 225, 89, .5);
     color: var(--brand-lime);
 }
 
@@ -4918,21 +4835,6 @@ fieldset.segmented {
 
     .member-print {
         margin: 0;
-    }
-
-    .member-tool,
-    .member-cred-mask,
-    .member-cred.is-revealed .member-cred-mask {
-        display: none !important;
-    }
-
-    .member-cred-real {
-        display: block !important;
-    }
-
-    /* Without the buttons both values fit side by side on the 90mm card */
-    .member-creds {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
 
     /* Thermal receipt: when the page holds one, print only it, 80mm wide */

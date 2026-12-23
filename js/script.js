@@ -727,98 +727,26 @@ function madarPrintReceipt(pdfName) {
 // and subscriptions screens.
 // =========================
 
-// Internet sign-in on the member card. Saved on the customer as
-// internet_username and internet_password (the database column names).
-const MEMBER_ICONS = {
-    copy: '<path d="M8 10a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-    check: '<path d="M20 6 9 17l-5-5"/>',
-    eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
-    eyeOff: '<path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/>'
-};
-
-const memberIcon = (name, extra = "") =>
-    `<svg class="member-icon ${extra}" viewBox="0 0 24 24" aria-hidden="true">${MEMBER_ICONS[name]}</svg>`;
-
+// Internet sign-in on the member card, printed for the customer. Saved on
+// the customer as internet_username and internet_password (the database
+// column names).
 function madarMemberCredentials(customer) {
     const username = customer.internet_username;
     const password = customer.internet_password;
     if (!username && !password) return "";
 
-    const copyButton = (label, value) => `
-        <button type="button" class="member-tool" data-member-copy="${escapeHtml(value)}"
-            data-copy-label="${label}" aria-label="نسخ ${label}" title="نسخ ${label}">
-            ${memberIcon("copy", "is-copy")}${memberIcon("check", "is-done")}
-        </button>`;
-
     return `
         <div class="member-creds">
             <div class="member-cred">
                 <span class="member-cred-label">اسم المستخدم</span>
-                <div class="member-cred-row">
-                    <span class="member-cred-value" dir="ltr">${escapeHtml(username || "")}</span>
-                    ${copyButton("اسم المستخدم", username || "")}
-                </div>
+                <span class="member-cred-value" dir="ltr">${escapeHtml(username || "")}</span>
             </div>
             <div class="member-cred is-secret">
                 <span class="member-cred-label">كلمة المرور</span>
-                <div class="member-cred-row">
-                    <span class="member-cred-value member-cred-mask" aria-label="كلمة المرور مخفية">••••••••</span>
-                    <span class="member-cred-value member-cred-real" dir="ltr">${escapeHtml(password || "")}</span>
-                    <button type="button" class="member-tool" data-member-reveal aria-pressed="false"
-                        aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">
-                        ${memberIcon("eye", "is-eye")}${memberIcon("eyeOff", "is-eye-off")}
-                    </button>
-                    ${copyButton("كلمة المرور", password || "")}
-                </div>
+                <span class="member-cred-value" dir="ltr">${escapeHtml(password || "")}</span>
             </div>
         </div>`;
 }
-
-async function madarCopyText(text) {
-    try {
-        await navigator.clipboard.writeText(text);
-        return true;
-    } catch {
-        // No clipboard API (an insecure page): copy through a hidden field.
-        const field = document.createElement("textarea");
-        field.value = text;
-        field.setAttribute("readonly", "");
-        field.style.cssText = "position:fixed;opacity:0;pointer-events:none";
-        document.body.append(field);
-        field.select();
-        const ok = document.execCommand("copy");
-        field.remove();
-        return ok;
-    }
-}
-
-// Reveal and copy on any member card on the page.
-document.addEventListener("click", async event => {
-    const reveal = event.target.closest("[data-member-reveal]");
-    if (reveal) {
-        const secret = reveal.closest(".member-cred");
-        const shown = secret.classList.toggle("is-revealed");
-        const label = shown ? "إخفاء كلمة المرور" : "إظهار كلمة المرور";
-        reveal.setAttribute("aria-pressed", String(shown));
-        reveal.setAttribute("aria-label", label);
-        reveal.title = label;
-        return;
-    }
-
-    const copy = event.target.closest("[data-member-copy]");
-    if (!copy) return;
-
-    const label = copy.dataset.copyLabel;
-    if (!(await madarCopyText(copy.dataset.memberCopy))) {
-        showToast(`تعذّر نسخ ${label}. حدّده وانسخه يدوياً.`, "error");
-        return;
-    }
-
-    copy.classList.add("is-copied");
-    clearTimeout(copy.copiedTimer);
-    copy.copiedTimer = setTimeout(() => copy.classList.remove("is-copied"), 1600);
-    showToast(`تم نسخ ${label}.`);
-});
 
 // Reads the two internet fields of a subscription form: trims them, marks
 // an empty one with its .field-error, and returns the values, or null.
