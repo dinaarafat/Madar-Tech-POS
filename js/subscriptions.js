@@ -469,6 +469,7 @@ function suggestStart() {
 function openSubscriptionDialog() {
     $("subscriptionForm").reset();
     clearSubErrors();
+    madarClearInternetFields("subNetUser", "subNetPass");
     priceEdited = false;
 
     $("customerOptions").innerHTML = customers
@@ -528,7 +529,11 @@ $("subscriptionForm").addEventListener("submit", event => {
     const values = readSubForm();
     if (!values.planId) return;
 
-    if (!validateSub(values)) {
+    // Both run, so every empty field shows its error at once.
+    const formValid = validateSub(values);
+    const internet = madarReadInternetFields("subNetUser", "subNetPass");
+
+    if (!formValid || !internet) {
         $("subscriptionForm").querySelector(".is-invalid .input")?.focus();
         return;
     }
@@ -566,7 +571,8 @@ $("subscriptionForm").addEventListener("submit", event => {
             unitPrice: values.unitPrice,
             services: values.services,
             payment: values.payment,
-            invoice: madarNextInvoiceNumber(customers)
+            invoice: madarNextInvoiceNumber(customers),
+            ...internet
         });
 
         // The card shows the period that ends last.
@@ -574,6 +580,7 @@ $("subscriptionForm").addEventListener("submit", event => {
             customer.planId = values.planId;
             customer.start = values.start;
             customer.end = values.end;
+            Object.assign(customer, internet);
         }
     });
 
@@ -621,6 +628,7 @@ function openRenewDialog(id) {
 
     renderPlanChoices("renewPlans", "renewPlan", customer.planId || "sub-month");
     $("renewPayment").value = "نقداً";
+    madarClearInternetFields("renewNetUser", "renewNetPass");
     updateRenewSummary();
     openDialog("renewModal");
 }
@@ -633,7 +641,13 @@ $("renewForm").addEventListener("submit", event => {
     const planId = chosen("renewForm", "renewPlan");
     if (!findCustomer(renewingId) || !planId) return;
 
-    const ok = commit(() => madarAddSubscription(customers, findCustomer(renewingId), planId, $("renewPayment").value));
+    const internet = madarReadInternetFields("renewNetUser", "renewNetPass");
+    if (!internet) {
+        $("renewForm").querySelector(".is-invalid .input")?.focus();
+        return;
+    }
+
+    const ok = commit(() => madarAddSubscription(customers, findCustomer(renewingId), planId, $("renewPayment").value, internet));
     if (!ok) return;
 
     const updated = findCustomer(renewingId);

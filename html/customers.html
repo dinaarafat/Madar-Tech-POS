@@ -536,6 +536,21 @@
                         <small class="field-hint">يبدأ الاشتراك اليوم.</small>
                     </label>
 
+
+                    <label class="field" for="customerNetUser" id="customerNetUserField" data-plan-field data-internet-group hidden>
+                        <span>اسم مستخدم الإنترنت</span>
+                        <input class="input" type="text" id="customerNetUser" dir="ltr" placeholder="mdr-m-0475" required
+                            autocomplete="off" spellcheck="false" data-internet-field aria-describedby="customerNetUserError">
+                        <span class="field-error" id="customerNetUserError" hidden></span>
+                    </label>
+
+                    <label class="field" for="customerNetPass" id="customerNetPassField" data-plan-field data-internet-group hidden>
+                        <span>كلمة مرور الإنترنت</span>
+                        <input class="input" type="text" id="customerNetPass" dir="ltr" placeholder="4829 7316" required
+                            autocomplete="off" spellcheck="false" data-internet-field aria-describedby="customerNetPassError">
+                        <span class="field-error" id="customerNetPassError" hidden></span>
+                    </label>
+
                     <p class="field-hint field-full" id="planEditHint" hidden>
                         الاشتراك يتغير من "تجديد الاشتراك" في ملف العميل.
                     </p>
@@ -565,7 +580,7 @@
             <h2 id="renewModalTitle">تجديد الاشتراك</h2>
             <p class="modal-lead" id="renewLead"></p>
 
-            <form id="renewForm">
+            <form id="renewForm" novalidate>
 
                 <div class="form-grid">
                     <div class="field field-full">
@@ -581,6 +596,21 @@
                             <option value="بال باي">بال باي</option>
                             <option value="بنك فلسطين">بنك فلسطين</option>
                         </select>
+                    </label>
+
+
+                    <label class="field" for="renewNetUser" id="renewNetUserField">
+                        <span>اسم مستخدم الإنترنت</span>
+                        <input class="input" type="text" id="renewNetUser" dir="ltr" placeholder="mdr-m-0475" required
+                            autocomplete="off" spellcheck="false" data-internet-field aria-describedby="renewNetUserError">
+                        <span class="field-error" id="renewNetUserError" hidden></span>
+                    </label>
+
+                    <label class="field" for="renewNetPass" id="renewNetPassField">
+                        <span>كلمة مرور الإنترنت</span>
+                        <input class="input" type="text" id="renewNetPass" dir="ltr" placeholder="4829 7316" required
+                            autocomplete="off" spellcheck="false" data-internet-field aria-describedby="renewNetPassError">
+                        <span class="field-error" id="renewNetPassError" hidden></span>
                     </label>
 
                     <p class="renew-summary field-full" id="renewSummary" aria-live="polite"></p>

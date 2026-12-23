@@ -383,7 +383,21 @@ function madarBuildDemoCustomers() {
             history: entries,
             isDemo: true
         };
-    });
+    }).map(madarWithDemoInternet);
+}
+
+// Demo cards get a sample internet sign-in, like mdr-m-0475 / 4829 7316.
+// Real ones are typed by the subscriptions employee.
+const MADAR_PLAN_LETTER = { "sub-day": "d", "sub-week": "w", "sub-month": "m" };
+
+function madarWithDemoInternet(customer) {
+    if (!customer.isDemo || !customer.planId || customer.internet_username) return customer;
+
+    const group = offset => String(1000 + (Math.imul(customer.cardNo * 31 + offset, 2654435761) >>> 0) % 9000);
+
+    customer.internet_username = `mdr-${MADAR_PLAN_LETTER[customer.planId] ?? "m"}-${String(customer.cardNo).padStart(4, "0")}`;
+    customer.internet_password = `${group(1)} ${group(2)}`;
+    return customer;
 }
 
 // Newest first; the same day keeps the order it was recorded in.
@@ -398,7 +412,14 @@ function madarLoadCustomers() {
     if (saved !== null) {
         try {
             const list = JSON.parse(saved);
-            if (Array.isArray(list)) return list;
+            if (Array.isArray(list)) {
+                // Demo cards saved before the internet sign-in existed.
+                if (list.some(customer => customer.isDemo && customer.planId && !customer.internet_username)) {
+                    list.forEach(madarWithDemoInternet);
+                    madarSaveCustomers(list);
+                }
+                return list;
+            }
         } catch {
             // Damaged data: start again from the demo set below.
         }
@@ -463,7 +484,8 @@ function madarNextInvoiceNumber(customers) {
 const madarNextCardNo = customers => Math.max(100, ...customers.map(customer => customer.cardNo || 0)) + 1;
 
 // Adds a plan to a customer (renewal or first subscription) and records it in the history.
-function madarAddSubscription(customers, customer, planId, payment) {
+// internet: { internet_username, internet_password }, typed in the form.
+function madarAddSubscription(customers, customer, planId, payment, internet) {
     const plan = madarPlanById(planId);
     const start = madarRenewalStart(customer);
     const end = madarAddDays(start, MADAR_PLAN_DAYS[planId] - 1);
@@ -479,12 +501,14 @@ function madarAddSubscription(customers, customer, planId, payment) {
         end,
         amount: plan.price,
         payment,
-        invoice: madarNextInvoiceNumber(customers)
+        invoice: madarNextInvoiceNumber(customers),
+        ...internet
     });
 
     customer.planId = planId;
     customer.start = start;
     customer.end = end;
+    Object.assign(customer, internet);
 }
 
 // ========================================

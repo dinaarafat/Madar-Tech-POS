@@ -550,6 +550,7 @@ function openCustomerDialog(id = null) {
 
     $("customerForm").reset();
     clearFormErrors();
+    madarClearInternetFields("customerNetUser", "customerNetPass");
 
     $("customerModalTitle").textContent = customer ? "تعديل بيانات العميل" : "عميل جديد";
     $("customerModalLead").textContent = customer
@@ -571,7 +572,9 @@ function openCustomerDialog(id = null) {
 }
 
 function syncPaymentField() {
-    $("paymentField").hidden = Boolean(editingId) || !$("customerPlan").value;
+    const hidden = Boolean(editingId) || !$("customerPlan").value;
+    $("paymentField").hidden = hidden;
+    document.querySelectorAll("[data-internet-group]").forEach(field => { field.hidden = hidden; });
 }
 
 $("customerPlan").addEventListener("change", syncPaymentField);
@@ -620,7 +623,12 @@ $("customerForm").addEventListener("submit", event => {
 
     clearFormErrors();
 
-    if (!validateCustomer(values)) {
+    // A new customer with a plan needs the internet sign-in for the card.
+    const withPlan = !editingId && $("customerPlan").value;
+    const formValid = validateCustomer(values);
+    const internet = withPlan ? madarReadInternetFields("customerNetUser", "customerNetPass") : null;
+
+    if (!formValid || (withPlan && !internet)) {
         $("customerForm").querySelector(".is-invalid .input")?.focus();
         return;
     }
@@ -647,7 +655,7 @@ $("customerForm").addEventListener("submit", event => {
                 planId: "", start: "", end: "",
                 history: [{ id: `${id}-join`, type: "join", date: values.joined }]
             };
-            if (planId) addSubscription(saved, planId, $("customerPayment").value);
+            if (planId) addSubscription(saved, planId, $("customerPayment").value, internet);
             customers.unshift(saved);
         });
         if (!ok) return;
@@ -669,8 +677,8 @@ $("customerModal").addEventListener("dialog:close", () => { editingId = null; })
 
 const renewalStart = madarRenewalStart;
 
-function addSubscription(customer, planId, payment) {
-    madarAddSubscription(customers, customer, planId, payment);
+function addSubscription(customer, planId, payment, internet) {
+    madarAddSubscription(customers, customer, planId, payment, internet);
 }
 
 function renderRenewPlans(selected) {
@@ -714,6 +722,7 @@ function openRenewDialog(id) {
 
     renderRenewPlans(customer.planId || "sub-month");
     $("renewPayment").value = "نقداً";
+    madarClearInternetFields("renewNetUser", "renewNetPass");
     updateRenewSummary();
     openDialog("renewModal");
 }
@@ -727,7 +736,13 @@ $("renewForm").addEventListener("submit", event => {
     const planId = chosenPlan();
     if (!customer || !planId) return;
 
-    const ok = commit(() => addSubscription(findCustomer(renewingId), planId, $("renewPayment").value));
+    const internet = madarReadInternetFields("renewNetUser", "renewNetPass");
+    if (!internet) {
+        $("renewForm").querySelector(".is-invalid .input")?.focus();
+        return;
+    }
+
+    const ok = commit(() => addSubscription(findCustomer(renewingId), planId, $("renewPayment").value, internet));
     if (!ok) return;
 
     const updated = findCustomer(renewingId);
