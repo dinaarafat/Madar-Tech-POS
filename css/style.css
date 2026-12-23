@@ -4515,8 +4515,61 @@ fieldset.segmented {
     color: var(--muted-2);
 }
 
-.login-demo {
-    margin-top: calc(var(--sp-4) * -1);
+.login-links {
+    display: flex;
+    justify-content: center;
+    gap: var(--sp-5);
+}
+
+/* ----- Settings: accounts, and the five roles side by side ----- */
+
+#panel-users {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#userForm :is(.input, .select):disabled {
+    background: var(--surface-sunken);
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+/* ----- Session: nothing shows before the server confirms it ----- */
+
+.auth-checking body {
+    visibility: hidden;
+}
+
+.access-blocked .main-content > :not(.header, .access-message),
+.access-blocked .modal-overlay,
+.access-blocked .login-body > .login {
+    display: none !important;
+}
+
+.access-message {
+    display: grid;
+    justify-items: center;
+    gap: var(--sp-3);
+    max-width: 520px;
+    margin: 12vh auto 0;
+    padding: var(--sp-8) var(--sp-6);
+    text-align: center;
+}
+
+.access-message h1 {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.access-message p {
+    max-width: 40ch;
+    line-height: 1.8;
+    color: var(--muted);
+}
+
+.access-message .btn {
+    margin-top: var(--sp-2);
 }
 
 @media (max-width: 560px) {

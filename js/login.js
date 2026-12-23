@@ -1,21 +1,28 @@
 "use strict";
 
-// Sign-in page. Checks the users saved in the settings (catalog.js:
-// madarLoadUsers, madarCheckPassword, MADAR_ROLES, MADAR_ROLE_SCREENS,
-// MADAR_SESSION_KEY) and keeps the session for this tab, or on this
-// device with "تذكّرني". A demo in the browser: nothing is checked by a server.
+// Sign-in page. The server checks the name and password (api/auth.php) and
+// keeps the session in a cookie the page cannot read. "تذكّر اسم المستخدم"
+// saves the username only, on this device.
 
 (() => {
 
     const $ = id => document.getElementById(id);
+    const REMEMBER_KEY = "madarLastUsername";
+    const params = new URLSearchParams(location.search);
 
-    // Where to go after signing in: ?next=html/pos.html, kept inside this app.
-    function nextPage(role) {
-        const next = new URLSearchParams(location.search).get("next") ?? "";
-        const safe = /^(index\.html|html\/[a-z]+\.html)$/.test(next) ? next : "";
-        if (safe) return safe;
-        // A cashier starts at the till; everyone else at the dashboard.
-        return role === "cashier" ? "html/pos.html" : "index.html";
+    function goInside(user) {
+        madarSetUser(user);
+        if (user.must_change_password) {
+            location.replace("change-password.html");
+            return;
+        }
+        // Back to the page that asked for the sign-in, when the role opens it.
+        const next = params.get("next") ?? "";
+        const screen = madarScreenOf(next);
+        // A role with no screens still gets a page that explains it.
+        location.replace(screen && madarCanOpen(screen, user.permissions)
+            ? next
+            : madarHomeOf(user) ?? "index.html");
     }
 
     function showError(message, field) {
@@ -25,6 +32,15 @@
         if (field) {
             $(field).setAttribute("aria-invalid", "true");
             $(field).focus();
+        }
+    }
+
+    function rememberUsername(username) {
+        try {
+            if ($("rememberMe").checked) localStorage.setItem(REMEMBER_KEY, username);
+            else localStorage.removeItem(REMEMBER_KEY);
+        } catch {
+            // Not remembered; signing in still works.
         }
     }
 
@@ -43,26 +59,12 @@
         button.textContent = "جارٍ التحقق…";
 
         try {
-            const users = await madarLoadUsers();
-            const user = users.find(item => item.username === username);
-            const valid = user && await madarCheckPassword(password, user.password);
-
-            if (!valid) {
-                $("loginPassword").value = "";
-                return showError("اسم المستخدم أو كلمة المرور غير صحيحة.", "loginPassword");
-            }
-            if (!user.active) {
-                return showError("هذا الحساب موقوف. اطلب من مدير النظام تفعيله.", "loginUsername");
-            }
-
-            const session = JSON.stringify({ id: user.id, name: user.name, role: user.role, at: new Date().toISOString() });
-            sessionStorage.setItem(MADAR_SESSION_KEY, session);
-            if ($("rememberMe").checked) localStorage.setItem(MADAR_SESSION_KEY, session);
-            else localStorage.removeItem(MADAR_SESSION_KEY);
-
-            location.href = nextPage(user.role);
-        } catch {
-            showError("تعذّر تسجيل الدخول في هذا المتصفح. تأكد من السماح بحفظ البيانات.");
+            const user = await madarApi("auth.php?action=login", { body: { username, password }, quiet: true });
+            rememberUsername(username);
+            goInside(user);
+        } catch (error) {
+            if (error.status === 401) $("loginPassword").value = "";
+            showError(error.message, error.status === 401 ? "loginPassword" : null);
         } finally {
             button.disabled = false;
             button.textContent = "تسجيل الدخول";
@@ -95,14 +97,26 @@
         const business = madarLoadSettings().business;
         $("brandName").textContent = business.name;
 
-        // Signed out from a page: say so.
-        if (new URLSearchParams(location.search).has("signedOut")) {
+        if (params.has("signedOut")) {
             $("loginLead").textContent = "سجّلت الخروج. سجّل الدخول لبدء وردية جديدة.";
+        } else if (params.has("expired") && madarCurrentUser()) {
+            $("loginLead").textContent = "انتهت الجلسة. سجّل الدخول للمتابعة.";
         }
 
+        let remembered = "";
+        try {
+            remembered = localStorage.getItem(REMEMBER_KEY) ?? "";
+        } catch {
+            // Nothing remembered.
+        }
+        $("loginUsername").value = remembered;
+        $("rememberMe").checked = remembered !== "";
+
         bindEvents();
-        madarLoadUsers();   // Seeds the demo accounts before the first try.
-        $("loginUsername").focus();
+        $(remembered ? "loginPassword" : "loginUsername").focus();
+
+        // Already signed in: straight to work.
+        madarApi("auth.php?action=me", { quiet: true }).then(goInside, () => {});
     }
 
     init();

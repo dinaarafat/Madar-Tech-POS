@@ -879,33 +879,15 @@ function madarLoadExpenses() {
 }
 
 // ========================================
-// Settings, users and the settings change log.
+// Settings and the settings change log. Users live on the server (api/users.php).
 // Prices of the three plans saved here replace the catalog's, as the
 // inventory's product prices do above.
-// Users and passwords live in this browser only: a demo, not real security.
 // ========================================
 
 const MADAR_SETTINGS_KEY = "madarSettings";
-const MADAR_USERS_KEY = "madarUsers";
 const MADAR_SETTINGS_LOG_KEY = "madarSettingsLog";
-const MADAR_SESSION_KEY = "madarSession";
 
 const MADAR_PAYMENT_METHODS = ["نقداً", "جوال باي", "بال باي", "بنك فلسطين"];
-
-const MADAR_ROLES = {
-    admin: { label: "مدير النظام", note: "كل الشاشات والإعدادات" },
-    cashier: { label: "كاشير", note: "الكاشير والعملاء والاشتراكات والفواتير" },
-    stock: { label: "مسؤول المخزون", note: "المخزون والمشتريات والموردون" },
-    finance: { label: "المالية", note: "الفواتير والمصروفات والتقارير" }
-};
-
-// Which screens each role opens (by file name).
-const MADAR_ROLE_SCREENS = {
-    admin: ["index", "pos", "customers", "subscriptions", "inventory", "purchases", "expenses", "invoices", "reports", "settings"],
-    cashier: ["index", "pos", "customers", "subscriptions", "invoices"],
-    stock: ["index", "inventory", "purchases"],
-    finance: ["index", "invoices", "expenses", "purchases", "reports"]
-};
 
 const MADAR_DEFAULT_SETTINGS = {
     business: {
@@ -945,61 +927,6 @@ function madarLoadSettings() {
         if (plan && Number(price) > 0) plan.price = Number(price);
     }
 })();
-
-// A one-way hash, so the password itself is never stored. SHA-256 where
-// the browser offers it (https, localhost); a simple hash otherwise.
-function madarSimpleHash(text) {
-    let hash = 5381;
-    for (const char of text) hash = ((hash << 5) + hash + char.codePointAt(0)) >>> 0;
-    return "djb2:" + hash.toString(16);
-}
-
-async function madarHashPassword(password) {
-    const text = `madar:${password}`;
-    if (!window.crypto?.subtle) return madarSimpleHash(text);
-    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-    return "s256:" + [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-// Compares with a stored hash of either kind. A SHA-256 hash cannot be
-// checked where the browser lacks it (a page opened from a file).
-async function madarCheckPassword(password, stored) {
-    if (!stored) return false;
-    if (stored.startsWith("djb2:")) return stored === madarSimpleHash(`madar:${password}`);
-    if (!window.crypto?.subtle) return false;
-    return stored === await madarHashPassword(password);
-}
-
-// Demo accounts; every demo password is 1234.
-async function madarBuildDemoUsers() {
-    const hash = await madarHashPassword("1234");
-    return [
-        { id: "user-admin", name: "مدير النظام", username: "admin", role: "admin", active: true },
-        { id: "user-cashier", name: "موظف الكاشير", username: "cashier", role: "cashier", active: true },
-        { id: "user-stock", name: "مسؤول المخزون", username: "stock", role: "stock", active: true },
-        { id: "user-finance", name: "سلمى المحاسبة", username: "finance", role: "finance", active: false }
-    ].map(user => ({ ...user, password: hash, isDemo: true }));
-}
-
-async function madarLoadUsers() {
-    if (localStorage.getItem(MADAR_USERS_KEY) === null) {
-        try {
-            localStorage.setItem(MADAR_USERS_KEY, JSON.stringify(await madarBuildDemoUsers()));
-        } catch {
-            // Storage refused: no users can sign in.
-        }
-    }
-    return madarReadJSON(MADAR_USERS_KEY);
-}
-
-// The signed-in user, or null.
-function madarCurrentUser() {
-    try {
-        return JSON.parse(sessionStorage.getItem(MADAR_SESSION_KEY) || localStorage.getItem(MADAR_SESSION_KEY) || "null");
-    } catch {
-        return null;
-    }
-}
 
 // Adds an entry to the settings change log (newest first, at most 200).
 function madarLogChange(action) {

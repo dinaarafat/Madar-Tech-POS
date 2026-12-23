@@ -59,8 +59,11 @@ MadarPOS/
 
 ## Run Locally
 
-1. Open the project folder in Visual Studio Code.
-2. Start a static web server from the project root, such as the VS Code Live Server extension.
-3. Open `index.html` through the local server.
+Needs Apache with PHP 8.2 or later (XAMPP) and MySQL Server 8. A static server such as Live Server is not enough: every page checks the session with PHP.
 
-No build step is required. The Cairo font, Lucide icons, and Chart.js are loaded from external CDNs, so an internet connection is needed for those resources.
+1. Put the project in `C:\xampp\htdocs\madarpos` and start Apache.
+2. Import `database/schema.sql`, then `database/seed.sql` (see [docs/DATABASE.md](docs/DATABASE.md)).
+3. Copy `api/config.example.php` to `api/config.local.php` and write the database user's password there.
+4. Open `http://localhost/madarpos`.
+
+No build step is required. The fonts, Lucide icons, and Chart.js are loaded from external CDNs, so an internet connection is needed for those resources.

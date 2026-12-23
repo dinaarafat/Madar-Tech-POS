@@ -1,0 +1,4 @@
+# The settings and the shared start file are read by PHP, never by the browser.
+<FilesMatch "(?i)^(config|bootstrap).*\.php$">
+    Require all denied
+</FilesMatch>

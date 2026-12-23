@@ -1,0 +1,10 @@
+# Only the pages, css, js, assets and api are meant for the browser.
+Options -Indexes
+
+# .git and other hidden folders, the database files and the documents.
+RedirectMatch 404 "/\."
+RedirectMatch 404 "(?i)^(/[^/]+)?/(database|docs)(/|$)"
+
+<FilesMatch "(?i)\.(md|sql|log|code-workspace)$">
+    Require all denied
+</FilesMatch>

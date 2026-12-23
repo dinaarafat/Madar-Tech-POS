@@ -592,7 +592,11 @@ function refreshSubscriptionIndicators(customers) {
 }
 
 function renderNotifications() {
-    const items = [...notificationState.stock, ...notificationState.subscriptions];
+    // Only what the user's role can open (auth.js).
+    const items = [
+        ...(madarCanOpen("inventory") ? notificationState.stock : []),
+        ...(madarCanOpen("subscriptions") ? notificationState.subscriptions : [])
+    ];
     const count = items.length;
 
     const bellCount = document.querySelector("#notificationBtn .notification-count");
@@ -1020,38 +1024,24 @@ function bindEvents() {
         showToast(`تم عرض مؤشرات ${data.label}`);
     });
 
-    $("logoutBtn").addEventListener("click", signOut);
+    $("logoutBtn").addEventListener("click", madarSignOut);
 }
 
 // =========================
-// Session (login.html): the signed-in user in the sidebar, and sign out.
-// Pages do not require a session yet.
+// Session (auth.js): the signed-in user in the sidebar.
 // =========================
 
 function renderSignedInUser() {
-    const user = typeof madarCurrentUser === "function" ? madarCurrentUser() : null;
+    const user = madarCurrentUser();
+    if (!user) return;
+
     const card = document.querySelector(".shift-card");
-    if (!user || !card) return;
-
-    const at = new Date(user.at);
-    const hours = at.getHours();
-    const time = `${hours % 12 || 12}:${String(at.getMinutes()).padStart(2, "0")} ${hours < 12 ? "ص" : "م"}`;
-    const role = typeof MADAR_ROLES === "object" ? MADAR_ROLES[user.role]?.label : "";
-
     card.querySelector(".avatar").textContent = user.name.trim().charAt(0);
     card.querySelector(".shift-info strong").textContent = user.name;
-    card.querySelector(".shift-info small").textContent =
-        Number.isNaN(at.getTime()) ? role : `${role ? `${role}، ` : ""}الوردية منذ ${time}`;
-}
+    card.querySelector(".shift-info small").textContent = user.role_label;
 
-function signOut() {
-    try {
-        sessionStorage.removeItem("madarSession");
-        localStorage.removeItem("madarSession");
-    } catch {
-        // Nothing saved to clear.
-    }
-    location.href = `${ASSET_PREFIX}login.html?signedOut=1`;
+    const greetingName = document.querySelector("#greeting .name");
+    if (greetingName) greetingName.textContent = user.name;
 }
 
 // =========================
@@ -1061,6 +1051,11 @@ function signOut() {
 function init() {
     bindEvents();
     renderSignedInUser();
+    // The server's answer may arrive after this, or change the saved role.
+    document.addEventListener("madar:user", () => {
+        renderSignedInUser();
+        renderNotifications();
+    });
     syncMenuState();
     syncThemeToggle();
     refreshStockIndicators(stock.products);

@@ -2,9 +2,10 @@
 
 // Settings screen: business details (with a live receipt), plan prices,
 // payment accounts, users and roles, the change log, backup and restore.
-// Depends on catalog.js (madarLoadSettings, madarLoadUsers, madarHashPassword,
-// madarLogChange, madarSaveAll, madarReadJSON, madarPlans, MADAR_* keys,
-// MADAR_ROLES, MADAR_ROLE_SCREENS, MADAR_PAYMENT_METHODS) and script.js
+// Users are saved on the server (api/users.php); the rest in this browser.
+// Depends on api.js (madarApi), auth.js (MADAR_SCREENS, madarCanOpen,
+// madarCurrentUser), catalog.js (madarLoadSettings, madarLogChange, madarSaveAll, madarReadJSON, madarPlans, MADAR_* keys,
+// MADAR_PAYMENT_METHODS) and script.js
 // ($, showToast, emptyState, statusBadge, escapeHtml, formatCurrency,
 // openDialog, closeDialog, madarReceipt, PAYMENT_LOGOS, ASSET_PREFIX).
 
@@ -12,6 +13,7 @@
 
     let settings = madarLoadSettings();
     let users = [];
+    let roles = [];
     let editingUserId = null;
 
     // Catalog prices before the settings changed them.
@@ -195,14 +197,30 @@
     // Users and roles
     // ========================================
 
+    async function loadUsers() {
+        try {
+            ({ users, roles } = await madarApi("users.php?action=list"));
+        } catch {
+            $("usersLead").textContent = "تعذّر تحميل المستخدمين. حدّث الصفحة للمحاولة من جديد.";
+            $("newUserBtn").disabled = true;
+            return;
+        }
+        $("newUserBtn").disabled = false;
+        $("userRole").innerHTML = roles
+            .map(role => `<option value="${escapeHtml(role.code)}">${escapeHtml(role.label)}</option>`).join("");
+        renderUsers();
+        renderRoleMatrix();
+        window.lucide?.createIcons();
+    }
+
+    const roleLabel = code => roles.find(role => role.code === code)?.label ?? code;
+    const isSelf = user => user.id === madarCurrentUser()?.id;
+
     function renderUsers() {
         const active = users.filter(user => user.active).length;
         $("usersLead").textContent = `${users.length} مستخدمين، ${active} منهم مفعّل`;
 
-        $("usersTableBody").innerHTML = users.map(user => {
-            const id = escapeHtml(user.id);
-            const role = MADAR_ROLES[user.role] ?? MADAR_ROLES.cashier;
-            return `
+        $("usersTableBody").innerHTML = users.map(user => `
                 <tr>
                     <td>
                         <div class="cell-product">
@@ -213,8 +231,11 @@
                             </span>
                         </div>
                     </td>
-                    <td>${role.label}</td>
-                    <td>${user.active ? statusBadge("success", "مفعّل") : statusBadge("", "موقوف")}</td>
+                    <td>${escapeHtml(roleLabel(user.role))}</td>
+                    <td>
+                        ${user.active ? statusBadge("success", "مفعّل") : statusBadge("", "موقوف")}
+                        ${user.must_change_password ? statusBadge("warning", "كلمة مرور مؤقتة") : ""}
+                    </td>
                     <td>
                         <div class="menu">
                             <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
@@ -222,43 +243,40 @@
                                 <i data-lucide="ellipsis"></i>
                             </button>
                             <div class="menu-list" role="menu" hidden>
-                                <button type="button" class="menu-item" role="menuitem" data-action="edit" data-id="${id}">
+                                <button type="button" class="menu-item" role="menuitem" data-action="edit" data-id="${user.id}">
                                     <i data-lucide="pencil"></i>
-                                    تعديل وتغيير كلمة المرور
+                                    ${isSelf(user) ? "تعديل الاسم" : "تعديل وكلمة مرور مؤقتة"}
                                 </button>
-                                <button type="button" class="menu-item${user.active ? " danger" : ""}" role="menuitem" data-action="toggle" data-id="${id}">
+                                ${isSelf(user) ? `
+                                <a class="menu-item" role="menuitem" href="../change-password.html">
+                                    <i data-lucide="key-round"></i>
+                                    تغيير كلمة مروري
+                                </a>` : `
+                                <button type="button" class="menu-item${user.active ? " danger" : ""}" role="menuitem" data-action="toggle" data-id="${user.id}">
                                     <i data-lucide="${user.active ? "user-x" : "user-check"}"></i>
                                     ${user.active ? "إيقاف الحساب" : "تفعيل الحساب"}
-                                </button>
+                                </button>`}
                             </div>
                         </div>
                     </td>
-                </tr>`;
-        }).join("");
+                </tr>`).join("");
 
         window.lucide?.createIcons();
     }
 
     function renderRoleMatrix() {
-        const screens = [
-            ["index", "لوحة التحكم"], ["pos", "الكاشير"], ["customers", "العملاء"], ["subscriptions", "الاشتراكات"],
-            ["inventory", "المخزون"], ["purchases", "المشتريات"], ["expenses", "المصروفات"], ["invoices", "الفواتير"],
-            ["reports", "التقارير"], ["settings", "الإعدادات"]
-        ];
-        const roles = Object.entries(MADAR_ROLES);
-
         $("roleMatrix").innerHTML = `
             <thead>
                 <tr>
                     <th scope="col">الشاشة</th>
-                    ${roles.map(([, role]) => `<th scope="col">${role.label}</th>`).join("")}
+                    ${roles.map(role => `<th scope="col">${escapeHtml(role.label)}</th>`).join("")}
                 </tr>
             </thead>
             <tbody>
-                ${screens.map(([key, label]) => `
+                ${Object.entries(MADAR_SCREENS).map(([key, screen]) => `
                     <tr>
-                        <th scope="row">${label}</th>
-                        ${roles.map(([roleKey]) => MADAR_ROLE_SCREENS[roleKey].includes(key)
+                        <th scope="row">${screen.label}</th>
+                        ${roles.map(role => madarCanOpen(key, role.permissions)
                             ? '<td><span class="role-yes"><i data-lucide="check"></i><span class="sr-only">نعم</span></span></td>'
                             : '<td><span class="role-no"><i data-lucide="minus"></i><span class="sr-only">لا</span></span></td>').join("")}
                     </tr>`).join("")}
@@ -268,13 +286,23 @@
     function openUserDialog(id = null) {
         editingUserId = id;
         const user = id ? users.find(item => item.id === id) : null;
+        const self = Boolean(user) && isSelf(user);
 
         $("userForm").reset();
         $("userModalTitle").textContent = user ? `تعديل ${user.name}` : "مستخدم جديد";
+        $("userModalLead").textContent = self
+            ? "لا يمكنك تغيير دورك أو إيقاف حسابك."
+            : "سلّم الموظف كلمة المرور المؤقتة، وسيُطلب منه تغييرها عند الدخول.";
         $("userSubmit").querySelector("span").textContent = user ? "حفظ التعديلات" : "إضافة المستخدم";
-        $("userPasswordLabel").textContent = user ? "كلمة مرور جديدة" : "كلمة المرور";
-        $("userPasswordHint").textContent = user ? "اتركها فارغة لتبقى كما هي" : "4 أحرف على الأقل";
+        $("userPasswordHint").textContent = user ? "اتركها فارغة لتبقى كلمة المرور كما هي" : "8 أحرف على الأقل";
         $("userPassword").required = !user;
+
+        // The username is the employee's sign-in name: fixed once created.
+        $("userUsername").disabled = Boolean(user);
+        $("userUsernameHint").textContent = user ? "لا يتغير بعد الإضافة" : "3 إلى 20 حرفاً إنجليزياً أو رقماً";
+        $("userPassword").disabled = self;
+        $("userRole").disabled = self;
+        $("userActive").disabled = self;
 
         if (user) {
             $("userName").value = user.name;
@@ -286,30 +314,10 @@
         openDialog("userModal");
     }
 
-    // At least one active admin must remain, or nobody could open the settings.
-    function keepsAnAdmin(list) {
-        return list.some(user => user.active && user.role === "admin");
-    }
-
-    function saveUsers(list, action) {
-        if (!keepsAnAdmin(list)) {
-            showToast("يجب أن يبقى مدير نظام واحد مفعّل على الأقل.", "error");
-            return false;
-        }
-        if (!madarSaveAll([[MADAR_USERS_KEY, list]])) {
-            showToast("تعذّر الحفظ. قد تكون مساحة التخزين ممتلئة.", "error");
-            return false;
-        }
-        users = list;
-        madarLogChange(action);
-        renderUsers();
-        renderLog();
-        return true;
-    }
-
     async function submitUser(event) {
         event.preventDefault();
 
+        const id = editingUserId;
         const name = $("userName").value.trim();
         const username = $("userUsername").value.trim().toLowerCase();
         const password = $("userPassword").value;
@@ -317,42 +325,41 @@
         const active = $("userActive").checked;
 
         if (!name) return showToast("اكتب اسم المستخدم.", "error");
-        if (!/^[a-z0-9._-]{3,20}$/.test(username)) return showToast("اسم المستخدم 3 إلى 20 حرفاً إنجليزياً أو رقماً.", "error");
-        if (users.some(user => user.id !== editingUserId && user.username === username)) return showToast("اسم المستخدم مستخدم من قبل.", "error");
-        if ((!editingUserId || password) && password.length < 4) return showToast("كلمة المرور 4 أحرف على الأقل.", "error");
-        if (!MADAR_ROLES[role]) return showToast("اختر الصلاحية.", "error");
+        if (!id && !/^[a-z0-9._-]{3,20}$/.test(username)) return showToast("اسم المستخدم 3 إلى 20 حرفاً إنجليزياً أو رقماً.", "error");
+        if ((!id || password) && [...password].length < 8) return showToast("كلمة المرور 8 أحرف على الأقل.", "error");
 
-        const list = users.map(user => ({ ...user }));
-        let action;
-
-        if (editingUserId) {
-            const user = list.find(item => item.id === editingUserId);
-            const notes = [];
-            if (user.role !== role) notes.push(`الصلاحية إلى ${MADAR_ROLES[role].label}`);
-            if (user.active !== active) notes.push(active ? "تفعيل" : "إيقاف");
-            if (password) notes.push("كلمة مرور جديدة");
-            if (user.name !== name || user.username !== username) notes.push("الاسم");
-            Object.assign(user, { name, username, role, active });
-            if (password) user.password = await madarHashPassword(password);
-            action = `تعديل المستخدم ${name}${notes.length ? `: ${notes.join("، ")}` : ""}`;
-        } else {
-            list.push({ id: `user-${Date.now()}`, name, username, role, active, password: await madarHashPassword(password) });
-            action = `إضافة المستخدم ${name} (${MADAR_ROLES[role].label})`;
+        $("userSubmit").disabled = true;
+        try {
+            await madarApi(`users.php?action=${id ? "update" : "create"}`, {
+                body: id ? { id, name, role, active, password } : { name, username, role, active, password }
+            });
+        } catch {
+            return;   // The toast says why; the form stays open.
+        } finally {
+            $("userSubmit").disabled = false;
         }
 
-        if (!saveUsers(list, action)) return;
         closeDialog("userModal");
-        showToast(editingUserId ? `تم حفظ ${name}` : `تمت إضافة ${name}. يدخل بـ ${username}`);
+        madarLogChange(id ? `تعديل المستخدم ${name}` : `إضافة المستخدم ${name} (${roleLabel(role)})`);
+        renderLog();
+        showToast(!id ? `تمت إضافة ${name}. يدخل بـ ${username}`
+            : password ? `تم حفظ ${name}. سيغيّر كلمة المرور المؤقتة عند الدخول` : `تم حفظ ${name}`);
+        await loadUsers();
     }
 
-    function toggleUser(id) {
-        const list = users.map(user => ({ ...user }));
-        const user = list.find(item => item.id === id);
+    async function toggleUser(id) {
+        const user = users.find(item => item.id === id);
         if (!user) return;
-        user.active = !user.active;
-        if (saveUsers(list, `${user.active ? "تفعيل" : "إيقاف"} حساب ${user.name}`)) {
-            showToast(user.active ? `تم تفعيل ${user.name}` : `تم إيقاف ${user.name}`);
+        const active = !user.active;
+        try {
+            await madarApi("users.php?action=set_active", { body: { id, active } });
+        } catch {
+            return;
         }
+        madarLogChange(`${active ? "تفعيل" : "إيقاف"} حساب ${user.name}`);
+        renderLog();
+        showToast(active ? `تم تفعيل ${user.name}` : `تم إيقاف ${user.name}`);
+        await loadUsers();
     }
 
     // ========================================
@@ -465,8 +472,9 @@
         $("usersTableBody").addEventListener("click", event => {
             const button = event.target.closest("[data-action]");
             if (!button) return;
-            if (button.dataset.action === "edit") openUserDialog(button.dataset.id);
-            if (button.dataset.action === "toggle") toggleUser(button.dataset.id);
+            const id = Number(button.dataset.id);
+            if (button.dataset.action === "edit") openUserDialog(id);
+            if (button.dataset.action === "toggle") toggleUser(id);
         });
 
         $("backupBtn").addEventListener("click", backup);
@@ -477,21 +485,19 @@
         });
     }
 
-    async function init() {
-        $("userRole").innerHTML = Object.entries(MADAR_ROLES)
-            .map(([key, role]) => `<option value="${key}">${role.label}، ${role.note}</option>`).join("");
-
+    function init() {
         bindEvents();
         fillBusiness();
         renderPrices();
         renderPayments();
-        renderRoleMatrix();
         renderLog();
         renderUsage();
         showTab(location.hash.slice(1));
 
-        users = await madarLoadUsers();
-        renderUsers();
+        // Once the session is confirmed, and only for who may see them.
+        document.addEventListener("madar:user", () => {
+            if (madarCanOpen("settings")) loadUsers();
+        });
         window.lucide?.createIcons();
     }
 

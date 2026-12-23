@@ -21,6 +21,8 @@
     <link rel="stylesheet" href="css/style.css">
 
     <!-- App -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
     <script defer src="js/catalog.js"></script>
     <script defer src="js/login.js"></script>
 </head>
@@ -76,7 +78,7 @@
                 <label class="field" for="loginUsername">
                     <span>اسم المستخدم</span>
                     <input class="input" type="text" id="loginUsername" autocomplete="username" dir="ltr"
-                        placeholder="admin" autocapitalize="none" spellcheck="false" required>
+                        autocapitalize="none" spellcheck="false" required>
                 </label>
 
                 <div class="field">
@@ -96,20 +98,19 @@
                 </div>
 
                 <p class="login-note" id="forgotNote" hidden>
-                    اطلب من مدير النظام تعيين كلمة مرور جديدة لك من الإعدادات، تبويب المستخدمون والصلاحيات.
+                    اطلب من مدير النظام تعيين كلمة مرور مؤقتة لك من الإعدادات، تبويب المستخدمون والصلاحيات.
                 </p>
 
                 <label class="login-remember" for="rememberMe">
                     <input type="checkbox" id="rememberMe">
-                    تذكّرني على هذا الجهاز
+                    تذكّر اسم المستخدم على هذا الجهاز
                 </label>
 
                 <p class="login-error" id="loginError" role="alert" hidden></p>
 
                 <button type="submit" class="btn btn-primary login-submit" id="loginSubmit">تسجيل الدخول</button>
 
-                <p class="login-foot">الصلاحيات تُحدَّد حسب الدور: مدير، كاشير، مسؤول مخزون، مالية</p>
-                <p class="login-foot login-demo">للتجربة: <bdi>admin</bdi> وكلمة المرور <bdi>1234</bdi></p>
+                <p class="login-foot">الصلاحيات تُحدَّد حسب دورك في النظام</p>
 
             </form>
 

@@ -1,1 +1,6 @@
 .playwright-mcp/
+
+# Database password, logs and session files: this computer only
+api/config.local.php
+api/storage/*
+!api/storage/.htaccess
