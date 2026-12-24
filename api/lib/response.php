@@ -23,6 +23,20 @@ function send_error(string $message, int $status = 422, ?string $code = null): n
     send_json(['ok' => false, 'error' => $message] + ($code ? ['code' => $code] : []), $status);
 }
 
+/** A refusal inside a transaction: rolls it back, then replies with the message. */
+final class Refusal extends RuntimeException
+{
+    public function __construct(string $message, int $status, public readonly ?string $replyCode = null)
+    {
+        parent::__construct($message, $status);
+    }
+}
+
+function refuse(string $message, int $status = 422, ?string $code = null): never
+{
+    throw new Refusal($message, $status, $code);
+}
+
 /** Runs the handler of ?action=, after checking its method. */
 function run_action(array $actions): never
 {

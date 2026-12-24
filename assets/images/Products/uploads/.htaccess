@@ -1,0 +1,9 @@
+# Product photos uploaded by employees. Only images named by the server are
+# served; anything else in this folder is refused.
+Require all denied
+<FilesMatch "^[a-f0-9]{32}\.(jpg|png|webp)$">
+    Require all granted
+</FilesMatch>
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

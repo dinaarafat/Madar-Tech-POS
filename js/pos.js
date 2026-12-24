@@ -1,15 +1,17 @@
 "use strict";
 
 // Cashier screen: catalog, current invoice, payment and printed receipt.
-// Depends on script.js for showToast().
+// Depends on api.js, auth.js, script.js (showToast) and catalog.js (madarPlans).
 
-// The catalog lives in catalog.js, shared with the inventory screen.
-const products = MADAR_CATALOG;
+// The subscription plans, then the products for sale from the server.
+// A product's id here is its SKU.
+let products = madarPlans();
+let productsState = "loading";   // "loading" | "ready" | "failed"
+let productsLoadedAt = 0;
 
-const CATEGORY_TITLES = {
-    all: "جميع الأصناف",
-    ...MADAR_CATEGORY_TITLES
-};
+const PRODUCTS_FRESH_MS = 60 * 1000;
+
+const categoryTitles = { all: "جميع الأصناف", subscriptions: "الاشتراكات" };
 
 let cart = [];
 let selectedCategory = "all";
@@ -40,6 +42,37 @@ function showPosMessage(message, tone = "success", action) {
 // Catalog
 // =========================
 
+async function loadProducts() {
+    try {
+        const data = await madarApi("products.php?action=pos", { quiet: true });
+
+        data.categories.forEach(({ id, name }) => { categoryTitles[id] = name; });
+        products = [
+            ...madarPlans(),
+            ...data.products.map(product => ({
+                id: product.sku,
+                name: product.name,
+                alias: product.alias,
+                category: String(product.category_id ?? ""),
+                price: product.price,
+                image: madarAssetUrl(product.image),
+                // Drinks hold no stock of their own.
+                quantity: product.kind === "ready" ? product.quantity : null,
+                minimum: product.minimum
+            }))
+        ];
+        productsState = "ready";
+        productsLoadedAt = Date.now();
+        renderCategories(data.categories);
+    } catch (error) {
+        // Already on screen: keep selling from the last list.
+        if (productsState === "ready") return;
+        productsState = "failed";
+        showPosMessage(error.message, "error");
+    }
+    renderProducts();
+}
+
 function filteredProducts() {
     const search = byId("productSearch").value.trim().toLocaleLowerCase("ar");
 
@@ -65,6 +98,13 @@ const subscriptionCard = product => {
     </button>`;
 };
 
+function stockTag({ quantity, minimum }) {
+    if (quantity === null || quantity > minimum) return "";
+    return quantity === 0
+        ? '<span class="low-tag is-out">نافد</span>'
+        : '<span class="low-tag">كمية منخفضة</span>';
+}
+
 const productCard = product => {
     const inCart = quantityInCart(product.id);
 
@@ -77,9 +117,10 @@ const productCard = product => {
                     onerror="this.parentElement.classList.add('no-photo'); this.remove()">`
                 : ""}
             <span class="product-initial" aria-hidden="true">${escapeText(product.name.trim().charAt(0))}</span>
-            ${product.lowStock ? '<span class="low-tag">كمية منخفضة</span>' : ""}
+            ${stockTag(product)}
         </span>
         <span class="product-name">${escapeText(product.name)}</span>
+        ${product.quantity === null ? "" : `<span class="product-stock">المتبقي ${product.quantity}</span>`}
         <span class="product-foot">
             <span class="product-price">${formatPrice(product.price)}</span>
             <span class="add-dot" aria-hidden="true"><i data-lucide="plus"></i></span>
@@ -89,9 +130,24 @@ const productCard = product => {
 };
 
 function renderProducts() {
+    if (productsState === "loading") return; // The skeletons stay.
+
+    if (productsState === "failed") {
+        byId("productsCount").textContent = "";
+        byId("productsGrid").innerHTML = `
+            <div class="empty-state products-empty">
+                <span class="orbit-icon"><i data-lucide="wifi-off"></i></span>
+                <h3>تعذّر تحميل المنتجات</h3>
+                <p>تأكد من تشغيل الخادم ثم أعد المحاولة.</p>
+                <button type="button" class="btn btn-secondary" id="retryProducts">إعادة المحاولة</button>
+            </div>`;
+        window.lucide?.createIcons();
+        return;
+    }
+
     const list = filteredProducts();
 
-    byId("catalogTitle").textContent = CATEGORY_TITLES[selectedCategory] ?? "الأصناف المتاحة";
+    byId("catalogTitle").textContent = categoryTitles[selectedCategory] ?? "الأصناف المتاحة";
     byId("productsCount").textContent = list.length === 1 ? "صنف واحد" : `${list.length} أصناف`;
 
     if (!list.length) {
@@ -110,16 +166,22 @@ function renderProducts() {
     window.lucide?.createIcons();
 }
 
-function renderCategoryCounts() {
-    document.querySelectorAll("#categories .category").forEach(button => {
-        const key = button.dataset.category;
+// "الكل", the subscriptions, then the categories that have something for sale.
+function renderCategories(serverCategories) {
+    const keys = ["all", "subscriptions", ...serverCategories.map(({ id }) => String(id))];
+    if (!keys.includes(selectedCategory)) selectedCategory = "all";
+
+    byId("categories").innerHTML = keys.map(key => {
+        const active = key === selectedCategory;
         const count = key === "all"
             ? products.length
             : products.filter(product => product.category === key).length;
 
-        button.querySelector(".category-count")?.remove();
-        button.insertAdjacentHTML("beforeend", ` <span class="category-count">${count}</span>`);
-    });
+        return `
+        <button type="button" class="category${active ? " active" : ""}" data-category="${key}"
+            aria-pressed="${active}">${key === "all" ? "الكل" : escapeText(categoryTitles[key])}
+            <span class="category-count">${count}</span></button>`;
+    }).join("");
 }
 
 // Updates the "in cart" badges without re-rendering the grid.
@@ -426,7 +488,17 @@ function selectCategory(button) {
 }
 
 function bindPosEvents() {
+    // Prices and quantities change during the day: refresh on coming back.
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && Date.now() - productsLoadedAt > PRODUCTS_FRESH_MS) loadProducts();
+    });
+
     byId("productsGrid").addEventListener("click", event => {
+        if (event.target.closest("#retryProducts")) {
+            loadProducts();
+            return;
+        }
+
         const card = event.target.closest(".product-card");
         if (!card || card.disabled) return;
 
@@ -564,6 +636,5 @@ function watchStub() {
 
 bindPosEvents();
 watchStub();
-renderCategoryCounts();
-renderProducts();
 renderCart();
+madarUserReady.then(loadProducts);

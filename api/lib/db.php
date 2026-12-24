@@ -54,6 +54,16 @@ function db_transaction(callable $work): mixed
     }
 }
 
+/** A transaction that replies with the message when $work calls refuse(). */
+function transact(callable $work): mixed
+{
+    try {
+        return db_transaction($work);
+    } catch (Refusal $e) {
+        send_error($e->getMessage(), $e->getCode(), $e->replyCode);
+    }
+}
+
 function is_duplicate_key(PDOException $e): bool
 {
     return ($e->errorInfo[1] ?? null) === 1062;

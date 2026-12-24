@@ -5,7 +5,7 @@
 // madarRecordPurchase, madarLoadStock, madarStockAlerts, madarSaveAll,
 // MADAR_PURCHASE_STATUS, madarIsoDaysAgo, madarDisplayDate) and script.js
 // ($, showToast, emptyState, statusBadge, escapeHtml, formatCurrency,
-// openDialog, closeDialog, refreshStockIndicators, RING_CIRCUMFERENCE).
+// openDialog, closeDialog, RING_CIRCUMFERENCE).
 
 (() => {
 
@@ -426,7 +426,6 @@
 
         closeDialog("purchaseModal");
         reload();
-        refreshStockIndicators(products);
 
         const units = saved.items.reduce((total, item) => total + item.quantity, 0);
         showToast(`تم حفظ ${saved.number}: ${units} وحدة أُضيفت إلى المخزون`);

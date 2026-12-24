@@ -134,7 +134,7 @@ JOIN permissions AS p ON p.code IN (
 )
 WHERE r.code = 'stock';
 
--- Finance: expenses, all invoices and payments, all reports.
+-- Finance: expenses, all invoices and payments, all reports; stock read-only.
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles AS r
@@ -148,6 +148,7 @@ JOIN permissions AS p ON p.code IN (
   'payments.confirm',
   'customers.read',
   'purchases.read',
+  'inventory.read',
   'reports.sales',
   'reports.revenue',
   'reports.subscriptions',

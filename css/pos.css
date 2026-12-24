@@ -153,6 +153,19 @@
     background: #3A2A0E;
 }
 
+.low-tag.is-out,
+[data-theme="dark"] .low-tag.is-out {
+    background: var(--danger);
+    color: var(--surface);
+}
+
+.product-stock {
+    padding-inline: var(--sp-2);
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
 .product-name {
     display: -webkit-box;
     min-height: 2.8em;

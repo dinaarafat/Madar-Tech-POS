@@ -33,6 +33,16 @@ const MADAR_USER_KEY = "madarSession";
 const madarCanOpen = (screen, permissions = madarCurrentUser()?.permissions ?? []) =>
     MADAR_SCREENS[screen]?.permissions.some(code => permissions.includes(code)) ?? false;
 
+// What the user may do inside a page. For showing only: the server checks too.
+const madarCan = (...codes) => {
+    const permissions = madarCurrentUser()?.permissions ?? [];
+    return codes.every(code => permissions.includes(code));
+};
+
+// Resolves with the user once the server confirms the session and the page is allowed.
+let madarResolveUser;
+const madarUserReady = new Promise(resolve => { madarResolveUser = resolve; });
+
 // "html/pos.html" -> "pos"; null for a page that is not a screen.
 const madarScreenOf = path =>
     Object.keys(MADAR_SCREENS).find(key => MADAR_SCREENS[key].path === path) ?? null;
@@ -227,6 +237,7 @@ async function madarSignOut() {
 
         const screen = madarScreenOf(page);
         if (screen && !madarCanOpen(screen)) showDenied(user);
+        else madarResolveUser(user);
 
         document.dispatchEvent(new CustomEvent("madar:user", { detail: user }));
         root.classList.remove("auth-checking");

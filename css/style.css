@@ -4919,3 +4919,110 @@ fieldset.segmented {
     size: 80mm 200mm;
     margin: 4mm;
 }
+
+/* ----- Inventory: categories dialog ----- */
+
+.category-add,
+.category-row form {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+}
+
+.category-add {
+    margin-top: var(--sp-5);
+}
+
+.category-add .input,
+.category-row .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.category-list {
+    display: grid;
+    gap: var(--sp-2);
+    margin-top: var(--sp-5);
+    padding: 0;
+    list-style: none;
+}
+
+.category-row small {
+    min-width: 72px;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+}
+
+.category-row button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+/* ----- Inventory: Excel import ----- */
+
+.modal-xl {
+    width: min(920px, 100%);
+}
+
+.import-step .dropzone,
+.import-step .chips {
+    margin-top: var(--sp-5);
+}
+
+.import-table {
+    max-height: 46dvh;
+    overflow: auto;
+}
+
+.import-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+}
+
+.import-change {
+    display: block;
+    font-size: var(--fs-sm);
+    white-space: normal;
+}
+
+.import-change.is-error,
+.import-note.is-error {
+    color: var(--danger);
+}
+
+.import-note {
+    margin-top: var(--sp-4);
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+}
+
+.suggested {
+    padding: 1px 8px;
+    border-radius: var(--r-pill);
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* ----- Inventory: product form and list ----- */
+
+/* A hint under one field does not push its neighbour's input down. */
+#productForm .field,
+#movementForm .field {
+    align-content: start;
+}
+
+/* Long category and SKU wrap instead of pushing the row's menu out. */
+#productsTableBody .cell-product small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#confirmImportBtn:disabled {
+    opacity: .45;
+    box-shadow: none;
+    cursor: not-allowed;
+}

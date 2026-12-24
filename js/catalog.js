@@ -1,7 +1,9 @@
 "use strict";
 
-// The one product catalog, shared by the cashier (pos.js) and the
-// inventory demo data (inventory.js). Image paths are relative to html/.
+// The subscription plans the cashier sells, and the sample products behind the
+// demo data of the screens not on the server yet (dashboard, purchases,
+// customers, invoices, reports). The real products are in the database
+// (api/products.php). Image paths are relative to html/.
 // One numeric price per item; every label is built from it.
 // alias: extra search words, so Latin-named items can be found by typing Arabic.
 const MADAR_CATALOG = [
@@ -50,9 +52,9 @@ const MADAR_CATEGORY_TITLES = {
 };
 
 // ========================================
-// Stock: the inventory's products and movements in localStorage.
-// Every page reads stock from here: the inventory screen, the cashier,
-// the dashboard, the notifications and the sidebar counter.
+// Demo stock in localStorage, for the dashboard, purchases and reports only,
+// until each is on the server. The inventory screen, the cashier, the bell and
+// the sidebar counter read the real stock from the server.
 // ========================================
 
 const MADAR_PRODUCTS_KEY = "madarProducts";
@@ -209,39 +211,6 @@ function madarStockAlerts(products = madarLoadStock().products) {
         .filter(product => madarStockState(product) !== "available")
         .sort((a, b) => a.quantity - b.quantity);
 }
-
-// ========================================
-// The cashier sells what the inventory holds: names, prices and photos
-// edited in the inventory replace the catalog's, and products added there
-// join the catalog. A product unknown to the cashier's categories is listed
-// under "الكل" only.
-// ========================================
-
-(function applyStockToCatalog() {
-    const categoryKeys = Object.fromEntries(
-        Object.entries(MADAR_CATEGORY_TITLES).map(([key, title]) => [title, key]));
-
-    for (const stored of madarLoadStock().products) {
-        const lowStock = madarStockState(stored) !== "available";
-        const item = MADAR_CATALOG.find(entry => entry.id === stored.id);
-
-        if (item) {
-            item.name = stored.name;
-            item.price = stored.price;
-            item.image = stored.image || "";
-            item.lowStock = lowStock;
-        } else {
-            MADAR_CATALOG.push({
-                id: stored.id,
-                name: stored.name,
-                category: categoryKeys[stored.category] ?? "other",
-                price: stored.price,
-                image: stored.image || "",
-                lowStock
-            });
-        }
-    }
-})();
 
 // ========================================
 // Customers and their subscriptions in localStorage, shared by the
@@ -880,8 +849,7 @@ function madarLoadExpenses() {
 
 // ========================================
 // Settings and the settings change log. Users live on the server (api/users.php).
-// Prices of the three plans saved here replace the catalog's, as the
-// inventory's product prices do above.
+// Prices of the three plans saved here replace the catalog's.
 // ========================================
 
 const MADAR_SETTINGS_KEY = "madarSettings";

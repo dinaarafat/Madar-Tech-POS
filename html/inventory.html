@@ -33,6 +33,7 @@
     <script defer src="../js/catalog.js"></script>
     <script defer src="../js/script.js"></script>
     <script defer src="../js/inventory.js"></script>
+    <script defer src="../js/inventory-excel.js"></script>
 </head>
 
 <body>
@@ -214,25 +215,43 @@
                     </div>
 
                     <div class="page-actions">
-                        <div class="menu" id="pageMenu">
+                        <!-- data-needs: shown only with these permissions (inventory.js) -->
+                        <div class="menu" id="pageMenu" data-needs="products.manage" hidden>
                             <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
                                 aria-label="خيارات الصفحة">
                                 <i data-lucide="ellipsis"></i>
                             </button>
                             <div class="menu-list" role="menu" hidden>
-                                <button type="button" class="menu-item danger" role="menuitem" id="clearDemoBtn">
-                                    <i data-lucide="eraser"></i>
-                                    مسح البيانات التجريبية
+                                <button type="button" class="menu-item" role="menuitem" id="categoriesBtn">
+                                    <i data-lucide="tags"></i>
+                                    إدارة التصنيفات
+                                </button>
+                                <button type="button" class="menu-item" role="menuitem" data-excel-template>
+                                    <i data-lucide="download"></i>
+                                    تحميل قالب Excel
                                 </button>
                             </div>
                         </div>
 
-                        <button type="button" class="btn btn-secondary" id="newMovementBtn">
+                        <button type="button" class="btn btn-secondary" id="exportBtn">
+                            <i data-lucide="file-down"></i>
+                            <span>تصدير إلى Excel</span>
+                        </button>
+
+                        <button type="button" class="btn btn-secondary" id="importBtn"
+                            data-needs="products.manage inventory.count.manage" hidden>
+                            <i data-lucide="file-up"></i>
+                            <span>استيراد من Excel</span>
+                        </button>
+
+                        <button type="button" class="btn btn-secondary" id="newMovementBtn"
+                            data-needs="inventory.operations.manage inventory.count.manage" hidden>
                             <i data-lucide="arrow-left-right"></i>
                             <span>تسجيل حركة مخزون</span>
                         </button>
 
-                        <button type="button" class="btn btn-primary" id="newProductBtn">
+                        <button type="button" class="btn btn-primary" id="newProductBtn"
+                            data-needs="products.manage" hidden>
                             <i data-lucide="plus"></i>
                             <span>منتج جديد</span>
                         </button>
@@ -330,22 +349,13 @@
                                 <label class="search" for="productSearch">
                                     <i data-lucide="search"></i>
                                     <span class="sr-only">بحث عن منتج</span>
-                                    <input type="search" id="productSearch" placeholder="ابحث باسم المنتج"
+                                    <input type="search" id="productSearch" placeholder="ابحث بالاسم أو SKU"
                                         autocomplete="off">
                                 </label>
 
                                 <label class="sr-only" for="categoryFilter">التصنيف</label>
                                 <select class="select" id="categoryFilter">
                                     <option value="">كل التصنيفات</option>
-                                    <option value="المشروبات الساخنة">المشروبات الساخنة</option>
-                                    <option value="المشروبات الباردة">المشروبات الباردة</option>
-                                    <option value="الشيبس">الشيبس</option>
-                                    <option value="الشوكولاتة والحلويات">الشوكولاتة والحلويات</option>
-                                    <option value="الإندومي">الإندومي</option>
-                                    <option value="الوجبات">الوجبات</option>
-                                    <option value="الحلويات">الحلويات</option>
-                                    <option value="الإضافات">الإضافات</option>
-                                    <option value="أخرى">أخرى</option>
                                 </select>
 
                                 <label class="sr-only" for="stockFilter">حالة المخزون</label>
@@ -354,6 +364,8 @@
                                     <option value="available">متوفر</option>
                                     <option value="low">قارب على النفاد</option>
                                     <option value="out">نافد</option>
+                                    <option value="none">بلا مخزون</option>
+                                    <option value="disabled">معطّلة</option>
                                 </select>
                             </div>
 
@@ -397,6 +409,10 @@
 
                                     <tbody id="movementTableBody"></tbody>
                                 </table>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" id="moreMovementsBtn" hidden>عرض حركات أقدم</button>
                             </div>
                         </div>
 
@@ -463,42 +479,61 @@
                 <div class="form-grid">
                     <label class="field field-full" for="productName">
                         <span>اسم المنتج</span>
-                        <input class="input" type="text" id="productName" placeholder="مثال: قهوة تركية" required>
+                        <input class="input" type="text" id="productName" maxlength="150" placeholder="مثال: قهوة تركية" required>
+                    </label>
+
+                    <label class="field" for="productKind">
+                        <span>النوع</span>
+                        <select class="select" id="productKind" required>
+                            <option value="ready">جاهز</option>
+                            <option value="drink">مشروب</option>
+                            <option value="supply">مادة مشروبات</option>
+                        </select>
+                        <small class="field-hint" id="kindHint"></small>
                     </label>
 
                     <label class="field" for="productCategory">
                         <span>التصنيف</span>
                         <select class="select" id="productCategory" required>
                             <option value="">اختر التصنيف</option>
-                            <option value="المشروبات الساخنة">المشروبات الساخنة</option>
-                            <option value="المشروبات الباردة">المشروبات الباردة</option>
-                            <option value="الشيبس">الشيبس</option>
-                            <option value="الشوكولاتة والحلويات">الشوكولاتة والحلويات</option>
-                            <option value="الإندومي">الإندومي</option>
-                            <option value="الوجبات">الوجبات</option>
-                            <option value="الحلويات">الحلويات</option>
-                            <option value="الإضافات">الإضافات</option>
-                            <option value="أخرى">أخرى</option>
                         </select>
                     </label>
 
                     <label class="field" for="productPrice">
                         <span>سعر البيع (₪)</span>
-                        <input class="input" type="number" id="productPrice" min="0.01" step="0.01"
+                        <input class="input" type="number" id="productPrice" min="0.01" max="99999" step="0.01"
                             placeholder="0.00" inputmode="decimal" required>
+                    </label>
+
+                    <label class="field" for="productUnit" hidden>
+                        <span>الوحدة</span>
+                        <input class="input" type="text" id="productUnit" maxlength="40" placeholder="كغ، علبة، حبة" required>
                     </label>
 
                     <label class="field" for="productQuantity">
                         <span>الكمية الحالية</span>
-                        <input class="input" type="number" id="productQuantity" min="0" step="1"
-                            placeholder="0" inputmode="numeric" required>
+                        <input class="input" type="number" id="productQuantity" min="0" max="999999" step="1"
+                            placeholder="0" inputmode="decimal" required>
                         <small class="field-hint" id="quantityHint" hidden>تتغير الكمية من "تسجيل حركة مخزون" فقط.</small>
                     </label>
 
                     <label class="field" for="productMinimum">
                         <span>حد التنبيه الأدنى</span>
-                        <input class="input" type="number" id="productMinimum" min="0" step="1" value="5"
-                            inputmode="numeric" required>
+                        <input class="input" type="number" id="productMinimum" min="0" max="999999" step="1" value="10"
+                            inputmode="decimal" required>
+                    </label>
+
+                    <label class="field" for="productSku">
+                        <span>رمز SKU <small class="field-optional">اختياري</small></span>
+                        <input class="input" type="text" id="productSku" dir="ltr" maxlength="80"
+                            placeholder="kitkat-dark" autocomplete="off">
+                        <small class="field-hint">أو الباركود. إن تركته فارغاً يولّده النظام.</small>
+                    </label>
+
+                    <label class="field" for="productAlias">
+                        <span>كلمات بحث <small class="field-optional">اختيارية</small></span>
+                        <input class="input" type="text" id="productAlias" maxlength="150" placeholder="كيت كات">
+                        <small class="field-hint">تساعد الكاشير على إيجاد المنتج.</small>
                     </label>
 
                     <!-- Product photo: optional. Saved by saveProductImage() in inventory.js -->
@@ -542,7 +577,7 @@
                         <i data-lucide="check"></i>
                         حفظ المنتج
                     </button>
-                    <button type="reset" class="btn btn-secondary" data-dialog-close>إلغاء</button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
                 </div>
 
             </form>
@@ -559,7 +594,7 @@
             </button>
 
             <h2 id="movementModalTitle">تسجيل حركة مخزون</h2>
-            <p class="modal-lead">الشراء والمرتجع يزيدان الكمية، والبيع والتالف والاستهلاك الداخلي تنقصها.</p>
+            <p class="modal-lead">الاستهلاك الداخلي والتالف ينقصان الكمية، والجرد يضبطها على ما عددته فعلاً. لا تُعدَّل الحركة بعد تسجيلها.</p>
 
             <form id="movementForm">
 
@@ -575,33 +610,32 @@
                         <span>نوع الحركة</span>
                         <select class="select" id="movementType" required>
                             <option value="">اختر نوع الحركة</option>
-                            <option value="purchase">وارد (شراء)</option>
-                            <option value="sale">مباع</option>
-                            <option value="return">مرتجع</option>
+                            <option value="internal_consumption">استهلاك داخلي</option>
                             <option value="damaged">تالف</option>
-                            <option value="internal">استهلاك داخلي</option>
+                            <option value="stock_count">جرد وتسوية</option>
                         </select>
                     </label>
 
                     <label class="field" for="movementQuantity">
-                        <span>الكمية</span>
-                        <input class="input" type="number" id="movementQuantity" min="1" step="1"
-                            placeholder="0" inputmode="numeric" required>
+                        <span id="movementQuantityLabel">الكمية</span>
+                        <input class="input" type="number" id="movementQuantity" min="1" max="999999" step="1"
+                            placeholder="0" inputmode="decimal" required>
+                        <small class="field-hint" id="movementQuantityHint"></small>
                     </label>
 
                     <label class="field" for="movementDate">
                         <span>التاريخ</span>
-                        <input class="input" type="date" id="movementDate" required>
+                        <input class="input" type="date" id="movementDate" min="2020-01-01" required>
                     </label>
 
                     <label class="field" for="movementEmployee">
                         <span>الموظف المسؤول</span>
-                        <input class="input" type="text" id="movementEmployee" placeholder="اسم الموظف" required>
+                        <input class="input" type="text" id="movementEmployee" readonly>
                     </label>
 
                     <label class="field" for="movementNotes">
                         <span>ملاحظات</span>
-                        <input class="input" type="text" id="movementNotes" placeholder="اختياري">
+                        <input class="input" type="text" id="movementNotes" maxlength="255" placeholder="اختياري">
                     </label>
                 </div>
 
@@ -614,6 +648,100 @@
                 </div>
 
             </form>
+        </section>
+    </div>
+
+    <!-- ================= Categories dialog ================= -->
+    <div class="modal-overlay" id="categoriesModal" data-dialog aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="categoriesModalTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="categoriesModalTitle">التصنيفات</h2>
+            <p class="modal-lead">يُحذف التصنيف الفارغ فقط.</p>
+
+            <form class="category-add" id="categoryForm">
+                <label class="sr-only" for="newCategoryName">اسم التصنيف الجديد</label>
+                <input class="input" type="text" id="newCategoryName" maxlength="60" placeholder="تصنيف جديد" required>
+                <button type="submit" class="btn btn-primary">
+                    <i data-lucide="plus"></i>
+                    إضافة
+                </button>
+            </form>
+
+            <ul class="category-list" id="categoryList"></ul>
+        </section>
+    </div>
+
+    <!-- ================= Excel import dialog (inventory-excel.js) ================= -->
+    <div class="modal-overlay" id="importModal" data-dialog aria-hidden="true">
+
+        <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="importModalTitle">استيراد من Excel</h2>
+
+            <!-- Step 1: the file -->
+            <div class="image-field import-step" id="importChoose">
+                <p class="modal-lead">تظهر معاينة أولاً، ولا يتغير شيء قبل أن تؤكد.</p>
+
+                <input type="file" id="importFile" class="sr-only" tabindex="-1" accept=".xlsx,.xls"
+                    aria-label="ملف Excel">
+
+                <label class="dropzone" id="importDropzone" for="importFile" tabindex="0" role="button"
+                    aria-describedby="importFormats importError">
+                    <span class="dropzone-icon" aria-hidden="true"><i data-lucide="file-spreadsheet"></i></span>
+                    <strong>اضغط لاختيار الملف أو اسحبه هنا</strong>
+                    <small id="importFormats">ملف xlsx أو xls، حتى 1000 منتج</small>
+                </label>
+
+                <p class="field-error" id="importError" role="alert" hidden></p>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" data-excel-template>
+                        <i data-lucide="download"></i>
+                        تحميل القالب
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: what the file will do -->
+            <div class="import-step" id="importPreview" hidden>
+                <p class="modal-lead" id="importFileName"></p>
+
+                <div class="chips" id="importFilters" role="group" aria-label="تصفية الصفوف"></div>
+
+                <div class="table-wrapper import-table">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">الصف</th>
+                                <th scope="col">المنتج</th>
+                                <th scope="col">الإجراء</th>
+                                <th scope="col">النوع</th>
+                                <th scope="col">التفاصيل</th>
+                            </tr>
+                        </thead>
+                        <tbody id="importRows"></tbody>
+                    </table>
+                </div>
+
+                <p class="import-note" id="importNote" role="status"></p>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-primary" id="confirmImportBtn">
+                        <i data-lucide="check"></i>
+                        <span id="confirmImportLabel">تأكيد الاستيراد</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="importAgainBtn">اختيار ملف آخر</button>
+                </div>
+            </div>
         </section>
     </div>
 

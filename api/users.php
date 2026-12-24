@@ -145,47 +145,33 @@ function set_active(): never
 // Shared steps
 // ---------------------------------------------------------------------
 
-/** A refusal inside a transaction: rolls it back, then replies with the message. */
-final class Refusal extends RuntimeException
-{
-}
-
-function refuse(string $message, int $status = 422): never
-{
-    throw new Refusal($message, $status);
-}
-
 /** Locks the user in the request's "id" and applies $change. The admin making the change stays active, so one always remains. */
 function change_user(array $admin, callable $change): never
 {
     $id = filter_var(request_body()['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-    try {
-        db_transaction(function () use ($admin, $id, $change): void {
-            // Locked first and in one order, so two admins cannot stop each other at once.
-            $admins = db_query(
-                "SELECT u.id FROM users AS u JOIN roles AS r ON r.id = u.role_id
-                 WHERE r.code = 'admin' AND u.is_active = TRUE ORDER BY u.id FOR UPDATE OF u"
-            )->fetchAll(PDO::FETCH_COLUMN);
-            if (!in_array((int) $admin['id'], array_map(intval(...), $admins), true)) {
-                refuse('ليس لديك صلاحية لهذه العملية.', 403);
-            }
+    transact(function () use ($admin, $id, $change): void {
+        // Locked first and in one order, so two admins cannot stop each other at once.
+        $admins = db_query(
+            "SELECT u.id FROM users AS u JOIN roles AS r ON r.id = u.role_id
+             WHERE r.code = 'admin' AND u.is_active = TRUE ORDER BY u.id FOR UPDATE OF u"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array((int) $admin['id'], array_map(intval(...), $admins), true)) {
+            refuse('ليس لديك صلاحية لهذه العملية.', 403);
+        }
 
-            $user = $id ? db_row(
-                'SELECT u.id, u.username, u.full_name, u.is_active, r.code AS role
-                 FROM users AS u JOIN roles AS r ON r.id = u.role_id
-                 WHERE u.id = ? FOR UPDATE OF u',
-                [$id]
-            ) : null;
-            if (!$user) {
-                refuse('هذا المستخدم غير موجود.', 404);
-            }
+        $user = $id ? db_row(
+            'SELECT u.id, u.username, u.full_name, u.is_active, r.code AS role
+             FROM users AS u JOIN roles AS r ON r.id = u.role_id
+             WHERE u.id = ? FOR UPDATE OF u',
+            [$id]
+        ) : null;
+        if (!$user) {
+            refuse('هذا المستخدم غير موجود.', 404);
+        }
 
-            $change($user);
-        });
-    } catch (Refusal $e) {
-        send_error($e->getMessage(), $e->getCode());
-    }
+        $change($user);
+    });
 
     send_ok(['id' => $id]);
 }

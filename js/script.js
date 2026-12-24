@@ -57,7 +57,7 @@ const PAYMENT_LOGOS = {
     "بنك فلسطين": "assets/images/Payment/bank-palestine.jpg"
 };
 
-// Stock comes from the inventory (catalog.js), the same data on every page.
+// The dashboard's stock: demo data (catalog.js) until the dashboard is on the server.
 const stock = typeof madarLoadStock === "function"
     ? madarLoadStock()
     : { products: [], movements: [] };
@@ -166,7 +166,7 @@ const invoiceRow = ({ id, customer, amount, payment, status }) => `
 const stockAlert = ({ name, quantity, minimum }) => {
     const isOut = quantity === 0;
     const tone = isOut ? "danger" : "warning";
-    const percent = Math.max(4, Math.round((quantity / minimum) * 100));
+    const percent = isOut ? 4 : Math.max(4, Math.round((quantity / minimum) * 100));
 
     return `
     <div class="attention-item">
@@ -517,7 +517,8 @@ function syncThemeToggle() {
 // Indicators on every page: the sidebar counters next to
 // "المنتجات والمخزون" and "الاشتراكات", and the bell, which lists the
 // stock alerts first, then the subscriptions ending within 3 days or
-// ended. inventory.js calls refreshStockIndicators after each change;
+// ended. The stock alerts come from the server (api/products.php);
+// inventory.js calls refreshStockIndicators after each change;
 // customers.js and subscriptions.js call refreshSubscriptionIndicators.
 // =========================
 
@@ -542,10 +543,17 @@ function setNavCount(selector, count, label, countLabel) {
     return navLink;
 }
 
-function refreshStockIndicators(products) {
-    if (typeof madarStockAlerts !== "function") return;
+// alerts: the items at or under their minimum; read from the server when missing.
+async function refreshStockIndicators(alerts) {
+    if (!alerts) {
+        if (!madarCan("inventory.read")) return;
+        try {
+            alerts = await madarApi("products.php?action=alerts", { quiet: true });
+        } catch {
+            return; // The bell keeps what it shows.
+        }
+    }
 
-    const alerts = madarStockAlerts(products ?? madarLoadStock().products);
     const count = alerts.length;
     const navLink = setNavCount('.nav-link[href$="inventory.html"]', count, "المنتجات والمخزون",
         `${count} ${count === 1 ? "تنبيه" : "تنبيهات"}`);
@@ -1058,12 +1066,14 @@ function init() {
     });
     syncMenuState();
     syncThemeToggle();
-    refreshStockIndicators(stock.products);
+    // The inventory screen loads the products itself and sends the alerts.
+    if (madarScreenOf(madarPagePath()) !== "inventory") {
+        madarUserReady.then(() => refreshStockIndicators());
+    }
     refreshSubscriptionIndicators();
 
-    // Another tab changed the stock or the customers.
+    // Another tab changed the customers.
     window.addEventListener("storage", event => {
-        if (event.key === "madarProducts") refreshStockIndicators();
         if (event.key === "madarCustomers") refreshSubscriptionIndicators();
     });
 

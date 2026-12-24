@@ -5,7 +5,8 @@
 //   await madarApi("users.php?action=create", { body: { name } });
 // Returns the reply's data. On failure it shows the message in a toast and
 // throws; { quiet: true } leaves showing it to the caller. A lost session
-// goes to the sign-in page. A request with a body is a POST.
+// goes to the sign-in page. A request with a body is a POST; a FormData body
+// is sent as it is, for files.
 
 // The project root, from this file's own address (js/api.js).
 const MADAR_ROOT = new URL("../", document.currentScript.src);
@@ -28,7 +29,12 @@ function madarGoToLogin(params = {}) {
     location.replace(url);
 }
 
+// "assets/images/Products/m&m 1.jpeg", as the database keeps it -> a full address.
+const madarAssetUrl = path =>
+    path ? new URL(path.split("/").map(encodeURIComponent).join("/"), MADAR_ROOT).href : "";
+
 async function madarApi(path, { method, body, quiet = false } = {}) {
+    const isForm = body instanceof FormData;
     const verb = method ?? (body === undefined ? "GET" : "POST");
     let response = null;
     let reply = null;
@@ -40,9 +46,9 @@ async function madarApi(path, { method, body, quiet = false } = {}) {
             cache: "no-store",
             headers: {
                 "X-Requested-With": "madar",
-                ...(body === undefined ? {} : { "Content-Type": "application/json" })
+                ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" })
             },
-            body: body === undefined ? undefined : JSON.stringify(body)
+            body: body === undefined || isForm ? body : JSON.stringify(body)
         });
         reply = await response.json();
     } catch {
