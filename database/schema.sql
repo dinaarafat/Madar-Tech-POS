@@ -246,6 +246,8 @@ CREATE TABLE payment_methods (
 CREATE TABLE invoices (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   invoice_no VARCHAR(40) NOT NULL,
+  -- Made by the browser for each sale, so a retry never sells twice.
+  request_key CHAR(36) NULL,
   invoice_type ENUM('cafe', 'subscription') NOT NULL,
   customer_id BIGINT UNSIGNED NOT NULL,
   created_by BIGINT UNSIGNED NOT NULL,
@@ -264,6 +266,7 @@ CREATE TABLE invoices (
   cancel_reason VARCHAR(255) NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_invoices_invoice_no (invoice_no),
+  UNIQUE KEY uq_invoices_request_key (request_key),
   KEY ix_invoices_customer_created (customer_id, created_at),
   KEY ix_invoices_status_created (status, created_at),
   KEY ix_invoices_type_created (invoice_type, created_at),

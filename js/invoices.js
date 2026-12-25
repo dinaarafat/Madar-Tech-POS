@@ -1,47 +1,112 @@
 "use strict";
 
-// Invoices screen: the cashier's invoices and the demo set (catalog.js),
-// filters, totals, and the selected invoice's thermal receipt.
-// Depends on catalog.js (madarLoadInvoices, madarSetInvoiceStatus,
-// madarClearDemoInvoices, MADAR_INVOICE_STATUS) and script.js ($, showToast,
-// emptyState, statusBadge, escapeHtml, formatCurrency, paymentCell,
+// Invoices screen: the invoices the user may see (api/invoices.php), filters,
+// totals, the selected invoice's receipt, and cancelling for the admin.
+// Depends on api.js, auth.js, catalog.js (MADAR_INVOICE_STATUS, madarIsoDaysAgo,
+// madarFetchSettings) and script.js ($, showToast, emptyState, statusBadge,
+// escapeHtml, formatCurrency, paymentCell, openDialog, closeDialog,
 // madarReceipt, madarInvoiceWhen, madarPrintReceipt, RING_CIRCUMFERENCE).
 
 (() => {
 
     let invoices = [];
     let statusFilter = "";
-    let selectedNumber = null;
+    let selectedId = null;
+    let counts = { all: 0, paid: 0, cancelled: 0 };
+    let amount = 0;
+    let hasMore = false;
+    let loadError = "";
+    let turn = 0;
+    let cancellingId = null;
+
+    const SEARCH_DELAY_MS = 250;
+    const TYPE_LABELS = { cafe: "كافيه", subscription: "اشتراك" };
 
     const REVEAL_QUERY = window.matchMedia("(max-width: 1280px)");
 
     const invoiceWord = n => (n === 1 ? "فاتورة واحدة" : n === 2 ? "فاتورتان" : n <= 10 ? `${n} فواتير` : `${n} فاتورة`);
 
     // ========================================
-    // Periods (the week starts on Saturday, as on the dashboard)
+    // Loading
     // ========================================
 
-    function periodStart(period) {
-        const start = new Date();
-        start.setHours(0, 0, 0, 0);
-
-        if (period === "week") start.setDate(start.getDate() - ((start.getDay() + 1) % 7));
-        if (period === "month") start.setDate(1);
-
-        return start;
+    // The dates of the chosen period; the week starts on Saturday.
+    function dateRange() {
+        const now = new Date();
+        switch ($("dateFilter").value) {
+            case "today": return { from: madarIsoDaysAgo(0) };
+            case "week": return { from: madarIsoDaysAgo((now.getDay() + 1) % 7) };
+            case "month": return { from: madarIsoDaysAgo(now.getDate() - 1) };
+            case "custom": return { from: $("dateFrom").value, to: $("dateTo").value };
+            default: return {};
+        }
     }
 
-    const createdTime = invoice => (invoice.createdAt ? new Date(invoice.createdAt).getTime() : NaN);
+    const filters = () => ({
+        ...dateRange(),
+        status: statusFilter,
+        type: $("typeFilter").value,
+        payment: $("paymentFilter").value,
+        user: $("employeeFilter").value,
+        q: $("invoiceSearch").value.trim()
+    });
 
-    function inPeriod(invoice, period) {
-        if (period === "all") return true;
-        const time = createdTime(invoice);
-        return Number.isFinite(time) && time >= periodStart(period).getTime();
+    async function loadInvoices({ more = false } = {}) {
+        const current = ++turn;
+        const query = new URLSearchParams({ action: "list" });
+        for (const [key, value] of Object.entries(filters())) if (value) query.set(key, value);
+        if (more) query.set("before", invoices.at(-1).id);
+
+        $("moreInvoices").disabled = true;
+        try {
+            const data = await madarApi(`invoices.php?${query}`, { quiet: true });
+            if (current !== turn) return;   // The filters changed meanwhile.
+            invoices = more ? [...invoices, ...data.items] : data.items;
+            counts = data.counts;
+            amount = data.amount;
+            hasMore = data.more;
+            loadError = "";
+        } catch (error) {
+            if (current !== turn) return;
+            if (more) {
+                showToast(error.message, "error");
+            } else {
+                invoices = [];
+                hasMore = false;
+                loadError = error.message;
+            }
+        }
+        $("moreInvoices").disabled = false;
+        renderTable();
     }
 
-    // Money that came in: refunded and pending invoices are left out.
-    const collected = list => list.filter(invoice => invoice.status === "paid");
-    const sum = list => list.reduce((total, invoice) => total + invoice.total, 0);
+    async function loadSummary() {
+        try {
+            const summary = await madarApi("invoices.php?action=summary", { quiet: true });
+            renderTiles(summary);
+            fillChoices("paymentFilter", summary.payments.map(({ code, name }) => [code, name]));
+            // null: this employee only sees their own invoices.
+            $("employeeFilter").hidden = !summary.employees;
+            fillChoices("employeeFilter", (summary.employees ?? []).map(({ id, name }) => [id, name]));
+        } catch {
+            // The list shows the error.
+        }
+    }
+
+    // Keeps the first option ("الكل") and the current choice.
+    function fillChoices(id, choices) {
+        const select = $(id);
+        const chosen = select.value;
+        select.length = 1;
+        choices.forEach(([value, label]) => select.add(new Option(label, value)));
+        select.value = chosen;
+        if (select.selectedIndex < 0) select.value = "";
+    }
+
+    function reload() {
+        loadSummary();
+        return loadInvoices();
+    }
 
     // ========================================
     // Status tiles
@@ -54,88 +119,67 @@
         ring.style.strokeDasharray = `${length.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`;
     }
 
-    function renderTiles() {
-        const paid = collected(invoices);
-        const today = paid.filter(invoice => inPeriod(invoice, "today"));
-        const week = paid.filter(invoice => inPeriod(invoice, "week"));
-        const month = paid.filter(invoice => inPeriod(invoice, "month"));
-        const pending = invoices.filter(invoice => invoice.status === "pending");
+    function renderTiles({ today, week, month, cancelled, total }) {
+        const average = month.count ? month.amount / month.count : 0;
 
-        const todayTotal = sum(today);
-        const weekTotal = sum(week);
-        const monthTotal = sum(month);
-        const average = month.length ? monthTotal / month.length : 0;
-        const largest = Math.max(0, ...month.map(invoice => invoice.total));
+        $("todayTotal").textContent = formatCurrency(today.amount);
+        $("todayCaption").textContent = today.count ? `${invoiceWord(today.count)} مدفوعة` : "لا فواتير مدفوعة بعد";
 
-        $("todayTotal").textContent = formatCurrency(todayTotal);
-        $("todayCaption").textContent = today.length ? `${invoiceWord(today.length)} مدفوعة` : "لا فواتير مدفوعة بعد";
-
-        $("weekTotal").textContent = formatCurrency(weekTotal);
-        $("weekCaption").textContent = `${invoiceWord(week.length)} منذ السبت`;
+        $("weekTotal").textContent = formatCurrency(week.amount);
+        $("weekCaption").textContent = `${invoiceWord(week.count)} منذ السبت`;
 
         $("averageInvoice").textContent = formatCurrency(Math.round(average * 100) / 100);
-        $("averageCaption").textContent = month.length ? `أكبر فاتورة هذا الشهر ${formatCurrency(largest)}` : "لا فواتير هذا الشهر";
+        $("averageCaption").textContent = month.count ? `أكبر فاتورة هذا الشهر ${formatCurrency(month.largest)}` : "لا فواتير هذا الشهر";
 
-        $("pendingCount").textContent = pending.length;
-        $("pendingCaption").textContent = pending.length ? `${formatCurrency(sum(pending))} لم تُحصَّل بعد` : "كل الفواتير محصّلة";
+        $("cancelledCount").textContent = cancelled.count;
+        $("cancelledCaption").textContent = cancelled.count ? `بقيمة ${formatCurrency(cancelled.amount)}` : "لا فواتير ملغاة";
 
-        setRing("today", weekTotal ? todayTotal / weekTotal : 0);
-        setRing("week", monthTotal ? weekTotal / monthTotal : 0);
-        setRing("average", largest ? average / largest : 0);
-        setRing("pending", invoices.length ? pending.length / invoices.length : 0);
-
-        $("clearDemoInvoicesBtn").disabled = !invoices.some(invoice => invoice.isDemo);
+        setRing("today", week.amount ? today.amount / week.amount : 0);
+        setRing("week", month.amount ? week.amount / month.amount : 0);
+        setRing("average", month.largest ? average / month.largest : 0);
+        setRing("cancelled", total ? cancelled.count / total : 0);
     }
 
     // ========================================
     // Table
     // ========================================
 
-    function filtered({ ignoreStatus = false } = {}) {
-        const search = $("invoiceSearch").value.trim().toLocaleLowerCase("ar");
-        const payment = $("paymentFilter").value;
-        const period = $("dateFilter").value;
-
-        return invoices.filter(invoice =>
-            (ignoreStatus || !statusFilter || invoice.status === statusFilter) &&
-            (!payment || invoice.payment === payment) &&
-            inPeriod(invoice, period) &&
-            `${invoice.number} ${invoice.customer || "عميل نقدي"} ${invoice.phone || ""}`
-                .toLocaleLowerCase("ar").includes(search));
-    }
-
     // "قهوة ×2، Kinder"
     const itemsSummary = invoice =>
         invoice.items.map(item => (item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name)).join("، ");
+
+    const canCancel = invoice =>
+        invoice.status === "paid" && invoice.type === "cafe" && madarCan("invoices.cancel");
 
     function invoiceRow(invoice) {
         const status = MADAR_INVOICE_STATUS[invoice.status];
         const number = escapeHtml(invoice.number);
         const summary = escapeHtml(itemsSummary(invoice));
-        const selected = invoice.number === selectedNumber;
+        const selected = invoice.id === selectedId;
+        const canPrint = madarCan("invoices.reprint");
 
         const actions = [
             ["view", "receipt-text", "عرض الإيصال"],
-            ["print", "printer", "إعادة الطباعة"],
-            ["pdf", "file-down", "تحميل PDF"],
-            invoice.status === "pending" ? ["paid", "circle-check", "تحديد كمدفوعة"] : null,
-            invoice.status === "paid" ? ["refund", "undo-2", "تحديد كمستردة", "danger"] : null
+            canPrint ? ["print", "printer", "إعادة الطباعة"] : null,
+            canPrint ? ["pdf", "file-down", "تحميل PDF"] : null,
+            canCancel(invoice) ? ["cancel", "ban", "إلغاء الفاتورة", "danger"] : null
         ].filter(Boolean);
 
         return `
-            <tr data-number="${number}" tabindex="0" class="${selected ? "is-selected" : ""}"${selected ? ' aria-current="true"' : ""}>
+            <tr data-id="${invoice.id}" tabindex="0" class="${selected ? "is-selected" : ""}"${selected ? ' aria-current="true"' : ""}>
                 <td>
                     <div class="cell-product">
                         <span>
                             <strong><bdi>${number}</bdi></strong>
                             <small><bdi>${escapeHtml(madarInvoiceWhen(invoice))}</bdi></small>
+                            <small>${TYPE_LABELS[invoice.type]}، ${escapeHtml(invoice.cashier)}</small>
                         </span>
                     </div>
                 </td>
                 <td>
                     <div class="cell-product">
                         <span>
-                            <strong>${invoice.customer ? escapeHtml(invoice.customer) : '<span class="cell-muted">عميل نقدي</span>'}</strong>
+                            <strong>${escapeHtml(invoice.customer)}</strong>
                             <small class="cell-items" title="${summary}">${summary}</small>
                         </span>
                     </div>
@@ -157,7 +201,7 @@
                         <div class="menu-list" role="menu" hidden>
                             ${actions.map(([action, icon, label, tone]) => `
                                 <button type="button" class="menu-item${tone ? ` ${tone}` : ""}" role="menuitem"
-                                    data-action="${action}" data-number="${number}">
+                                    data-action="${action}" data-id="${invoice.id}">
                                     <i data-lucide="${icon}"></i>
                                     ${label}
                                 </button>`).join("")}
@@ -168,11 +212,8 @@
     }
 
     function renderChips() {
-        const scope = filtered({ ignoreStatus: true });
-
         document.querySelectorAll("[data-invoice-count]").forEach(count => {
-            const key = count.dataset.invoiceCount;
-            count.textContent = key === "all" ? scope.length : scope.filter(invoice => invoice.status === key).length;
+            count.textContent = counts[count.dataset.invoiceCount];
         });
 
         document.querySelectorAll("[data-invoice-filter]").forEach(chip => {
@@ -181,31 +222,34 @@
             chip.setAttribute("aria-pressed", String(active));
         });
 
-        $("pendingTile").setAttribute("aria-pressed", String(statusFilter === "pending"));
+        $("cancelledTile").setAttribute("aria-pressed", String(statusFilter === "cancelled"));
     }
 
     function renderTable() {
-        const list = filtered();
         const body = $("invoicesTableBody");
 
         // Keep a receipt on screen: the selected invoice, or the newest shown.
-        if (!list.some(invoice => invoice.number === selectedNumber)) {
-            selectedNumber = list[0]?.number ?? null;
-        }
+        if (!selectedInvoice()) selectedId = invoices[0]?.id ?? null;
 
-        if (list.length) {
-            body.innerHTML = list.map(invoiceRow).join("");
+        if (invoices.length) {
+            body.innerHTML = invoices.map(invoiceRow).join("");
         } else {
-            const message = invoices.length
-                ? emptyState("لا توجد فاتورة مطابقة", "جرّب رقماً أو اسماً آخر، أو اختر «كل التواريخ» و«كل طرق الدفع».")
-                : emptyState("لا توجد فواتير بعد", "ستظهر هنا كل فاتورة تصدرها من الكاشير. ابدأ بـ«فاتورة جديدة».");
+            const isFiltered = Object.values(filters()).some(Boolean);
+            const message = loadError
+                ? emptyState("تعذّر تحميل الفواتير", escapeHtml(loadError))
+                : isFiltered
+                    ? emptyState("لا توجد فاتورة مطابقة", "جرّب رقماً أو اسماً آخر، أو غيّر الفلاتر.")
+                    : emptyState("لا توجد فواتير بعد", "ستظهر هنا كل فاتورة تصدر من الكاشير.");
             body.innerHTML = `<tr class="empty"><td colspan="5">${message}</td></tr>`;
         }
 
-        const total = sum(list.filter(invoice => invoice.status !== "refunded"));
-        $("displayedInvoices").textContent = list.length
-            ? `${invoiceWord(list.length)} · المجموع ${formatCurrency(total)}`
-            : "لا توجد نتائج";
+        const shown = statusFilter ? counts[statusFilter] : counts.all;
+        $("displayedInvoices").textContent = !invoices.length
+            ? "لا توجد نتائج"
+            : statusFilter === "cancelled"
+                ? `${invoiceWord(shown)} ملغاة`
+                : `${invoiceWord(shown)} · المحصّل ${formatCurrency(amount)}`;
+        $("moreInvoices").hidden = !hasMore;
 
         renderChips();
         renderReceipt();
@@ -216,13 +260,16 @@
     // Receipt
     // ========================================
 
-    const selectedInvoice = () => invoices.find(invoice => invoice.number === selectedNumber);
+    const selectedInvoice = () => invoices.find(invoice => invoice.id === selectedId);
 
     function renderReceipt() {
         const invoice = selectedInvoice();
 
-        $("reprintBtn").disabled = !invoice;
-        $("pdfBtn").disabled = !invoice;
+        const canPrint = Boolean(invoice) && madarCan("invoices.reprint");
+
+        $("reprintBtn").disabled = !canPrint;
+        $("pdfBtn").disabled = !canPrint;
+        renderNotes(invoice);
 
         if (!invoice) {
             $("receiptLead").textContent = "اختر فاتورة من الجدول لعرض إيصالها.";
@@ -231,16 +278,30 @@
             return;
         }
 
-        $("receiptLead").textContent = `${invoice.number} · ${invoice.customer || "عميل نقدي"}`;
+        $("receiptLead").textContent = `${invoice.number} · ${invoice.customer}`;
         $("receiptPreview").innerHTML = madarReceipt(invoice);
         $("receiptPrint").innerHTML = madarReceipt(invoice);
     }
 
-    function selectInvoice(number, { reveal = false } = {}) {
-        selectedNumber = number;
+    // What the receipt leaves out: the reasons, and who gave them.
+    function renderNotes(invoice) {
+        const notes = [
+            invoice?.discount ? ["سبب الخصم", `${invoice.discount_reason}، منحه ${invoice.discount_by}`] : null,
+            invoice?.status === "cancelled" ? ["سبب الإلغاء", invoice.cancel_reason] : null,
+            invoice?.status === "cancelled"
+                ? ["ألغاها", `${invoice.cancelled_by}، ${madarInvoiceWhen({ createdAt: invoice.cancelledAt })}`] : null
+        ].filter(Boolean);
 
-        document.querySelectorAll("#invoicesTableBody tr[data-number]").forEach(row => {
-            const active = row.dataset.number === number;
+        $("invoiceNotes").hidden = !notes.length;
+        $("invoiceNotes").innerHTML = notes
+            .map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
+    }
+
+    function selectInvoice(id, { reveal = false } = {}) {
+        selectedId = id;
+
+        document.querySelectorAll("#invoicesTableBody tr[data-id]").forEach(row => {
+            const active = Number(row.dataset.id) === id;
             row.classList.toggle("is-selected", active);
             if (active) row.setAttribute("aria-current", "true");
             else row.removeAttribute("aria-current");
@@ -259,40 +320,54 @@
         if (!invoice) return;
 
         if (asPdf) showToast("اختر «حفظ بصيغة PDF» في نافذة الطباعة لتحميل الإيصال.", "info");
-        madarPrintReceipt(`فاتورة ${invoice.number.replace("#", "")}`);
+        madarPrintReceipt(`فاتورة ${invoice.number}`);
     }
 
     // ========================================
-    // Status changes
+    // Cancelling (admin)
     // ========================================
 
-    function setStatus(number, status, message, undoStatus) {
-        if (!madarSetInvoiceStatus(number, status)) {
-            showToast("تعذّر حفظ التغيير. قد تكون مساحة التخزين ممتلئة.", "error");
+    function openCancel(id) {
+        const invoice = invoices.find(item => item.id === id);
+        if (!invoice) return;
+
+        cancellingId = id;
+        $("cancelForm").reset();
+        showCancelError("");
+        $("cancelTitle").textContent = `إلغاء الفاتورة ${invoice.number}`;
+        $("cancelLead").textContent = `ترجع كميات أصنافها إلى المخزون. أعد ${formatCurrency(invoice.total)} إلى ${invoice.customer} (${invoice.payment}) بنفسك. لا تراجع بعد الإلغاء.`;
+        openDialog("cancelModal");
+    }
+
+    function showCancelError(message) {
+        $("cancelReasonField").classList.toggle("is-invalid", Boolean(message));
+        $("cancelError").textContent = message;
+        $("cancelError").hidden = !message;
+    }
+
+    async function submitCancel(event) {
+        event.preventDefault();
+        if ($("cancelSubmit").disabled) return;
+
+        const reason = $("cancelReason").value.trim();
+        if (!reason) {
+            showCancelError("اكتب سبب الإلغاء.");
+            $("cancelReason").focus();
             return;
         }
 
-        reload();
-
-        showToast(message, "success", undoStatus ? {
-            label: "تراجع",
-            onClick: () => {
-                madarSetInvoiceStatus(number, undoStatus);
-                reload();
-            }
-        } : undefined);
-    }
-
-    function refund(number) {
-        const confirmed = confirm(`تحديد الفاتورة ${number} كمستردة؟\nستُستثنى من إجماليات المبيعات.`);
-        if (!confirmed) return;
-        setStatus(number, "refunded", `تم تحديد الفاتورة ${number} كمستردة`, "paid");
-    }
-
-    function reload() {
-        invoices = madarLoadInvoices();
-        renderTiles();
-        renderTable();
+        $("cancelSubmit").disabled = true;
+        try {
+            const invoice = await madarApi("invoices.php?action=cancel", { body: { id: cancellingId, reason }, quiet: true });
+            closeDialog("cancelModal");
+            selectedId = invoice.id;
+            showToast(`أُلغيت الفاتورة ${invoice.number} ورجعت الكميات إلى المخزون`);
+            await reload();
+        } catch (error) {
+            showCancelError(error.message);
+        } finally {
+            $("cancelSubmit").disabled = false;
+        }
     }
 
     // ========================================
@@ -304,67 +379,73 @@
             const button = event.target.closest("[data-action]");
 
             if (!button) {
-                const row = event.target.closest("tr[data-number]");
-                if (row && !event.target.closest(".menu")) selectInvoice(row.dataset.number, { reveal: true });
+                const row = event.target.closest("tr[data-id]");
+                if (row && !event.target.closest(".menu")) selectInvoice(Number(row.dataset.id), { reveal: true });
                 return;
             }
 
-            const { action, number } = button.dataset;
+            const { action } = button.dataset;
+            const id = Number(button.dataset.id);
 
-            if (action === "view") selectInvoice(number, { reveal: true });
+            if (action === "view") selectInvoice(id, { reveal: true });
             if (action === "print" || action === "pdf") {
-                selectInvoice(number);
+                selectInvoice(id);
                 printSelected(action === "pdf");
             }
-            if (action === "paid") setStatus(number, "paid", `تم تسجيل دفع الفاتورة ${number}`, "pending");
-            if (action === "refund") refund(number);
+            if (action === "cancel") openCancel(id);
         });
 
         $("invoicesTableBody").addEventListener("keydown", event => {
-            const row = event.target.closest?.("tr[data-number]");
+            const row = event.target.closest?.("tr[data-id]");
             if (!row || event.target !== row || (event.key !== "Enter" && event.key !== " ")) return;
             event.preventDefault();
-            selectInvoice(row.dataset.number, { reveal: true });
+            selectInvoice(Number(row.dataset.id), { reveal: true });
         });
 
         document.querySelectorAll("[data-invoice-filter]").forEach(chip => {
             chip.addEventListener("click", () => {
                 statusFilter = chip.dataset.invoiceFilter;
-                renderTable();
+                loadInvoices();
             });
         });
 
-        $("pendingTile").addEventListener("click", () => {
-            statusFilter = statusFilter === "pending" ? "" : "pending";
-            renderTable();
+        $("cancelledTile").addEventListener("click", () => {
+            statusFilter = statusFilter === "cancelled" ? "" : "cancelled";
+            loadInvoices();
         });
 
-        $("invoiceSearch").addEventListener("input", renderTable);
-        $("paymentFilter").addEventListener("change", renderTable);
-        $("dateFilter").addEventListener("change", renderTable);
+        let searchTimer = 0;
+        $("invoiceSearch").addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadInvoices, SEARCH_DELAY_MS);
+        });
+        ["paymentFilter", "typeFilter", "employeeFilter", "dateFilter", "dateFrom", "dateTo"].forEach(id => {
+            $(id).addEventListener("change", () => {
+                $("dateRange").hidden = $("dateFilter").value !== "custom";
+                loadInvoices();
+            });
+        });
+        $("moreInvoices").addEventListener("click", () => loadInvoices({ more: true }));
 
         $("reprintBtn").addEventListener("click", () => printSelected(false));
         $("pdfBtn").addEventListener("click", () => printSelected(true));
 
-        $("clearDemoInvoicesBtn").addEventListener("click", () => {
-            const confirmed = confirm("مسح الفواتير التجريبية؟\nفواتير الكاشير تبقى كما هي.");
-            if (!confirmed) return;
+        $("cancelForm").addEventListener("submit", submitCancel);
 
-            if (!madarClearDemoInvoices()) {
-                showToast("تعذّر مسح الفواتير التجريبية.", "error");
-                return;
-            }
-            reload();
-            showToast("تم مسح الفواتير التجريبية");
-        });
-
-        // The cashier in another tab issued or changed an invoice.
-        window.addEventListener("storage", event => {
-            if (event.key === "madarPosDemoInvoices" || event.key === "madarInvoices") reload();
+        // Another employee may have sold meanwhile.
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && invoices.length <= 50) reload();
         });
     }
 
+    // invoices.html?q=C-00001 opens on that invoice (the customers screen links here).
+    $("invoiceSearch").value = new URLSearchParams(location.search).get("q") ?? "";
     bindEvents();
-    reload();
+    madarUserReady.then(async () => {
+        $("newInvoiceBtn").hidden = !madarCanOpen("pos");
+        // The receipt carries the business details of now.
+        await madarFetchSettings({ quiet: true }).catch(() => {});
+        reload();
+    });
 
 })();

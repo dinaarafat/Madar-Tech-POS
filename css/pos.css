@@ -90,12 +90,17 @@
     transition: border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
 
-.product-card:hover {
+.product-card:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.product-card:hover:not(:disabled) {
     border-color: var(--line-strong);
     box-shadow: var(--shadow-2);
 }
 
-.product-card:active {
+.product-card:active:not(:disabled) {
     transform: scale(.98);
 }
 
@@ -211,12 +216,12 @@
     stroke-width: 2.4;
 }
 
-.product-card:hover .add-dot {
+.product-card:hover:not(:disabled) .add-dot {
     background: var(--brand-navy);
     color: #FFFFFF;
 }
 
-[data-theme="dark"] .product-card:hover .add-dot {
+[data-theme="dark"] .product-card:hover:not(:disabled) .add-dot {
     background: var(--brand-lime);
     color: var(--brand-navy);
 }
@@ -250,77 +255,6 @@
 }
 
 /* ----- Subscription cards: small membership passes ----- */
-
-.sub-card {
-    justify-content: space-between;
-    min-height: 196px;
-    padding: var(--sp-4);
-    border-color: transparent;
-    background: var(--brand-navy);
-    color: #FFFFFF;
-    overflow: hidden;
-    isolation: isolate;
-}
-
-[data-theme="dark"] .sub-card {
-    background: #0B3152;
-    border-color: var(--line-strong);
-}
-
-.sub-card::before,
-.sub-card::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: -70px;
-    left: -70px;
-    width: 180px;
-    height: 180px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, .1);
-}
-
-.sub-card::after {
-    top: -30px;
-    left: -30px;
-    width: 100px;
-    height: 100px;
-    border-color: rgba(213, 225, 89, .28);
-}
-
-.sub-card:hover {
-    border-color: var(--brand-lime);
-}
-
-.sub-orbit {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: 1px solid rgba(213, 225, 89, .5);
-    color: var(--brand-lime);
-    font-family: var(--font-display);
-    font-weight: 600;
-}
-
-.sub-period {
-    margin-top: auto;
-    font-size: var(--fs-xs);
-    color: #A9BCCF;
-}
-
-.sub-card .product-name {
-    min-height: 0;
-    padding: 0;
-    font-size: var(--fs-base);
-    color: #FFFFFF;
-}
-
-.sub-card .product-price {
-    font-size: var(--fs-xl);
-    color: var(--brand-lime);
-}
 
 .product-skeleton {
     display: grid;
@@ -462,20 +396,84 @@
     filter: brightness(1.05);
 }
 
-.customer-fields:not([hidden]) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+.customer-text small {
+    text-align: right;
+}
+
+.customer-picker {
+    position: relative;
+}
+
+.customer-search {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+}
+
+.customer-search .search {
+    flex: 1;
+    min-width: 0;
+}
+
+.customer-search .customer-edit {
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+/* Over the invoice, so the items do not jump while typing */
+.customer-results {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    max-height: 280px;
+    padding: var(--sp-1);
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-3);
+    list-style: none;
+}
+
+.customer-results li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--sp-3);
-    margin-top: var(--sp-3);
-    animation: rise .25s var(--ease);
+    min-height: 44px;
+    padding: var(--sp-1) var(--sp-3);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-md);
+    cursor: pointer;
 }
 
-.customer-fields .input {
-    height: 42px;
-    padding: 0 var(--sp-3);
+.customer-results li:hover,
+.customer-results li[aria-selected="true"] {
+    background: var(--surface-raised);
 }
 
-.customer-fields input[dir="ltr"] {
+.customer-results strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.customer-results small {
+    flex-shrink: 0;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+}
+
+.customer-empty {
+    margin-top: var(--sp-2);
+    font-size: var(--fs-sm);
+    color: var(--muted);
+}
+
+#newCustomerModal input[dir="ltr"] {
     text-align: right;
 }
 
@@ -530,6 +528,11 @@
     border-bottom: 1px solid var(--line-soft);
 }
 
+.cart-item-info .item-problem {
+    font-weight: 600;
+    color: var(--danger);
+}
+
 .cart-item.is-changed {
     animation: rowFlash 1s var(--ease);
 }
@@ -578,7 +581,12 @@
     transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 
-.quantity-control button:hover {
+.quantity-control button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.quantity-control button:hover:not(:disabled) {
     background: var(--surface-raised);
     border-color: var(--muted-2);
 }
@@ -647,6 +655,10 @@
     pointer-events: none;
 }
 
+.discount-reason {
+    margin-bottom: var(--sp-4);
+}
+
 /* ----- Payment method ----- */
 
 .cart-payment {
@@ -663,7 +675,7 @@
 
 .cart-payment-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--sp-2);
 }
 
@@ -678,7 +690,7 @@
     cursor: pointer;
 }
 
-.pay-tile span {
+.pay-tile > span {
     display: grid;
     justify-items: center;
     gap: var(--sp-2);
@@ -699,12 +711,47 @@
 }
 
 .pay-tile strong {
-    font-size: var(--fs-sm);
+    font-size: var(--fs-xs);
     font-weight: 600;
     white-space: nowrap;
 }
 
-.pay-tile:hover span {
+/* Cash has no logo */
+.pay-cash {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--surface-raised);
+    color: var(--text);
+}
+
+.payment-card .pay-cash {
+    width: 48px;
+    height: 48px;
+}
+
+.pay-account:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-2);
+    margin-top: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    font-size: var(--fs-sm);
+    color: var(--muted);
+}
+
+.pay-account strong {
+    font-size: var(--fs-md);
+    color: var(--text);
+    user-select: all;
+}
+
+.pay-tile:hover > span {
     border-color: var(--line-strong);
 }
 
@@ -795,6 +842,18 @@
     color: #3D4F10;
 }
 
+.unlock-btn {
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: underline;
+    color: var(--brand-navy);
+}
+
+/* While a sale waits for the server, its invoice cannot be changed */
+.receipt[inert] {
+    opacity: .6;
+}
+
 /* =========================
    Mobile cart bar
 ========================= */
@@ -832,10 +891,13 @@
     font-variant-numeric: tabular-nums;
 }
 
-.payment-methods {
+.payment-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--sp-3);
+}
+
+.payment-methods {
     margin-top: var(--sp-6);
     border: 0;
 }
@@ -916,20 +978,6 @@
 
 #paymentError {
     margin-top: var(--sp-3);
-}
-
-.payment-disclaimer {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    margin-top: var(--sp-5);
-    font-size: var(--fs-xs);
-    color: var(--muted);
-}
-
-.payment-disclaimer .lucide {
-    width: 16px;
-    height: 16px;
 }
 
 .confirm-payment {
@@ -1018,16 +1066,12 @@
         gap: var(--sp-3);
     }
 
-    .sub-card {
-        min-height: 172px;
-    }
-
     .cart {
         padding: var(--sp-4);
     }
 
-    .customer-fields:not([hidden]) {
-        grid-template-columns: 1fr;
+    .payment-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .cart-item {
@@ -1056,17 +1100,6 @@
         width: 40px;
         height: 40px;
     }
-}
-
-/* Subscription cards clip their orbits, so their badge sits inside */
-.sub-card .in-cart {
-    top: var(--sp-3);
-    inset-inline-end: var(--sp-3);
-    border-color: var(--brand-navy);
-}
-
-[data-theme="dark"] .sub-card .in-cart {
-    border-color: #0B3152;
 }
 
 /* Fade the chip row where it scrolls out of view */

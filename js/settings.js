@@ -2,16 +2,18 @@
 
 // Settings screen: business details (with a live receipt), plan prices,
 // payment accounts, users and roles, the change log, backup and restore.
-// Users are saved on the server (api/users.php); the rest in this browser.
+// The business details and payment accounts (api/settings.php) and the users
+// (api/users.php) are on the server; the rest is in this browser.
 // Depends on api.js (madarApi), auth.js (MADAR_SCREENS, madarCanOpen,
 // madarCurrentUser), catalog.js (madarLoadSettings, madarLogChange, madarSaveAll, madarReadJSON, madarPlans, MADAR_* keys,
-// MADAR_PAYMENT_METHODS) and script.js
+// madarFetchSettings, madarKeepSettings) and script.js
 // ($, showToast, emptyState, statusBadge, escapeHtml, formatCurrency,
-// openDialog, closeDialog, madarReceipt, PAYMENT_LOGOS, ASSET_PREFIX).
+// openDialog, closeDialog, madarReceipt). madarAssetUrl is in api.js.
 
 (() => {
 
     let settings = madarLoadSettings();
+    let methods = [];       // [{code, name, account, holder, logo}] from the server.
     let users = [];
     let roles = [];
     let editingUserId = null;
@@ -50,6 +52,46 @@
     }
 
     // ========================================
+    // Settings on the server
+    // ========================================
+
+    async function saveOnServer(button, action, body, message) {
+        if (button) button.disabled = true;
+        try {
+            useServerSettings(await madarApi(`settings.php?action=${action}`, { body }));
+            // Only the saved form: the other may hold unsaved typing.
+            if (action === "save_business") fillBusiness();
+            else renderPayments();
+            showToast(message);
+            madarLogChange(action === "save_business" ? "بيانات المكان والإيصال" : "حسابات الدفع");
+            renderLog();
+        } catch {
+            // madarApi showed the message; what was typed stays.
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
+    function useServerSettings(data) {
+        madarKeepSettings(data);
+        settings = madarLoadSettings();
+        methods = data.payments;
+    }
+
+    async function loadServerSettings() {
+        const forms = ["businessForm", "paymentsForm"].map(id => $(id).querySelector('[type="submit"]'));
+        try {
+            useServerSettings(await madarFetchSettings());
+            fillBusiness();
+            renderPayments();
+            forms.forEach(button => { button.disabled = false; });
+        } catch {
+            // Nothing is saved over values that were not read.
+            forms.forEach(button => { button.disabled = true; });
+        }
+    }
+
+    // ========================================
     // Business and receipt preview
     // ========================================
 
@@ -65,7 +107,7 @@
     }
 
     const SAMPLE_INVOICE = {
-        number: "#1024",
+        number: "C-00024",
         customer: "نور أحمد",
         createdAt: new Date().toISOString(),
         items: [
@@ -94,10 +136,7 @@
         const changed = Object.keys(BUSINESS_FIELDS).filter(key => (settings.business[key] ?? "") !== business[key]);
         if (!changed.length) return showToast("لا تغييرات لحفظها.", "info");
 
-        const labels = { name: "الاسم", tagline: "الوصف", phone: "الهاتف", address: "العنوان", receiptNote: "رسالة الإيصال" };
-        if (saveSettings({ ...settings, business }, `بيانات المكان: ${changed.map(key => labels[key]).join("، ")}`)) {
-            showToast("تم حفظ بيانات المكان. تظهر على الإيصالات من الآن.");
-        }
+        saveOnServer(event.submitter, "save_business", business, "تم حفظ بيانات المكان. تظهر على الإيصالات من الآن.");
     }
 
     // ========================================
@@ -147,25 +186,23 @@
     // ========================================
 
     function renderPayments() {
-        $("paymentFields").innerHTML = MADAR_PAYMENT_METHODS.filter(method => method !== "نقداً").map((method, index) => {
-            const account = settings.payments[method] ?? {};
-            const logo = PAYMENT_LOGOS[method];
+        $("paymentFields").innerHTML = methods.filter(method => method.code !== "CASH").map((method, index) => {
             return `
-                <fieldset class="payment-account" data-method="${escapeHtml(method)}">
-                    <legend class="sr-only">${escapeHtml(method)}</legend>
+                <fieldset class="payment-account" data-method="${escapeHtml(method.code)}">
+                    <legend class="sr-only">${escapeHtml(method.name)}</legend>
                     <div class="payment-account-head" aria-hidden="true">
-                        ${logo ? `<img src="${ASSET_PREFIX}${logo}" alt="">` : ""}
-                        ${escapeHtml(method)}
+                        ${method.logo ? `<img src="${escapeHtml(madarAssetUrl(method.logo))}" alt="">` : ""}
+                        ${escapeHtml(method.name)}
                     </div>
                     <label class="field" for="pay-account-${index}">
-                        <span>${method === "بنك فلسطين" ? "رقم الحساب أو IBAN" : "رقم المحفظة"}</span>
+                        <span>${method.code === "BANK_OF_PALESTINE" ? "رقم الحساب أو IBAN" : "رقم المحفظة"}</span>
                         <input class="input" type="text" id="pay-account-${index}" data-field="account" dir="ltr"
-                            value="${escapeHtml(account.account ?? "")}" maxlength="40">
+                            value="${escapeHtml(method.account)}" maxlength="40">
                     </label>
                     <label class="field" for="pay-holder-${index}">
                         <span>باسم</span>
                         <input class="input" type="text" id="pay-holder-${index}" data-field="holder"
-                            value="${escapeHtml(account.holder ?? "")}" maxlength="40">
+                            value="${escapeHtml(method.holder)}" maxlength="40">
                     </label>
                 </fieldset>`;
         }).join("");
@@ -173,24 +210,18 @@
 
     function submitPayments(event) {
         event.preventDefault();
-        const payments = { ...settings.payments };
-        const changed = [];
-
-        document.querySelectorAll("[data-method]").forEach(group => {
-            const method = group.dataset.method;
-            const next = {
-                account: group.querySelector('[data-field="account"]').value.trim(),
-                holder: group.querySelector('[data-field="holder"]').value.trim()
-            };
-            const before = payments[method] ?? {};
-            if (next.account !== (before.account ?? "") || next.holder !== (before.holder ?? "")) changed.push(method);
-            payments[method] = next;
+        const accounts = [...document.querySelectorAll("[data-method]")].map(group => ({
+            code: group.dataset.method,
+            account: group.querySelector('[data-field="account"]').value.trim(),
+            holder: group.querySelector('[data-field="holder"]').value.trim()
+        }));
+        const isChanged = accounts.some(({ code, account, holder }) => {
+            const method = methods.find(item => item.code === code);
+            return account !== method.account || holder !== method.holder;
         });
 
-        if (!changed.length) return showToast("لا تغييرات لحفظها.", "info");
-        if (saveSettings({ ...settings, payments }, `حسابات الدفع: ${changed.join("، ")}`)) {
-            showToast("تم حفظ حسابات الدفع");
-        }
+        if (!isChanged) return showToast("لا تغييرات لحفظها.", "info");
+        saveOnServer(event.submitter, "save_payments", { accounts }, "تم حفظ حسابات الدفع. تظهر في الكاشير من الآن.");
     }
 
     // ========================================
@@ -489,14 +520,15 @@
         bindEvents();
         fillBusiness();
         renderPrices();
-        renderPayments();
         renderLog();
         renderUsage();
         showTab(location.hash.slice(1));
 
         // Once the session is confirmed, and only for who may see them.
         document.addEventListener("madar:user", () => {
-            if (madarCanOpen("settings")) loadUsers();
+            if (!madarCanOpen("settings")) return;
+            loadUsers();
+            loadServerSettings();
         });
         window.lucide?.createIcons();
     }

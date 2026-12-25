@@ -54,13 +54,21 @@ function db_transaction(callable $work): mixed
     }
 }
 
-/** A transaction that replies with the message when $work calls refuse(). */
-function transact(callable $work): mixed
+/**
+ * A transaction that replies with the message when $work calls refuse().
+ * $attempts: tries again when MySQL stops it to break a deadlock.
+ */
+function transact(callable $work, int $attempts = 1): mixed
 {
     try {
         return db_transaction($work);
     } catch (Refusal $e) {
         send_error($e->getMessage(), $e->getCode(), $e->replyCode);
+    } catch (PDOException $e) {
+        if ($attempts > 1 && ($e->errorInfo[1] ?? null) === 1213) {
+            return transact($work, $attempts - 1);
+        }
+        throw $e;
     }
 }
 

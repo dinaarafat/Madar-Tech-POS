@@ -228,9 +228,6 @@ function subscriptionRow(customer) {
                         <button type="button" class="menu-item" role="menuitem" data-action="card" data-id="${id}">
                             <i data-lucide="id-card"></i> عرض بطاقة العضوية
                         </button>
-                        <a class="menu-item" role="menuitem" href="customers.html?customer=${encodeURIComponent(customer.id)}">
-                            <i data-lucide="user-round"></i> فتح ملف العميل
-                        </a>
                         <span class="menu-sep" role="separator"></span>
                         <button type="button" class="menu-item danger" role="menuitem" data-action="cancel" data-id="${id}">
                             <i data-lucide="circle-x"></i> إلغاء الاشتراك

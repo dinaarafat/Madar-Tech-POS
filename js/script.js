@@ -670,8 +670,10 @@ function madarReceipt(invoice, business = typeof madarLoadSettings === "function
     const row = (label, value, className = "") =>
         `<div${className ? ` class="${className}"` : ""}><dt>${label}</dt><dd>${value}</dd></div>`;
 
+    const isVoid = ["cancelled", "refunded"].includes(invoice.status);
+
     return `
-        <article class="receipt-paper${invoice.status === "refunded" ? " is-refunded" : ""}"
+        <article class="receipt-paper${isVoid ? " is-refunded" : ""}"
             aria-label="إيصال الفاتورة ${escapeHtml(invoice.number)}">
             <header class="rp-head">
                 <span class="rp-logo" aria-hidden="true"></span>
@@ -683,8 +685,8 @@ function madarReceipt(invoice, business = typeof madarLoadSettings === "function
             <dl class="rp-meta">
                 ${row("رقم الفاتورة", `<bdi>${escapeHtml(invoice.number)}</bdi>`)}
                 ${row("التاريخ", `<bdi>${escapeHtml(madarInvoiceWhen(invoice))}</bdi>`)}
-                ${row("الكاشير", escapeHtml(invoice.cashier || "مدير النظام"))}
-                ${row("العميل", escapeHtml(invoice.customer || "عميل نقدي"))}
+                ${row("الكاشير", escapeHtml(invoice.cashier || "—"))}
+                ${row("العميل", escapeHtml(invoice.customer || "—"))}
                 ${invoice.phone ? row("الجوال", `<bdi>${escapeHtml(invoice.phone)}</bdi>`) : ""}
             </dl>
 
@@ -701,7 +703,7 @@ function madarReceipt(invoice, business = typeof madarLoadSettings === "function
                 ${row("الحالة", status.label)}
             </dl>
 
-            ${invoice.status === "refunded" ? '<p class="rp-stamp">مستردة</p>' : ""}
+            ${isVoid ? `<p class="rp-stamp">${status.label}</p>` : ""}
 
             <div class="rp-barcode" aria-hidden="true"></div>
             <p class="rp-code" dir="ltr">${escapeHtml(invoice.number)}</p>

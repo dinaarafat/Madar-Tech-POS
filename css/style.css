@@ -1081,6 +1081,58 @@ img {
     min-width: 140px;
 }
 
+.load-more {
+    width: 100%;
+    margin-top: var(--sp-4);
+}
+
+.date-range .field {
+    flex: 1 1 140px;
+}
+
+#cancelForm {
+    margin-top: var(--sp-5);
+}
+
+.btn-danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.btn-danger:hover {
+    filter: brightness(.97);
+}
+
+.cell-link {
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Under a receipt: the reasons that are not printed on it */
+.invoice-notes {
+    display: grid;
+    gap: var(--sp-2);
+    margin-top: var(--sp-4);
+    font-size: var(--fs-sm);
+}
+
+.invoice-notes div {
+    display: flex;
+    gap: var(--sp-2);
+}
+
+.invoice-notes dt {
+    flex-shrink: 0;
+    color: var(--muted);
+}
+
+.invoice-notes dd {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
 /* ----- Table: product cell (thumb + name + secondary line) ----- */
 
 .cell-product {

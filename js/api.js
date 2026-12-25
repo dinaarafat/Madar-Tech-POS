@@ -6,7 +6,8 @@
 // Returns the reply's data. On failure it shows the message in a toast and
 // throws; { quiet: true } leaves showing it to the caller. A lost session
 // goes to the sign-in page. A request with a body is a POST; a FormData body
-// is sent as it is, for files.
+// is sent as it is, for files. { timeout } gives up after that many
+// milliseconds, as if the server was not reached.
 
 // The project root, from this file's own address (js/api.js).
 const MADAR_ROOT = new URL("../", document.currentScript.src);
@@ -33,7 +34,7 @@ function madarGoToLogin(params = {}) {
 const madarAssetUrl = path =>
     path ? new URL(path.split("/").map(encodeURIComponent).join("/"), MADAR_ROOT).href : "";
 
-async function madarApi(path, { method, body, quiet = false } = {}) {
+async function madarApi(path, { method, body, quiet = false, timeout } = {}) {
     const isForm = body instanceof FormData;
     const verb = method ?? (body === undefined ? "GET" : "POST");
     let response = null;
@@ -44,6 +45,7 @@ async function madarApi(path, { method, body, quiet = false } = {}) {
             method: verb,
             credentials: "same-origin",
             cache: "no-store",
+            ...(timeout ? { signal: AbortSignal.timeout(timeout) } : {}),
             headers: {
                 "X-Requested-With": "madar",
                 ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" })

@@ -211,23 +211,10 @@
 
                     <div>
                         <h1>العملاء</h1>
-                        <p class="lead">بيانات العملاء واشتراكاتهم ومدفوعاتهم وفواتيرهم، وبطاقة العضوية لكل عميل.</p>
+                        <p class="lead">بيانات العملاء وحالة اشتراكاتهم وفواتيرهم.</p>
                     </div>
 
                     <div class="page-actions">
-                        <div class="menu" id="pageMenu">
-                            <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
-                                aria-label="خيارات الصفحة">
-                                <i data-lucide="ellipsis"></i>
-                            </button>
-                            <div class="menu-list" role="menu" hidden>
-                                <button type="button" class="menu-item danger" role="menuitem" id="clearDemoBtn">
-                                    <i data-lucide="eraser"></i>
-                                    مسح البيانات التجريبية
-                                </button>
-                            </div>
-                        </div>
-
                         <button type="button" class="btn btn-primary" id="newCustomerBtn">
                             <i data-lucide="user-plus"></i>
                             <span>عميل جديد</span>
@@ -353,11 +340,13 @@
                             </table>
                         </div>
 
+                        <button type="button" class="btn btn-secondary load-more" id="moreCustomers" hidden>عرض المزيد</button>
+
                     </article>
 
                     <div class="side-stack">
 
-                        <!-- Selected customer: member card, numbers, actions -->
+                        <!-- Selected customer: subscription, numbers, actions -->
                         <article class="card" id="customerPanel" aria-live="polite">
                             <div class="card-head">
                                 <div class="panel-title" id="customerPanelTitle">
@@ -371,12 +360,12 @@
                             <div id="customerPanelBody"></div>
                         </article>
 
-                        <!-- Selected customer: visits, payments, renewals -->
+                        <!-- Selected customer: purchases and subscriptions -->
                         <article class="card">
                             <div class="card-head">
                                 <div>
                                     <h2>سجل العميل</h2>
-                                    <p id="historyLead">الزيارات والمدفوعات والتجديدات، الأحدث أولاً</p>
+                                    <p id="historyLead">المشتريات والاشتراكات، الأحدث أولاً</p>
                                 </div>
                             </div>
 
@@ -387,86 +376,30 @@
 
                 </section>
 
-                <!-- All customers: subscriptions, payments, invoices -->
+                <!-- Selected customer: invoices -->
                 <article class="card">
 
                     <div class="card-head">
                         <div>
-                            <h2 id="recordsTitle">سجل الاشتراكات</h2>
-                            <p id="recordsLead">اشتراكات كل العملاء وتواريخ انتهائها</p>
+                            <h2>فواتير العميل</h2>
+                            <p id="fileInvoicesLead">اختر عميلاً لترى فواتيره</p>
                         </div>
                     </div>
 
-                    <div class="chips" role="tablist" aria-label="سجلات العملاء">
-                        <button type="button" class="chip active" role="tab" id="tabSubscriptions"
-                            aria-selected="true" aria-controls="subscriptionsPanel" data-tab="subscriptionsPanel">
-                            <i data-lucide="calendar-days"></i>
-                            سجل الاشتراكات
-                            <span class="chip-count" id="subscriptionsCount">0</span>
-                        </button>
-                        <button type="button" class="chip" role="tab" id="tabPayments"
-                            aria-selected="false" aria-controls="paymentsPanel" data-tab="paymentsPanel" tabindex="-1">
-                            <i data-lucide="wallet"></i>
-                            سجل المدفوعات
-                            <span class="chip-count" id="paymentsCount">0</span>
-                        </button>
-                        <button type="button" class="chip" role="tab" id="tabInvoices"
-                            aria-selected="false" aria-controls="invoicesPanel" data-tab="invoicesPanel" tabindex="-1">
-                            <i data-lucide="receipt"></i>
-                            فواتير العملاء
-                            <span class="chip-count" id="invoicesCount">0</span>
-                        </button>
-                    </div>
-
-                    <div id="subscriptionsPanel" role="tabpanel" aria-labelledby="tabSubscriptions">
-                        <div class="table-wrapper">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">العميل</th>
-                                        <th scope="col">نوع الاشتراك</th>
-                                        <th scope="col">تاريخ البداية</th>
-                                        <th scope="col">تاريخ الانتهاء</th>
-                                        <th scope="col">الحالة</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="subscriptionsTableBody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div id="paymentsPanel" role="tabpanel" aria-labelledby="tabPayments" hidden>
-                        <div class="table-wrapper">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">العميل</th>
-                                        <th scope="col">المبلغ</th>
-                                        <th scope="col">وسيلة الدفع</th>
-                                        <th scope="col">التاريخ</th>
-                                        <th scope="col">الحالة</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="paymentsTableBody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div id="invoicesPanel" role="tabpanel" aria-labelledby="tabInvoices" hidden>
-                        <div class="table-wrapper">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">رقم الفاتورة</th>
-                                        <th scope="col">العميل</th>
-                                        <th scope="col">المبلغ</th>
-                                        <th scope="col">التاريخ</th>
-                                        <th scope="col">وسيلة الدفع</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="customerInvoicesBody"></tbody>
-                            </table>
-                        </div>
+                    <div class="table-wrapper">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">الفاتورة</th>
+                                    <th scope="col">التاريخ</th>
+                                    <th scope="col">الأصناف</th>
+                                    <th scope="col">المبلغ</th>
+                                    <th scope="col">طريقة الدفع</th>
+                                    <th scope="col">الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerInvoicesBody"></tbody>
+                        </table>
                     </div>
 
                 </article>
@@ -491,14 +424,14 @@
             </button>
 
             <h2 id="customerModalTitle">عميل جديد</h2>
-            <p class="modal-lead" id="customerModalLead">يظهر في قائمة العملاء فور حفظه، ومعه بطاقة عضوية.</p>
+            <p class="modal-lead" id="customerModalLead">يظهر في الكاشير وفي قائمة العملاء فور حفظه.</p>
 
             <form id="customerForm" novalidate>
 
                 <div class="form-grid">
                     <label class="field field-full" for="customerName" id="nameField">
                         <span>اسم العميل</span>
-                        <input class="input" type="text" id="customerName" placeholder="أدخل اسم العميل"
+                        <input class="input" type="text" id="customerName" placeholder="أدخل اسم العميل" maxlength="100"
                             autocomplete="off" required aria-describedby="nameError">
                         <span class="field-error" id="nameError" hidden></span>
                     </label>
@@ -517,51 +450,15 @@
                         <span class="field-error" id="emailError" hidden></span>
                     </label>
 
-                    <label class="field" for="customerJoined">
+                    <label class="field" for="customerJoined" id="joinedField">
                         <span>تاريخ التسجيل</span>
-                        <input class="input" type="date" id="customerJoined" required>
+                        <input class="input" type="date" id="customerJoined" required aria-describedby="joinedError">
+                        <span class="field-error" id="joinedError" hidden></span>
                     </label>
-
-                    <label class="field" for="customerPlan" data-plan-field>
-                        <span>الاشتراك <small class="field-optional">اختياري</small></span>
-                        <select class="select" id="customerPlan">
-                            <option value="">بدون اشتراك الآن</option>
-                        </select>
-                    </label>
-
-                    <label class="field" for="customerPayment" data-plan-field id="paymentField" hidden>
-                        <span>وسيلة الدفع</span>
-                        <select class="select" id="customerPayment">
-                            <option value="نقداً">نقداً</option>
-                            <option value="جوال باي">جوال باي</option>
-                            <option value="بال باي">بال باي</option>
-                            <option value="بنك فلسطين">بنك فلسطين</option>
-                        </select>
-                        <small class="field-hint">يبدأ الاشتراك اليوم.</small>
-                    </label>
-
-
-                    <label class="field" for="customerNetUser" id="customerNetUserField" data-plan-field data-internet-group hidden>
-                        <span>اسم مستخدم الإنترنت</span>
-                        <input class="input" type="text" id="customerNetUser" dir="ltr" placeholder="mdr-m-0475" required
-                            autocomplete="off" spellcheck="false" data-internet-field aria-describedby="customerNetUserError">
-                        <span class="field-error" id="customerNetUserError" hidden></span>
-                    </label>
-
-                    <label class="field" for="customerNetPass" id="customerNetPassField" data-plan-field data-internet-group hidden>
-                        <span>كلمة مرور الإنترنت</span>
-                        <input class="input" type="text" id="customerNetPass" dir="ltr" placeholder="4829 7316" required
-                            autocomplete="off" spellcheck="false" data-internet-field aria-describedby="customerNetPassError">
-                        <span class="field-error" id="customerNetPassError" hidden></span>
-                    </label>
-
-                    <p class="field-hint field-full" id="planEditHint" hidden>
-                        الاشتراك يتغير من "تجديد الاشتراك" في ملف العميل.
-                    </p>
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" class="btn btn-primary" id="customerSubmit">
                         <i data-lucide="check"></i>
                         <span id="customerSubmitText">إضافة العميل</span>
                     </button>
@@ -569,90 +466,6 @@
                 </div>
 
             </form>
-        </section>
-    </div>
-
-    <!-- ================= Renew subscription dialog ================= -->
-    <div class="modal-overlay" id="renewModal" data-dialog aria-hidden="true">
-
-        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="renewModalTitle">
-
-            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
-                <i data-lucide="x"></i>
-            </button>
-
-            <h2 id="renewModalTitle">تجديد الاشتراك</h2>
-            <p class="modal-lead" id="renewLead"></p>
-
-            <form id="renewForm" novalidate>
-
-                <div class="form-grid">
-                    <div class="field field-full">
-                        <span id="renewPlanLabel">نوع الاشتراك</span>
-                        <div class="segmented is-block" id="renewPlans" role="radiogroup" aria-labelledby="renewPlanLabel"></div>
-                    </div>
-
-                    <label class="field field-full" for="renewPayment">
-                        <span>وسيلة الدفع</span>
-                        <select class="select" id="renewPayment">
-                            <option value="نقداً">نقداً</option>
-                            <option value="جوال باي">جوال باي</option>
-                            <option value="بال باي">بال باي</option>
-                            <option value="بنك فلسطين">بنك فلسطين</option>
-                        </select>
-                    </label>
-
-
-                    <label class="field" for="renewNetUser" id="renewNetUserField">
-                        <span>اسم مستخدم الإنترنت</span>
-                        <input class="input" type="text" id="renewNetUser" dir="ltr" placeholder="mdr-m-0475" required
-                            autocomplete="off" spellcheck="false" data-internet-field aria-describedby="renewNetUserError">
-                        <span class="field-error" id="renewNetUserError" hidden></span>
-                    </label>
-
-                    <label class="field" for="renewNetPass" id="renewNetPassField">
-                        <span>كلمة مرور الإنترنت</span>
-                        <input class="input" type="text" id="renewNetPass" dir="ltr" placeholder="4829 7316" required
-                            autocomplete="off" spellcheck="false" data-internet-field aria-describedby="renewNetPassError">
-                        <span class="field-error" id="renewNetPassError" hidden></span>
-                    </label>
-
-                    <p class="renew-summary field-full" id="renewSummary" aria-live="polite"></p>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">
-                        <i data-lucide="refresh-cw"></i>
-                        <span id="renewSubmitText">تأكيد التجديد</span>
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
-                </div>
-
-            </form>
-        </section>
-    </div>
-
-    <!-- ================= Member card dialog (preview + print) ================= -->
-    <div class="modal-overlay" id="cardModal" data-dialog aria-hidden="true">
-
-        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
-
-            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
-                <i data-lucide="x"></i>
-            </button>
-
-            <h2 id="cardModalTitle">بطاقة العضوية</h2>
-            <p class="modal-lead">راجع البيانات، ثم اطبع البطاقة وسلّمها للعميل.</p>
-
-            <div class="member-print" id="cardPreview"></div>
-
-            <div class="form-actions">
-                <button type="button" class="btn btn-primary" id="printCardBtn">
-                    <i data-lucide="printer"></i>
-                    طباعة البطاقة
-                </button>
-                <button type="button" class="btn btn-secondary" data-dialog-close>إغلاق</button>
-            </div>
         </section>
     </div>
 

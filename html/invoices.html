@@ -214,19 +214,6 @@
                     </div>
 
                     <div class="page-actions">
-                        <div class="menu" id="pageMenu">
-                            <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
-                                aria-label="خيارات الصفحة">
-                                <i data-lucide="ellipsis"></i>
-                            </button>
-                            <div class="menu-list" role="menu" hidden>
-                                <button type="button" class="menu-item danger" role="menuitem" id="clearDemoInvoicesBtn">
-                                    <i data-lucide="eraser"></i>
-                                    مسح الفواتير التجريبية
-                                </button>
-                            </div>
-                        </div>
-
                         <a href="pos.html" class="btn btn-primary" id="newInvoiceBtn">
                             <i data-lucide="plus"></i>
                             <span>فاتورة جديدة</span>
@@ -235,7 +222,7 @@
 
                 </section>
 
-                <!-- Sales at a glance (refunded invoices are left out) -->
+                <!-- Sales at a glance (cancelled invoices are left out) -->
                 <section class="status-grid" aria-label="ملخص الفواتير">
 
                     <div class="card status-tile">
@@ -274,15 +261,15 @@
                         </span>
                     </div>
 
-                    <button type="button" class="card status-tile" id="pendingTile" aria-pressed="false">
+                    <button type="button" class="card status-tile" id="cancelledTile" aria-pressed="false">
                         <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
                             <circle class="ring-track" cx="28" cy="28" r="23"></circle>
-                            <circle class="ring-value tone-warning" data-invoice-ring="pending" cx="28" cy="28" r="23"></circle>
+                            <circle class="ring-value tone-warning" data-invoice-ring="cancelled" cx="28" cy="28" r="23"></circle>
                         </svg>
                         <span class="status-text">
-                            <b id="pendingCount">0</b>
-                            <span>قيد الانتظار</span>
-                            <small id="pendingCaption">0 ₪ لم تُحصَّل بعد</small>
+                            <b id="cancelledCount">0</b>
+                            <span>ملغاة</span>
+                            <small id="cancelledCaption">لا فواتير ملغاة</small>
                         </span>
                     </button>
 
@@ -307,11 +294,8 @@
                             <button type="button" class="chip" data-invoice-filter="paid" aria-pressed="false">
                                 مدفوعة <span class="chip-count" data-invoice-count="paid">0</span>
                             </button>
-                            <button type="button" class="chip" data-invoice-filter="pending" aria-pressed="false">
-                                قيد الانتظار <span class="chip-count" data-invoice-count="pending">0</span>
-                            </button>
-                            <button type="button" class="chip" data-invoice-filter="refunded" aria-pressed="false">
-                                مستردة <span class="chip-count" data-invoice-count="refunded">0</span>
+                            <button type="button" class="chip" data-invoice-filter="cancelled" aria-pressed="false">
+                                ملغاة <span class="chip-count" data-invoice-count="cancelled">0</span>
                             </button>
                         </div>
 
@@ -319,17 +303,25 @@
                             <label class="search" for="invoiceSearch">
                                 <i data-lucide="search"></i>
                                 <span class="sr-only">بحث عن فاتورة</span>
-                                <input type="search" id="invoiceSearch" placeholder="ابحث برقم الفاتورة أو اسم العميل"
+                                <input type="search" id="invoiceSearch" placeholder="رقم الفاتورة أو العميل أو الجوال"
                                     autocomplete="off">
                             </label>
 
                             <label class="sr-only" for="paymentFilter">طريقة الدفع</label>
                             <select class="select" id="paymentFilter">
                                 <option value="">كل طرق الدفع</option>
-                                <option value="نقداً">نقداً</option>
-                                <option value="جوال باي">جوال باي</option>
-                                <option value="بال باي">بال باي</option>
-                                <option value="بنك فلسطين">بنك فلسطين</option>
+                            </select>
+
+                            <label class="sr-only" for="typeFilter">نوع الفاتورة</label>
+                            <select class="select" id="typeFilter">
+                                <option value="">كل الأنواع</option>
+                                <option value="cafe">كافيه</option>
+                                <option value="subscription">اشتراكات</option>
+                            </select>
+
+                            <label class="sr-only" for="employeeFilter">الموظف</label>
+                            <select class="select" id="employeeFilter" hidden>
+                                <option value="">كل الموظفين</option>
                             </select>
 
                             <label class="sr-only" for="dateFilter">الفترة</label>
@@ -338,7 +330,19 @@
                                 <option value="today">اليوم</option>
                                 <option value="week">هذا الأسبوع</option>
                                 <option value="month">هذا الشهر</option>
+                                <option value="custom">من تاريخ إلى تاريخ</option>
                             </select>
+                        </div>
+
+                        <div class="toolbar date-range" id="dateRange" hidden>
+                            <label class="field" for="dateFrom">
+                                <span>من</span>
+                                <input class="input" type="date" id="dateFrom">
+                            </label>
+                            <label class="field" for="dateTo">
+                                <span>إلى</span>
+                                <input class="input" type="date" id="dateTo">
+                            </label>
                         </div>
 
                         <div class="table-wrapper">
@@ -361,6 +365,8 @@
                             </table>
                         </div>
 
+                        <button type="button" class="btn btn-secondary load-more" id="moreInvoices" hidden>عرض المزيد</button>
+
                     </article>
 
                     <!-- Receipt of the selected invoice -->
@@ -373,6 +379,8 @@
                         </div>
 
                         <div class="receipt-stage" id="receiptPreview"></div>
+
+                        <dl class="invoice-notes" id="invoiceNotes" hidden></dl>
 
                         <div class="receipt-actions">
                             <button type="button" class="btn btn-secondary" id="reprintBtn" disabled>
@@ -400,6 +408,34 @@
 
     <!-- What the browser prints: the selected receipt only, 80mm wide -->
     <section class="receipt-print" id="receiptPrint" aria-hidden="true"></section>
+
+    <!-- ================= Cancel dialog ================= -->
+    <div class="modal-overlay" id="cancelModal" data-dialog aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cancelTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="cancelTitle">إلغاء الفاتورة</h2>
+            <p class="modal-lead" id="cancelLead"></p>
+
+            <form id="cancelForm" novalidate>
+                <label class="field" for="cancelReason" id="cancelReasonField">
+                    <span>سبب الإلغاء</span>
+                    <input class="input" type="text" id="cancelReason" maxlength="255" autocomplete="off"
+                        placeholder="مثال: خطأ في الطلب" aria-describedby="cancelError">
+                    <span class="field-error" id="cancelError" role="alert" hidden></span>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-danger" id="cancelSubmit">إلغاء الفاتورة</button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>رجوع</button>
+                </div>
+            </form>
+        </section>
+    </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

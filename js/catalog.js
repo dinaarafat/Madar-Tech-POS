@@ -1,8 +1,8 @@
 "use strict";
 
-// The subscription plans the cashier sells, and the sample products behind the
+// The subscription plans the subscriptions screen sells, and the sample products behind the
 // demo data of the screens not on the server yet (dashboard, purchases,
-// customers, invoices, reports). The real products are in the database
+// subscriptions, reports). The real products are in the database
 // (api/products.php). Image paths are relative to html/.
 // One numeric price per item; every label is built from it.
 // alias: extra search words, so Latin-named items can be found by typing Arabic.
@@ -481,9 +481,11 @@ function madarAddSubscription(customers, customer, planId, payment, internet) {
 }
 
 // ========================================
-// Invoices: the cashier's (madarPosDemoInvoices, saved by pos.js) plus a
-// demo set (madarInvoices), read together by the invoices screen.
-// status: "paid" | "pending" | "refunded"; createdAt: ISO timestamp.
+// Demo invoices for the reports, until they are on the server: a demo set
+// (madarInvoices) plus what the cashier saved in this browser before the real
+// invoices moved to api/invoices.php (madarPosDemoInvoices).
+// The server's invoices are "paid" or "cancelled"; the demo ones can also be
+// "pending" or "refunded". createdAt: ISO timestamp.
 // ========================================
 
 const MADAR_INVOICES_KEY = "madarInvoices";
@@ -491,6 +493,7 @@ const MADAR_POS_INVOICES_KEY = "madarPosDemoInvoices";
 
 const MADAR_INVOICE_STATUS = {
     paid: { label: "مدفوعة", tone: "success" },
+    cancelled: { label: "ملغاة", tone: "danger" },
     pending: { label: "قيد الانتظار", tone: "warning" },
     refunded: { label: "مستردة", tone: "danger" }
 };
@@ -603,36 +606,6 @@ function madarLoadInvoices() {
         ...madarReadJSON(MADAR_POS_INVOICES_KEY).map(invoice => madarNormalizeInvoice(invoice, "pos")),
         ...madarReadJSON(MADAR_INVOICES_KEY).map(invoice => madarNormalizeInvoice(invoice, "list"))
     ].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-}
-
-// Changes one invoice's status where it is stored. Returns false when the
-// invoice is missing or the browser refuses to save.
-function madarSetInvoiceStatus(number, status) {
-    for (const key of [MADAR_POS_INVOICES_KEY, MADAR_INVOICES_KEY]) {
-        const list = madarReadJSON(key);
-        const invoice = list.find(item => item.number === number);
-        if (!invoice) continue;
-
-        invoice.status = status;
-        try {
-            localStorage.setItem(key, JSON.stringify(list));
-            return true;
-        } catch {
-            return false;
-        }
-    }
-    return false;
-}
-
-// Removes the demo invoices; the cashier's own invoices stay.
-function madarClearDemoInvoices() {
-    const kept = madarReadJSON(MADAR_INVOICES_KEY).filter(invoice => !invoice.isDemo);
-    try {
-        localStorage.setItem(MADAR_INVOICES_KEY, JSON.stringify(kept));
-        return true;
-    } catch {
-        return false;
-    }
 }
 
 // ========================================
@@ -848,14 +821,14 @@ function madarLoadExpenses() {
 }
 
 // ========================================
-// Settings and the settings change log. Users live on the server (api/users.php).
+// Settings and the settings change log. Users, the business details and the
+// payment accounts live on the server; the last two are also kept here for the
+// receipts and the sign-in page (madarFetchSettings).
 // Prices of the three plans saved here replace the catalog's.
 // ========================================
 
 const MADAR_SETTINGS_KEY = "madarSettings";
 const MADAR_SETTINGS_LOG_KEY = "madarSettingsLog";
-
-const MADAR_PAYMENT_METHODS = ["نقداً", "جوال باي", "بال باي", "بنك فلسطين"];
 
 const MADAR_DEFAULT_SETTINGS = {
     business: {
@@ -885,6 +858,20 @@ function madarLoadSettings() {
         prices: { ...saved.prices },
         payments: { ...MADAR_DEFAULT_SETTINGS.payments, ...saved.payments }
     };
+}
+
+// The business details and payment methods from the server, kept in this
+// browser too. Returns {business, payments: [{code, name, account, holder, logo}]}.
+async function madarFetchSettings(options) {
+    const data = await madarApi("settings.php?action=get", options);
+    madarKeepSettings(data);
+    return data;
+}
+
+function madarKeepSettings({ business, payments }) {
+    const accounts = payments.filter(method => method.code !== "CASH")
+        .map(({ name, account, holder }) => [name, { account, holder }]);
+    madarSaveAll([[MADAR_SETTINGS_KEY, { ...madarLoadSettings(), business, payments: Object.fromEntries(accounts) }]]);
 }
 
 // Plan prices from the settings.

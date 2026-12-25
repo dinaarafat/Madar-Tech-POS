@@ -218,7 +218,7 @@
                         <label class="search-box" for="productSearch">
                             <i data-lucide="search"></i>
                             <span class="sr-only">بحث عن صنف</span>
-                            <input type="search" id="productSearch" placeholder="ابحث عن منتج أو اشتراك"
+                            <input type="search" id="productSearch" placeholder="ابحث عن منتج"
                                 autocomplete="off" enterkeyhint="done">
                             <kbd aria-hidden="true" title="اضغط / للبحث">/</kbd>
                         </label>
@@ -226,7 +226,6 @@
 
                     <div class="category-tabs" id="categories" role="toolbar" aria-label="التصنيفات">
                         <button type="button" class="category active" data-category="all" aria-pressed="true">الكل</button>
-                        <button type="button" class="category" data-category="subscriptions" aria-pressed="false">الاشتراكات</button>
                     </div>
 
                     <div class="products-heading">
@@ -254,27 +253,29 @@
                             <button class="clear-cart" id="clearCart" type="button" disabled>إفراغ</button>
                         </div>
 
-                        <!-- Customer: a card by default, the fields on "تغيير" -->
-                        <div class="customer-card">
-                            <span class="customer-avatar" id="customerInitial" aria-hidden="true">ع</span>
-                            <span class="customer-text">
-                                <strong id="customerDisplayName">عميل نقدي</strong>
-                                <small id="customerDisplayType">بدون اسم أو رقم جوال</small>
-                            </span>
-                            <button class="customer-edit" id="customerEditBtn" type="button"
-                                aria-expanded="false" aria-controls="customerFields">تغيير</button>
+                        <!-- Customer: a search until one is chosen, then their card -->
+                        <div class="customer-picker" id="customerPicker">
+                            <div class="customer-search">
+                                <label class="search" for="customerSearch">
+                                    <i data-lucide="user-search"></i>
+                                    <span class="sr-only">بحث عن عميل</span>
+                                    <input type="search" id="customerSearch" placeholder="رقم جوال العميل أو اسمه"
+                                        autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false"
+                                        aria-autocomplete="list" aria-controls="customerResults">
+                                </label>
+                                <button class="customer-edit" id="newCustomerBtn" type="button" hidden>عميل جديد</button>
+                            </div>
+                            <ul class="customer-results" id="customerResults" role="listbox" aria-label="العملاء" hidden></ul>
+                            <p class="customer-empty" id="customerEmpty" role="status" hidden></p>
                         </div>
 
-                        <div class="customer-fields" id="customerFields" hidden>
-                            <label class="field" for="customerName">
-                                <span>اسم العميل</span>
-                                <input class="input" type="text" id="customerName" placeholder="عميل نقدي" autocomplete="off">
-                            </label>
-
-                            <label class="field" for="customerPhone">
-                                <span>رقم الجوال</span>
-                                <input class="input" type="tel" id="customerPhone" placeholder="05XXXXXXXX" inputmode="tel" dir="ltr">
-                            </label>
+                        <div class="customer-card" id="customerCard" hidden>
+                            <span class="customer-avatar" id="customerInitial" aria-hidden="true"></span>
+                            <span class="customer-text">
+                                <strong id="customerDisplayName"></strong>
+                                <small id="customerDisplayPhone" dir="ltr"></small>
+                            </span>
+                            <button class="customer-edit" id="customerChangeBtn" type="button">تغيير</button>
                         </div>
 
                         <div class="cart-items" id="cartItems">
@@ -294,45 +295,28 @@
                                 <dt>المجموع الفرعي</dt>
                                 <dd id="subtotal">0 ₪</dd>
                             </div>
-                            <div class="summary-line discount-line">
+                            <div class="summary-line discount-line" id="discountLine" hidden>
                                 <dt><label for="discount">الخصم</label></dt>
                                 <dd>
                                     <span class="discount-input">
-                                        <input class="input" type="number" id="discount" min="0" step="0.5" value="0" inputmode="decimal">
+                                        <input class="input" type="number" id="discount" min="0" step="any" value="0" inputmode="decimal">
                                         <span aria-hidden="true">₪</span>
                                     </span>
                                 </dd>
                             </div>
                         </dl>
 
+                        <label class="field discount-reason" for="discountReason" id="discountReasonField" hidden>
+                            <span>سبب الخصم</span>
+                            <input class="input" type="text" id="discountReason" maxlength="255" autocomplete="off"
+                                placeholder="مثال: زبون دائم">
+                        </label>
+
                         <fieldset class="cart-payment" id="cartPayment">
                             <legend>وسيلة الدفع</legend>
 
-                            <div class="cart-payment-grid">
-                                <label class="pay-tile">
-                                    <input type="radio" name="cartPayment" value="بال باي">
-                                    <span>
-                                        <img src="../assets/images/Payment/PALPAY.jpg" alt="">
-                                        <strong>بال باي</strong>
-                                    </span>
-                                </label>
-
-                                <label class="pay-tile">
-                                    <input type="radio" name="cartPayment" value="جوال باي">
-                                    <span>
-                                        <img src="../assets/images/Payment/jawwalPay.png" alt="">
-                                        <strong>جوال باي</strong>
-                                    </span>
-                                </label>
-
-                                <label class="pay-tile">
-                                    <input type="radio" name="cartPayment" value="بنك فلسطين">
-                                    <span>
-                                        <img src="../assets/images/Payment/bank-palestine.jpg" alt="">
-                                        <strong>بنك فلسطين</strong>
-                                    </span>
-                                </label>
-                            </div>
+                            <div class="cart-payment-grid" id="cartPaymentGrid"></div>
+                            <p class="pay-account" id="cartAccount" aria-live="polite" hidden></p>
                         </fieldset>
                     </div>
 
@@ -347,6 +331,7 @@
                             aria-describedby="checkoutHint">
                             تأكيد الدفع وإصدار الإيصال
                         </button>
+                        <button class="unlock-btn" id="unlockSale" type="button" hidden>تعديل الفاتورة</button>
                         <p class="checkout-hint" id="checkoutHint">أضف صنفاً لبدء الفاتورة.</p>
                     </div>
 
@@ -374,7 +359,7 @@
             </button>
 
             <h2 id="paymentTitle">إتمام عملية الدفع</h2>
-            <p class="modal-lead">اختر وسيلة الدفع، ثم أكّد استلام المبلغ بعد التحقق منه.</p>
+            <p class="modal-lead">فاتورة <strong id="paymentCustomer"></strong>. أكّد بعد التحقق من وصول المبلغ.</p>
 
             <div class="payment-total">
                 <span>المبلغ المطلوب</span>
@@ -383,43 +368,58 @@
 
             <fieldset class="payment-methods">
                 <legend>وسيلة الدفع</legend>
-
-                <label class="payment-option">
-                    <input type="radio" name="payment" value="بال باي">
-                    <span class="payment-card">
-                        <img src="../assets/images/Payment/PALPAY.jpg" alt="">
-                        <strong>بال باي</strong>
-                    </span>
-                </label>
-
-                <label class="payment-option">
-                    <input type="radio" name="payment" value="جوال باي">
-                    <span class="payment-card">
-                        <img src="../assets/images/Payment/jawwalPay.png" alt="">
-                        <strong>جوال باي</strong>
-                    </span>
-                </label>
-
-                <label class="payment-option">
-                    <input type="radio" name="payment" value="بنك فلسطين">
-                    <span class="payment-card">
-                        <img src="../assets/images/Payment/bank-palestine.jpg" alt="">
-                        <strong>بنك فلسطين</strong>
-                    </span>
-                </label>
+                <div class="payment-grid" id="paymentGrid"></div>
             </fieldset>
 
             <p class="field-error" id="paymentError" hidden>اختر وسيلة الدفع أولاً.</p>
 
-            <p class="payment-disclaimer">
-                <i data-lucide="info"></i>
-                نسخة تجريبية: لا يوجد اتصال آلي بمحافظ الدفع أو البنك.
-            </p>
+            <p class="pay-account" id="paymentAccount" aria-live="polite" hidden></p>
 
             <button class="btn btn-primary btn-lg confirm-payment" id="confirmPayment" type="button">
                 <i data-lucide="check"></i>
-                تأكيد استلام المبلغ وطباعة الإيصال
+                <span id="confirmPaymentText">تأكيد استلام المبلغ وطباعة الإيصال</span>
             </button>
+        </section>
+    </div>
+
+    <!-- ================= New customer dialog ================= -->
+    <div class="modal-overlay" id="newCustomerModal" data-dialog aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="newCustomerTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="newCustomerTitle">عميل جديد</h2>
+            <p class="modal-lead">يُختار للفاتورة فور حفظه.</p>
+
+            <form id="newCustomerForm" novalidate>
+                <div class="form-grid">
+                    <label class="field field-full" for="newCustomerName" id="newNameField">
+                        <span>اسم العميل</span>
+                        <input class="input" type="text" id="newCustomerName" maxlength="100" autocomplete="off"
+                            aria-describedby="newCustomerError">
+                    </label>
+
+                    <label class="field field-full" for="newCustomerPhone" id="newPhoneField">
+                        <span>رقم الجوال</span>
+                        <input class="input" type="tel" id="newCustomerPhone" placeholder="05XXXXXXXX" dir="ltr"
+                            inputmode="tel" maxlength="30" autocomplete="off" aria-describedby="newCustomerError">
+                    </label>
+                </div>
+
+                <p class="field-error" id="newCustomerError" role="alert" hidden></p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="newCustomerSubmit">
+                        <i data-lucide="check"></i>
+                        حفظ واختيار
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="pickExisting" hidden>اختيار العميل المسجل</button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
+                </div>
+            </form>
         </section>
     </div>
 
