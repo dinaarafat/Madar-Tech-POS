@@ -213,17 +213,15 @@ function madarStockAlerts(products = madarLoadStock().products) {
 }
 
 // ========================================
-// Customers and their subscriptions in localStorage, shared by the
-// customers and subscriptions screens and by the sidebar counter and
-// the bell on every page.
+// Dates, and the demo customers with their subscriptions: only the reports
+// still read these, until they are on the server. The real customers are in
+// api/customers.php, and the real subscriptions in api/subscriptions.php.
 // ========================================
 
 const MADAR_CUSTOMERS_KEY = "madarCustomers";
-const MADAR_SOON_DAYS = 3;
 
 // Subscription plans come from the catalog (sub-day / sub-week / sub-month).
 const MADAR_PLAN_DAYS = { "sub-day": 1, "sub-week": 7, "sub-month": 30 };
-const MADAR_PLAN_SHORT = { "sub-day": "يومي", "sub-week": "أسبوعي", "sub-month": "شهري" };
 
 const madarPlans = () => MADAR_CATALOG.filter(item => item.category === "subscriptions");
 const madarPlanById = id => madarPlans().find(plan => plan.id === id);
@@ -411,73 +409,6 @@ function madarSaveCustomers(customers) {
     } catch {
         return false;
     }
-}
-
-// "active" = more than 3 days left, "soon" = 0 to 3 days, "expired" = ended.
-function madarSubscriptionStatus(customer) {
-    if (!customer.planId || !customer.end) {
-        return { key: "none", label: "بدون اشتراك", tone: "", left: null };
-    }
-
-    const left = madarDaysBetween(madarIsoDaysAgo(0), customer.end);
-
-    if (left < 0) return { key: "expired", label: "منتهٍ", tone: "danger", left };
-    if (left <= MADAR_SOON_DAYS) return { key: "soon", label: "قريب الانتهاء", tone: "warning", left };
-    return { key: "active", label: "نشط", tone: "success", left };
-}
-
-// Customers whose subscription ends within 3 days or has ended, the most urgent first.
-function madarSubscriptionAlerts(customers = madarLoadCustomers()) {
-    return customers
-        .map(customer => ({ customer, status: madarSubscriptionStatus(customer) }))
-        .filter(({ status }) => status.key === "soon" || status.key === "expired")
-        .sort((a, b) => (a.status.key === b.status.key
-            ? (a.status.key === "soon" ? a.status.left - b.status.left : b.status.left - a.status.left)
-            : a.status.key === "soon" ? -1 : 1));
-}
-
-// The new period starts the day after the current one ends, or today
-// when it has already ended.
-function madarRenewalStart(customer) {
-    const now = madarIsoDaysAgo(0);
-    return customer.end && customer.end >= now ? madarAddDays(customer.end, 1) : now;
-}
-
-function madarNextInvoiceNumber(customers) {
-    const numbers = customers.flatMap(customer => customer.history)
-        .map(entry => Number(String(entry.invoice || "").replace("#", "")))
-        .filter(Number.isFinite);
-    return `#${String(Math.max(1000, ...numbers) + 1).padStart(4, "0")}`;
-}
-
-const madarNextCardNo = customers => Math.max(100, ...customers.map(customer => customer.cardNo || 0)) + 1;
-
-// Adds a plan to a customer (renewal or first subscription) and records it in the history.
-// internet: { internet_username, internet_password }, typed in the form.
-function madarAddSubscription(customers, customer, planId, payment, internet) {
-    const plan = madarPlanById(planId);
-    const start = madarRenewalStart(customer);
-    const end = madarAddDays(start, MADAR_PLAN_DAYS[planId] - 1);
-    const renewal = customer.history.some(entry => entry.type === "subscription");
-
-    customer.history.unshift({
-        id: `${customer.id}-${Date.now()}`,
-        type: "subscription",
-        planId,
-        renewal,
-        date: madarIsoDaysAgo(0),
-        start,
-        end,
-        amount: plan.price,
-        payment,
-        invoice: madarNextInvoiceNumber(customers),
-        ...internet
-    });
-
-    customer.planId = planId;
-    customer.start = start;
-    customer.end = end;
-    Object.assign(customer, internet);
 }
 
 // ========================================
@@ -824,7 +755,6 @@ function madarLoadExpenses() {
 // Settings and the settings change log. Users, the business details and the
 // payment accounts live on the server; the last two are also kept here for the
 // receipts and the sign-in page (madarFetchSettings).
-// Prices of the three plans saved here replace the catalog's.
 // ========================================
 
 const MADAR_SETTINGS_KEY = "madarSettings";
@@ -838,7 +768,6 @@ const MADAR_DEFAULT_SETTINGS = {
         address: "غزة، شارع الثلاثيني",
         receiptNote: "شكراً لزيارتكم"
     },
-    prices: {},
     payments: {
         "جوال باي": { account: "0599000000", holder: "مدار تك" },
         "بال باي": { account: "0599000000", holder: "مدار تك" },
@@ -855,13 +784,13 @@ function madarLoadSettings() {
     }
     return {
         business: { ...MADAR_DEFAULT_SETTINGS.business, ...saved.business },
-        prices: { ...saved.prices },
         payments: { ...MADAR_DEFAULT_SETTINGS.payments, ...saved.payments }
     };
 }
 
-// The business details and payment methods from the server, kept in this
-// browser too. Returns {business, payments: [{code, name, account, holder, logo}]}.
+// The business details, payment methods and plans from the server; the first two
+// are kept in this browser too. Returns {business, payments: [{code, name,
+// account, holder, logo}], plans: [{code, name, days, price}]}.
 async function madarFetchSettings(options) {
     const data = await madarApi("settings.php?action=get", options);
     madarKeepSettings(data);
@@ -873,15 +802,6 @@ function madarKeepSettings({ business, payments }) {
         .map(({ name, account, holder }) => [name, { account, holder }]);
     madarSaveAll([[MADAR_SETTINGS_KEY, { ...madarLoadSettings(), business, payments: Object.fromEntries(accounts) }]]);
 }
-
-// Plan prices from the settings.
-(function applySettingsToCatalog() {
-    const { prices } = madarLoadSettings();
-    for (const [id, price] of Object.entries(prices)) {
-        const plan = MADAR_CATALOG.find(item => item.id === id);
-        if (plan && Number(price) > 0) plan.price = Number(price);
-    }
-})();
 
 // Adds an entry to the settings change log (newest first, at most 200).
 function madarLogChange(action) {

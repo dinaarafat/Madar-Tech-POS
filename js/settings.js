@@ -2,10 +2,10 @@
 
 // Settings screen: business details (with a live receipt), plan prices,
 // payment accounts, users and roles, the change log, backup and restore.
-// The business details and payment accounts (api/settings.php) and the users
-// (api/users.php) are on the server; the rest is in this browser.
+// The business details, plan prices and payment accounts (api/settings.php) and
+// the users (api/users.php) are on the server; the rest is in this browser.
 // Depends on api.js (madarApi), auth.js (MADAR_SCREENS, madarCanOpen,
-// madarCurrentUser), catalog.js (madarLoadSettings, madarLogChange, madarSaveAll, madarReadJSON, madarPlans, MADAR_* keys,
+// madarCurrentUser), catalog.js (madarLoadSettings, madarLogChange, madarSaveAll, madarReadJSON, MADAR_* keys,
 // madarFetchSettings, madarKeepSettings) and script.js
 // ($, showToast, emptyState, statusBadge, escapeHtml, formatCurrency,
 // openDialog, closeDialog, madarReceipt). madarAssetUrl is in api.js.
@@ -14,23 +14,10 @@
 
     let settings = madarLoadSettings();
     let methods = [];       // [{code, name, account, holder, logo}] from the server.
+    let plans = [];         // [{code, name, days, price}] from the server.
     let users = [];
     let roles = [];
     let editingUserId = null;
-
-    // Catalog prices before the settings changed them.
-    const BASE_PRICES = { "sub-day": 17, "sub-week": 120, "sub-month": 400 };
-
-    function saveSettings(next, action) {
-        if (!madarSaveAll([[MADAR_SETTINGS_KEY, next]])) {
-            showToast("تعذّر الحفظ. قد تكون مساحة التخزين ممتلئة.", "error");
-            return false;
-        }
-        settings = madarLoadSettings();
-        madarLogChange(action);
-        renderLog();
-        return true;
-    }
 
     // ========================================
     // Tabs (the URL hash opens one: settings.html#users)
@@ -60,10 +47,14 @@
         try {
             useServerSettings(await madarApi(`settings.php?action=${action}`, { body }));
             // Only the saved form: the other may hold unsaved typing.
-            if (action === "save_business") fillBusiness();
-            else renderPayments();
+            const [render, logged] = {
+                save_business: [fillBusiness, "بيانات المكان والإيصال"],
+                save_payments: [renderPayments, "حسابات الدفع"],
+                save_plans: [renderPrices, "أسعار الاشتراكات"]
+            }[action];
+            render();
             showToast(message);
-            madarLogChange(action === "save_business" ? "بيانات المكان والإيصال" : "حسابات الدفع");
+            madarLogChange(logged);
             renderLog();
         } catch {
             // madarApi showed the message; what was typed stays.
@@ -76,13 +67,15 @@
         madarKeepSettings(data);
         settings = madarLoadSettings();
         methods = data.payments;
+        plans = data.plans;
     }
 
     async function loadServerSettings() {
-        const forms = ["businessForm", "paymentsForm"].map(id => $(id).querySelector('[type="submit"]'));
+        const forms = ["businessForm", "pricesForm", "paymentsForm"].map(id => $(id).querySelector('[type="submit"]'));
         try {
             useServerSettings(await madarFetchSettings());
             fillBusiness();
+            renderPrices();
             renderPayments();
             forms.forEach(button => { button.disabled = false; });
         } catch {
@@ -144,16 +137,16 @@
     // ========================================
 
     function renderPrices() {
-        $("priceFields").innerHTML = madarPlans().map(plan => `
+        $("priceFields").innerHTML = plans.map(plan => `
             <div class="price-row">
-                <span class="plan-mark" aria-hidden="true">${escapeHtml(plan.short)}</span>
-                <label for="price-${plan.id}">
+                <span class="plan-mark" aria-hidden="true">${plan.days}</span>
+                <label for="price-${escapeHtml(plan.code)}">
                     <strong>${escapeHtml(plan.name)}</strong>
-                    <small>${escapeHtml(plan.period)}${plan.price !== BASE_PRICES[plan.id] ? `، السعر الأصلي ${formatCurrency(BASE_PRICES[plan.id])}` : ""}</small>
+                    <small>${madarDaysWord(plan.days)}</small>
                 </label>
                 <span class="price-input">
-                    <input class="input" type="number" id="price-${plan.id}" data-plan="${plan.id}"
-                        min="1" step="0.5" inputmode="decimal" value="${plan.price}" required>
+                    <input class="input" type="number" id="price-${escapeHtml(plan.code)}" data-plan="${escapeHtml(plan.code)}"
+                        min="0.01" max="99999" step="0.01" inputmode="decimal" value="${plan.price}" required>
                     <span aria-hidden="true">₪</span>
                 </span>
             </div>`).join("");
@@ -161,24 +154,13 @@
 
     function submitPrices(event) {
         event.preventDefault();
-        const prices = { ...settings.prices };
-        const changes = [];
+        const inputs = [...document.querySelectorAll("[data-plan]")];
+        const prices = Object.fromEntries(inputs.map(input => [input.dataset.plan, Number(input.value)]));
 
-        for (const input of document.querySelectorAll("[data-plan]")) {
-            const value = Number(input.value);
-            if (!(value > 0)) return showToast("كل سعر أكبر من صفر.", "error");
-            const plan = madarPlans().find(item => item.id === input.dataset.plan);
-            if (value !== plan.price) changes.push(`${plan.name} من ${formatCurrency(plan.price)} إلى ${formatCurrency(value)}`);
-            prices[plan.id] = value;
-        }
+        if (Object.values(prices).some(price => !(price > 0))) return showToast("كل سعر أكبر من صفر.", "error");
+        if (plans.every(plan => prices[plan.code] === plan.price)) return showToast("لا تغييرات لحفظها.", "info");
 
-        if (!changes.length) return showToast("لا تغييرات لحفظها.", "info");
-
-        if (saveSettings({ ...settings, prices }, `الأسعار: ${changes.join("، ")}`)) {
-            madarPlans().forEach(plan => { plan.price = prices[plan.id] ?? plan.price; });
-            renderPrices();
-            showToast("تم حفظ الأسعار. تُطبَّق على الاشتراكات الجديدة والتجديدات.");
-        }
+        saveOnServer(event.submitter, "save_plans", { prices }, "تم حفظ الأسعار. تُطبَّق على الاشتراكات الجديدة والتجديدات.");
     }
 
     // ========================================
@@ -519,7 +501,6 @@
     function init() {
         bindEvents();
         fillBusiness();
-        renderPrices();
         renderLog();
         renderUsage();
         showTab(location.hash.slice(1));

@@ -408,6 +408,8 @@ CREATE TABLE subscription_cards (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   subscription_id BIGINT UNSIGNED NOT NULL,
   card_number VARCHAR(40) NOT NULL,
+  -- Printed on the card in place of the customer's name, when it is given.
+  holder_name VARCHAR(100) NULL,
   internet_username VARCHAR(100) NOT NULL,
   internet_password VARCHAR(100) NOT NULL,
   status ENUM('valid', 'voided') NOT NULL DEFAULT 'valid',

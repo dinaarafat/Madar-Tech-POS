@@ -2963,9 +2963,34 @@ fieldset.segmented {
     color: var(--text);
 }
 
-/* The member card inside the "إصدار بطاقة" dialog */
+/* The cards inside their dialog (js/cards.js) */
 .member-print {
+    display: grid;
+    gap: var(--sp-5);
     margin-top: var(--sp-6);
+}
+
+.print-note {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-top: var(--sp-2);
+    font-size: var(--fs-sm);
+    color: var(--muted);
+}
+
+.print-card.is-skipped .member-card {
+    opacity: .45;
+}
+
+.no-wrap {
+    white-space: nowrap;
+}
+
+.row-actions {
+    display: flex;
+    gap: var(--sp-2);
+    justify-content: flex-end;
 }
 
 /* =========================
@@ -3044,7 +3069,7 @@ fieldset.segmented {
     display: grid;
     justify-items: start;
     gap: 6px;
-    min-width: 120px;
+    min-width: 88px;
 }
 
 .cell-left .progress {
@@ -4939,7 +4964,17 @@ fieldset.segmented {
     }
 
     .member-print {
+        gap: 6mm;
         margin: 0;
+    }
+
+    .print-card {
+        break-inside: avoid;
+    }
+
+    .print-note,
+    .print-card.is-skipped {
+        display: none !important;
     }
 
     /* Thermal receipt: when the page holds one, print only it, 80mm wide */

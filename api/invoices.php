@@ -11,14 +11,11 @@ require __DIR__ . '/bootstrap.php';
 require __DIR__ . '/lib/inventory.php';
 require __DIR__ . '/lib/customers.php';
 require __DIR__ . '/lib/invoices.php';
+require __DIR__ . '/lib/sales.php';
 
 const INVOICES_PAGE = 50;
 const MAX_LINES = 100;
 const MAX_LINE_QUANTITY = 999;
-const MAX_SUBTOTAL = 999999999;   // In agorot.
-
-/** The settings row that holds the last cafe invoice number. */
-const CAFE_COUNTER = 'invoice.last_cafe_no';
 
 run_action([
     'create' => ['POST', 'create_invoice'],
@@ -42,68 +39,13 @@ function create_invoice(): never
     $user = require_permission('pos.sell');
     require_permission('payments.confirm');
 
-    $key = input_key(request_body()['key'] ?? null);
-    $customerId = input_id('customer_id') ?? send_error('اختر العميل أولاً.', 422, 'customer');
+    $sale = input_sale($user);
     $quantities = input_lines();
-    $discount = input_amount('discount') ?? 0;
-    $expected = input_amount('expected_total') ?? send_error('البيانات المرسلة غير صالحة.', 400);
-    $reason = input_text('discount_reason');
-    $methodCode = input_text('payment_method');
 
-    if ($discount > 0) {
-        if (!in_array('discounts.apply', $user['permissions'], true)) {
-            send_error('ليس لديك صلاحية لمنح خصم.', 403);
-        }
-        if ($reason === '' || mb_strlen($reason) > 255) {
-            send_error('اكتب سبب الخصم (255 حرفاً على الأكثر).', 422, 'discount_reason');
-        }
-    }
-
-    [$id, $isNew] = transact(function () use (
-        $user, $key, $customerId, $quantities, $discount, $expected, $reason, $methodCode
-    ): array {
-        // First, so sales run one after the other: the numbers have no gaps,
-        // and the same request sent twice finds the invoice of the first.
-        db_query(
-            'INSERT INTO settings (setting_key, setting_value) VALUES (?, 0)
-             ON DUPLICATE KEY UPDATE setting_value = setting_value',
-            [CAFE_COUNTER]
-        );
-        if ($existing = find_by_key($key, $user)) {
-            return [$existing, false];
-        }
-
-        $customer = db_row('SELECT id, full_name FROM customers WHERE id = ? FOR SHARE', [$customerId])
-            ?? refuse('هذا العميل غير موجود. اختره من جديد.', 422, 'customer');
-        $method = db_row('SELECT id, code FROM payment_methods WHERE code = ? AND is_active = TRUE FOR SHARE', [$methodCode])
-            ?? refuse('اختر طريقة الدفع.', 422, 'payment');
-
-        [$lines, $subtotal] = priced_lines($quantities);
-
-        if ($expected !== $subtotal - $discount) {
-            refuse(
-                'تغيّرت أسعار بعض الأصناف. مجموع الفاتورة الآن ' . format_money($subtotal)
-                    . '. راجع المبلغ مع العميل ثم أكّد من جديد.',
-                409,
-                'price_changed'
-            );
-        }
-        if ($discount > $subtotal) {
-            refuse('الخصم أكبر من مجموع الفاتورة.', 422, 'discount');
-        }
-
-        $number = next_cafe_number();
-        $id = insert_paid_invoice($number, $key, $lines, (int) $customer['id'], (int) $method['id'], $discount, $reason, $user);
-
-        audit('invoices.create', 'invoice', $id, [
-            'number' => $number,
-            'customer_id' => (int) $customer['id'],
-            'total' => money($subtotal - $discount),
-            'payment' => $method['code'],
-        ] + ($discount > 0 ? ['discount' => money($discount), 'discount_reason' => $reason] : []), (int) $user['id']);
-
-        return [$id, true];
-    }, 3);
+    [$id, $isNew] = transact(
+        fn (): array => record_sale('cafe', $sale, $user, fn (): array => priced_lines($quantities)),
+        3
+    );
 
     send_ok(invoice_by_id($id), $isNew ? 201 : 200);
 }
@@ -112,28 +54,13 @@ function create_invoice(): never
 function invoice_by_key(): never
 {
     $user = require_permission('pos.sell');
-    $key = input_key($_GET['key'] ?? null);
-
-    try {
-        $id = find_by_key($key, $user);
-    } catch (Refusal $e) {
-        send_error($e->getMessage(), $e->getCode(), $e->replyCode);
-    }
+    $id = sale_of_query_key('cafe', $user);
     send_ok($id === null ? null : invoice_by_id($id));
-}
-
-function find_by_key(string $key, array $user): ?int
-{
-    $row = db_row('SELECT id, created_by FROM invoices WHERE request_key = ?', [$key]);
-    if ($row && (int) $row['created_by'] !== (int) $user['id']) {
-        refuse('هذا الطلب مسجل باسم موظف آخر. ابدأ فاتورة جديدة.', 409, 'key_used');
-    }
-    return $row ? (int) $row['id'] : null;
 }
 
 /**
  * Locks the products and reads their names and prices.
- * Returns [[[product id, name, quantity, price in agorot], ...], subtotal in agorot].
+ * Returns [[product id, name, quantity, price in agorot], ...].
  */
 function priced_lines(array $quantities): array
 {
@@ -145,7 +72,6 @@ function priced_lines(array $quantities): array
     $products = array_column($products, null, 'id');
 
     $lines = [];
-    $subtotal = 0;
     $short = [];
 
     foreach ($quantities as $id => $quantity) {
@@ -163,65 +89,12 @@ function priced_lines(array $quantities): array
         }
 
         $lines[] = [$id, $product['name'], $quantity, $price];
-        $subtotal += $quantity * $price;
     }
 
     if ($short) {
         refuse('الكمية لا تكفي: ' . implode('، ', $short) . '. لم تُسجَّل الفاتورة.', 409, 'stock');
     }
-    if ($subtotal > MAX_SUBTOTAL) {
-        refuse('مجموع الفاتورة أكبر من المسموح.');
-    }
-    return [$lines, $subtotal];
-}
-
-/** The next number, inside the sale's transaction: a refused sale gives it back. */
-function next_cafe_number(): string
-{
-    db_query('UPDATE settings SET setting_value = CAST(setting_value AS UNSIGNED) + 1 WHERE setting_key = ?', [CAFE_COUNTER]);
-    $last = db_query('SELECT setting_value FROM settings WHERE setting_key = ?', [CAFE_COUNTER])->fetchColumn();
-    return sprintf('C-%05d', $last);
-}
-
-/** The steps the triggers ask for: draft, lines, discount, awaiting payment, payment. */
-function insert_paid_invoice(
-    string $number,
-    string $key,
-    array $lines,
-    int $customerId,
-    int $methodId,
-    int $discount,
-    string $reason,
-    array $user
-): int {
-    db_query(
-        "INSERT INTO invoices (invoice_no, request_key, invoice_type, customer_id, created_by) VALUES (?, ?, 'cafe', ?, ?)",
-        [$number, $key, $customerId, $user['id']]
-    );
-    $id = (int) db()->lastInsertId();
-
-    foreach ($lines as [$productId, $name, $quantity, $price]) {
-        db_query(
-            "INSERT INTO invoice_lines (invoice_id, line_type, product_id, item_name_snapshot, quantity, unit_price)
-             VALUES (?, 'product', ?, ?, ?, ?)",
-            [$id, $productId, $name, $quantity, money($price)]
-        );
-    }
-    if ($discount > 0) {
-        db_query(
-            'UPDATE invoices SET discount_amount = ?, discount_reason = ?, discount_by = ? WHERE id = ?',
-            [money($discount), $reason, $user['id'], $id]
-        );
-    }
-
-    db_query("UPDATE invoices SET status = 'awaiting_payment' WHERE id = ?", [$id]);
-    $total = array_sum(array_map(fn (array $line): int => $line[2] * $line[3], $lines)) - $discount;
-    db_query(
-        "INSERT INTO payments (invoice_id, payment_method_id, amount, status, created_by, confirmed_by, confirmed_at)
-         VALUES (?, ?, ?, 'confirmed', ?, ?, NOW())",
-        [$id, $methodId, money($total), $user['id'], $user['id']]
-    );
-    return $id;
+    return $lines;
 }
 
 // ---------------------------------------------------------------------
@@ -338,7 +211,10 @@ function summarize_invoices(): never
     ]);
 }
 
-/** {id, reason}: the stock comes back; the money is given back by hand. */
+/**
+ * {id, reason}: the stock comes back, or the subscription and its cards become
+ * void (the database triggers do both); the money is given back by hand.
+ */
 function cancel_invoice(): never
 {
     $user = require_permission('invoices.cancel');
@@ -354,8 +230,8 @@ function cancel_invoice(): never
         if ($invoice['status'] === 'cancelled') {
             refuse('هذه الفاتورة ملغاة من قبل.', 409);
         }
-        if ($invoice['invoice_type'] !== 'cafe') {
-            refuse('إلغاء فواتير الاشتراكات غير متاح بعد.');
+        if ($invoice['invoice_type'] === 'subscription') {
+            refuse_with_waiting_renewal($id);
         }
 
         // In the same order as a sale, so the two never wait for each other.
@@ -378,8 +254,27 @@ function cancel_invoice(): never
     send_ok(invoice_by_id($id));
 }
 
+/** Without the old one, the customer would have nothing until the renewal starts. */
+function refuse_with_waiting_renewal(int $invoiceId): void
+{
+    lock_sales('subscription');   // No renewal is sold meanwhile.
+    $renewal = db_query(
+        "SELECT ri.invoice_no
+         FROM invoice_lines AS il
+         JOIN subscriptions AS s ON s.invoice_line_id = il.id
+         JOIN subscriptions AS r ON r.renewal_of_id = s.id AND r.status = 'valid' AND r.starts_on > CURRENT_DATE
+         JOIN invoice_lines AS rl ON rl.id = r.invoice_line_id
+         JOIN invoices AS ri ON ri.id = rl.invoice_id
+         WHERE il.invoice_id = ?",
+        [$invoiceId]
+    )->fetchColumn();
+    if ($renewal !== false) {
+        refuse("لهذا الاشتراك تجديد لم يبدأ بعد. ألغِ فاتورة التجديد {$renewal} أولاً.", 409, 'renewed');
+    }
+}
+
 // ---------------------------------------------------------------------
-// Input and money
+// Input
 // ---------------------------------------------------------------------
 
 function require_invoices(): array
@@ -389,14 +284,6 @@ function require_invoices(): array
         send_error('ليس لديك صلاحية لهذه العملية.', 403);
     }
     return $user;
-}
-
-function input_key(mixed $key): string
-{
-    if (!is_string($key) || !preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/Di', $key)) {
-        send_error('البيانات المرسلة غير صالحة.', 400);
-    }
-    return strtolower($key);
 }
 
 /** product id => quantity, with repeated products added up. */
@@ -423,34 +310,4 @@ function input_lines(): array
         $quantities[$id] = ($quantities[$id] ?? 0) + $quantity;
     }
     return $quantities;
-}
-
-/** An amount in shekels of the request, in agorot; null when it is missing. */
-function input_amount(string $key): ?int
-{
-    $value = request_body()[$key] ?? null;
-    if ($value === null) {
-        return null;
-    }
-    $amount = parse_number($value, MAX_SUBTOTAL / 100, 2)
-        ?? send_error('المبلغ رقم من صفر فأكثر، بمنزلتين عشريتين على الأكثر.', 422, $key);
-    return agorot($amount);
-}
-
-// Money is added up in agorot (whole numbers), so nothing is lost to rounding.
-function agorot(string|float|int $shekels): int
-{
-    return (int) round((float) $shekels * 100);
-}
-
-/** 1250 -> "12.50", for the database. */
-function money(int $agorot): string
-{
-    return sprintf('%d.%02d', intdiv($agorot, 100), $agorot % 100);
-}
-
-/** 1250 -> "12.5 ₪". */
-function format_money(int $agorot): string
-{
-    return format_quantity($agorot / 100) . ' ₪';
 }

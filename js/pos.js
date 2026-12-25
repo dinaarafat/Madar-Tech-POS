@@ -3,8 +3,9 @@
 // Cashier screen: catalog, customer, current invoice, payment and receipt.
 // The server makes the invoice (api/invoices.php): the prices and totals here
 // are only shown, and compared by the server with its own.
-// Depends on api.js, auth.js, catalog.js (madarFetchSettings) and script.js
-// (showToast, openDialog, closeDialog, madarReceipt, madarPrintReceipt).
+// Depends on api.js, auth.js, catalog.js (madarFetchSettings), script.js
+// (showToast, madarReceipt, madarPrintReceipt) and sale.js (the customer, the
+// payment methods, the discount and sending the sale).
 
 // The products for sale. A product's id here is the server's, as text.
 let products = [];
@@ -12,15 +13,8 @@ let productsState = "loading";   // "loading" | "ready" | "failed"
 let productsLoadedAt = 0;
 
 let paymentMethods = [];         // [{code, name, account, holder, logo}]
-let customer = null;             // {id, name, phone}
-
-// A sale sent to the server whose reply has not arrived. It is kept in the
-// browser until the server confirms it or refuses it.
-let pendingSale = null;          // {body, cart, customer, discount, reason}
-let isSending = false;
 
 const PRODUCTS_FRESH_MS = 60 * 1000;
-const SALE_TIMEOUT_MS = 30 * 1000;
 
 const categoryTitles = { all: "جميع الأصناف" };
 
@@ -29,6 +23,21 @@ let selectedCategory = "all";
 let lastFocusBeforeModal = null;
 
 const byId = id => document.getElementById(id);
+
+const customerPicker = madarCustomerPicker(byId("saleCustomer"), { onChange: () => syncCheckoutState() });
+
+// A sale: {body, cart, customer, discount, reason}.
+const sender = madarSaleSender({
+    api: "invoices.php",
+    storageName: "posPendingSale",
+    onState: showSending,
+    onDone: finishSale,
+    onFailed: saleFailed,
+    onUnlocked: () => {
+        refreshCartPrices();
+        showPosMessage("لم تُسجَّل الفاتورة. يمكنك تعديلها.", "info");
+    }
+});
 
 // Whole shekels without decimals; fractions (after a discount) keep two.
 const priceFormatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -206,7 +215,7 @@ const availableOf = id => productById(id)?.quantity ?? Infinity;
 
 function addToCart(id) {
     const product = productById(id);
-    if (!product || isLocked()) return;
+    if (!product || sender.isLocked) return;
 
     if (quantityInCart(id) + 1 > availableOf(id)) {
         showPosMessage(product.quantity > 0
@@ -241,7 +250,7 @@ function changeQuantity(id, amount) {
 
 // After the products are read again: the cart shows the prices of now.
 function refreshCartPrices() {
-    if (isLocked() || isSending) return;
+    if (sender.isLocked || sender.isSending) return;
 
     const changed = [];
     cart.forEach(item => {
@@ -268,26 +277,16 @@ function removeItem(id) {
     renderCart();
 }
 
-// Money is added up in agorot (whole numbers), so 0.1 + 0.2 is 0.3.
-const agorot = shekels => Math.round(shekels * 100);
-
 function getTotals() {
     const count = cart.reduce((sum, item) => sum + item.quantity, 0);
-    const subtotal = cart.reduce((sum, item) => sum + agorot(item.price) * item.quantity, 0);
-    const discount = agorot(Number(byId("discount").value) || 0);
+    const subtotal = cart.reduce((sum, item) => sum + madarAgorot(item.price) * item.quantity, 0);
+    const discount = madarAgorot(Number(byId("discount").value) || 0);
 
     return { count, subtotal: subtotal / 100, discount: discount / 100, total: Math.max(0, subtotal - discount) / 100 };
 }
 
-function discountProblem({ subtotal, discount } = getTotals()) {
-    const input = byId("discount");
-    const typed = Number(input.value);
-
-    if (!input.validity.valid || typed < 0 || Math.abs(typed * 100 - Math.round(typed * 100)) > 1e-6) return "الخصم رقم من صفر فأكثر.";
-    if (discount > subtotal) return "الخصم أكبر من مجموع الفاتورة.";
-    if (discount > 0 && !byId("discountReason").value.trim()) return "اكتب سبب الخصم.";
-    return "";
-}
+const discountProblem = ({ subtotal } = getTotals()) =>
+    madarDiscountProblem(byId("discount"), byId("discountReason"), subtotal);
 
 const cartRow = item => `
     <article class="cart-item" data-row="${escapeText(item.id)}">
@@ -306,7 +305,7 @@ const cartRow = item => `
                 aria-label="زيادة الكمية" ${item.quantity >= availableOf(item.id) ? "disabled" : ""}>+</button>
         </div>
 
-        <strong class="cart-line-total">${formatPrice(agorot(item.price) * item.quantity / 100)}</strong>
+        <strong class="cart-line-total">${formatPrice(madarAgorot(item.price) * item.quantity / 100)}</strong>
     </article>`;
 
 // changedId: the row to highlight after an add or a quantity change.
@@ -333,7 +332,7 @@ function renderCart(changedId = null) {
     byId("paymentTotal").textContent = formatPrice(totals.total);
 
     syncCheckoutState(totals);
-    byId("clearCart").disabled = !cart.length || isLocked();
+    byId("clearCart").disabled = !cart.length || sender.isLocked;
     byId("discountReasonField").hidden = !(totals.discount > 0) || !madarCan("discounts.apply");
 
     const bar = byId("mobileCartBar");
@@ -369,7 +368,7 @@ const selectedCartPayment = () =>
 function checkoutProblem(totals = getTotals()) {
     if (!cart.length) return "أضف صنفاً لبدء الفاتورة.";
     if (cart.some(lineProblem)) return "عدّل الأصناف المعلّمة بالأحمر أولاً.";
-    if (!customer) return "اختر العميل للمتابعة.";
+    if (!customerPicker.customer) return "اختر العميل للمتابعة.";
     if (discountProblem(totals)) return discountProblem(totals);
     if (!selectedCartPayment()) return "اختر وسيلة الدفع للمتابعة.";
     return "";
@@ -377,7 +376,7 @@ function checkoutProblem(totals = getTotals()) {
 
 // While a sale waits for the server, its button only sends it again.
 function syncCheckoutState(totals = getTotals()) {
-    const locked = isLocked();
+    const { isLocked: locked, isSending } = sender;
     const problem = locked ? "" : checkoutProblem(totals);
     const button = byId("checkoutBtn");
 
@@ -393,170 +392,6 @@ function syncCheckoutState(totals = getTotals()) {
     hint.textContent = locked
         ? "لم يصل رد الخادم، وقد تكون الفاتورة سُجّلت. أعد المحاولة: لن تُسجَّل مرتين."
         : problem;
-}
-
-// =========================
-// Customer
-// =========================
-
-const SEARCH_DELAY_MS = 220;
-let searchTimer = 0;
-let searchTurn = 0;
-let searchResults = [];
-let activeResult = -1;
-
-function setCustomer(next, { focus = false } = {}) {
-    customer = next;
-    closeResults();
-    byId("customerSearch").value = "";
-    byId("customerEmpty").hidden = true;
-
-    byId("customerPicker").hidden = Boolean(customer);
-    byId("customerCard").hidden = !customer;
-
-    if (customer) {
-        byId("customerDisplayName").textContent = customer.name;
-        byId("customerDisplayPhone").textContent = customer.phone;
-        byId("customerInitial").textContent = customer.name.charAt(0);
-        if (focus) byId("customerChangeBtn").focus();
-    } else if (focus) {
-        byId("customerSearch").focus();
-    }
-    syncCheckoutState();
-}
-
-function closeResults() {
-    clearTimeout(searchTimer);
-    searchTurn += 1;    // A reply on its way is no longer wanted.
-    searchResults = [];
-    activeResult = -1;
-    renderResults();
-}
-
-function renderResults() {
-    const input = byId("customerSearch");
-    const list = byId("customerResults");
-
-    list.hidden = !searchResults.length;
-    input.setAttribute("aria-expanded", String(searchResults.length > 0));
-    list.innerHTML = searchResults.map((result, index) => `
-        <li role="option" id="customerOption${index}" data-index="${index}" aria-selected="${index === activeResult}">
-            <strong>${escapeText(result.name)}</strong>
-            <small dir="ltr">${escapeText(result.phone)}</small>
-        </li>`).join("");
-
-    if (activeResult >= 0) {
-        input.setAttribute("aria-activedescendant", `customerOption${activeResult}`);
-        byId(`customerOption${activeResult}`).scrollIntoView({ block: "nearest" });
-    } else {
-        input.removeAttribute("aria-activedescendant");
-    }
-}
-
-async function searchCustomers() {
-    const text = byId("customerSearch").value.trim();
-    const turn = ++searchTurn;
-    const empty = byId("customerEmpty");
-
-    if (!text) {
-        empty.hidden = true;
-        closeResults();
-        return;
-    }
-
-    let found;
-    try {
-        found = await madarApi(`customers.php?action=search&q=${encodeURIComponent(text)}`, { quiet: true });
-    } catch (error) {
-        if (turn !== searchTurn) return;
-        closeResults();
-        empty.textContent = error.message;
-        empty.hidden = false;
-        return;
-    }
-    if (turn !== searchTurn) return;
-
-    searchResults = found;
-    activeResult = found.length ? 0 : -1;
-    renderResults();
-
-    empty.hidden = found.length > 0;
-    empty.textContent = byId("newCustomerBtn").hidden
-        ? "لا يوجد عميل بهذا الاسم أو الرقم."
-        : "لا يوجد عميل بهذا الاسم أو الرقم. أضفه من «عميل جديد».";
-}
-
-function onSearchKey(event) {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-
-    if (step && searchResults.length) {
-        event.preventDefault();
-        activeResult = (activeResult + step + searchResults.length) % searchResults.length;
-        renderResults();
-    } else if (event.key === "Enter" && searchResults[activeResult]) {
-        event.preventDefault();
-        setCustomer(searchResults[activeResult], { focus: true });
-    } else if (event.key === "Escape" && searchResults.length) {
-        event.preventDefault();
-        closeResults();
-    }
-}
-
-// The dialog starts with what was typed in the search.
-function openNewCustomer() {
-    const typed = byId("customerSearch").value.trim();
-    const isPhone = /^[+\d٠-٩][\d٠-٩\s().-]*$/.test(typed);
-
-    closeResults();
-    byId("newCustomerForm").reset();
-    showNewCustomerError("");
-    byId("newCustomerName").value = isPhone ? "" : typed;
-    byId("newCustomerPhone").value = isPhone ? typed : "";
-    openDialog("newCustomerModal");
-}
-
-function showNewCustomerError(message, code) {
-    byId("newCustomerError").textContent = message;
-    byId("newCustomerError").hidden = !message;
-    byId("newNameField").classList.toggle("is-invalid", code === "name");
-    byId("newPhoneField").classList.toggle("is-invalid", code === "phone" || code === "phone_taken");
-    byId("pickExisting").hidden = code !== "phone_taken";
-}
-
-async function submitNewCustomer(event) {
-    event.preventDefault();
-    const button = byId("newCustomerSubmit");
-    if (button.disabled) return;
-
-    showNewCustomerError("");
-    button.disabled = true;
-    try {
-        const created = await madarApi("customers.php?action=create", {
-            body: { name: byId("newCustomerName").value, phone: byId("newCustomerPhone").value },
-            quiet: true
-        });
-        closeDialog("newCustomerModal");
-        setCustomer(created);
-        showPosMessage(`تمت إضافة ${created.name} واختياره للفاتورة.`);
-    } catch (error) {
-        showNewCustomerError(error.message, error.code);
-        if (error.code) byId(error.code === "name" ? "newCustomerName" : "newCustomerPhone").focus();
-    } finally {
-        button.disabled = false;
-    }
-}
-
-// The phone is registered already: take its owner.
-async function pickExistingCustomer() {
-    try {
-        const phone = byId("newCustomerPhone").value.trim();
-        const [owner] = await madarApi(`customers.php?action=search&q=${encodeURIComponent(phone)}`, { quiet: true });
-        if (!owner) return;
-        closeDialog("newCustomerModal");
-        setCustomer(owner);
-    } catch (error) {
-        showNewCustomerError(error.message);
-    }
 }
 
 function clearCart() {
@@ -576,7 +411,7 @@ function clearCart() {
         label: "تراجع",
         onClick: () => {
             // Not over a new invoice that was started since.
-            if (cart.length || isLocked()) return;
+            if (cart.length || sender.isLocked) return;
             cart = previous.items;
             setDiscount(previous.discount, previous.reason);
             renderCart();
@@ -595,21 +430,14 @@ function setDiscount(amount = "0", reason = "") {
 
 const methodOf = code => paymentMethods.find(method => method.code === code);
 
-const methodImage = method => method.logo
-    ? `<img src="${escapeText(madarAssetUrl(method.logo))}" alt="">`
-    : '<b class="pay-cash" aria-hidden="true"><i data-lucide="banknote"></i></b>';
-
 // The same choices in the invoice and in the payment dialog.
 function renderPaymentMethods() {
-    const chosen = pendingSale?.body.payment_method ?? selectedCartPayment();
-    const option = (name, labelClass, cardClass) => method => `
-        <label class="${labelClass}">
-            <input type="radio" name="${name}" value="${escapeText(method.code)}" ${method.code === chosen ? "checked" : ""}>
-            <span class="${cardClass}">${methodImage(method)}<strong>${escapeText(method.name)}</strong></span>
-        </label>`;
+    const chosen = sender.pending?.body.payment_method ?? selectedCartPayment();
 
-    byId("cartPaymentGrid").innerHTML = paymentMethods.map(option("cartPayment", "pay-tile", "")).join("");
-    byId("paymentGrid").innerHTML = paymentMethods.map(option("payment", "payment-option", "payment-card")).join("");
+    byId("cartPaymentGrid").innerHTML = madarPayOptions(paymentMethods, { name: "cartPayment", chosen });
+    byId("paymentGrid").innerHTML = madarPayOptions(paymentMethods, {
+        name: "payment", chosen, labelClass: "payment-option", cardClass: "payment-card"
+    });
     renderAccounts();
     window.lucide?.createIcons();
 }
@@ -627,20 +455,14 @@ function choosePayment(code) {
 function renderAccounts() {
     const method = methodOf(selectedCartPayment());
 
-    ["cartAccount", "paymentAccount"].forEach(id => {
-        byId(id).hidden = !method?.account;
-        byId(id).innerHTML = method?.account ? `
-            <span>${method.code === "BANK_OF_PALESTINE" ? "رقم الحساب" : "رقم المحفظة"}</span>
-            <strong dir="ltr">${escapeText(method.account)}</strong>
-            ${method.holder ? `<span>باسم ${escapeText(method.holder)}</span>` : ""}` : "";
-    });
+    ["cartAccount", "paymentAccount"].forEach(id => madarShowPayAccount(byId(id), method));
 }
 
 function openPaymentModal() {
     if (checkoutProblem()) return;
 
     lastFocusBeforeModal = document.activeElement;
-    byId("paymentCustomer").textContent = customer.name;
+    byId("paymentCustomer").textContent = customerPicker.customer.name;
     byId("paymentError").hidden = true;
     byId("paymentModal").classList.add("show");
     byId("paymentModal").setAttribute("aria-hidden", "false");
@@ -649,7 +471,7 @@ function openPaymentModal() {
 }
 
 function closePaymentModal() {
-    if (isSending && !isLocked()) return;
+    if (sender.isSending && !sender.isLocked) return;
     byId("paymentModal").classList.remove("show");
     byId("paymentModal").setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
@@ -657,53 +479,19 @@ function closePaymentModal() {
 }
 
 // =========================
-// Sending the sale
-//
-// Each sale carries a key made here. The server records a key once, so
-// sending the same sale again returns the invoice it already made.
+// Sending the sale (madarSaleSender in sale.js)
 // =========================
 
-const isLocked = () => pendingSale?.isLost === true;
-
-const pendingKey = () => `posPendingSale:${madarCurrentUser()?.id}`;
-
-function savePending(sale) {
-    pendingSale = sale;
-    try {
-        if (sale) localStorage.setItem(pendingKey(), JSON.stringify(sale));
-        else localStorage.removeItem(pendingKey());
-    } catch {
-        // Kept in this page only.
-    }
-}
-
-function readPending() {
-    try {
-        return JSON.parse(localStorage.getItem(pendingKey()));
-    } catch {
-        return null;
-    }
-}
-
-// crypto.randomUUID needs https; a cashier may open the server by its address.
-function newKey() {
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    return [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("")
-        .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
-}
-
-function setSending(value) {
-    isSending = value;
-    byId("confirmPayment").disabled = value;
-    byId("closeModal").disabled = value;
-    byId("confirmPaymentText").textContent = value ? "جارٍ تسجيل الفاتورة…" : "تأكيد استلام المبلغ وطباعة الإيصال";
+function showSending() {
+    const { isSending } = sender;
+    byId("confirmPayment").disabled = isSending;
+    byId("closeModal").disabled = isSending;
+    byId("confirmPaymentText").textContent = isSending ? "جارٍ تسجيل الفاتورة…" : "تأكيد استلام المبلغ وطباعة الإيصال";
     syncCheckoutState();
 }
 
 function confirmPayment() {
-    if (isSending || isLocked()) return;
+    if (sender.isSending || sender.isLocked) return;
 
     if (!selectedCartPayment()) {
         byId("paymentError").hidden = false;
@@ -716,10 +504,10 @@ function confirmPayment() {
     }
 
     const totals = getTotals();
-    savePending({
+    sender.send({
         body: {
-            key: newKey(),
-            customer_id: customer.id,
+            key: madarNewKey(),
+            customer_id: customerPicker.customer.id,
             lines: cart.map(({ id, quantity }) => ({ product_id: Number(id), quantity })),
             discount: totals.discount,
             discount_reason: totals.discount > 0 ? byId("discountReason").value.trim() : "",
@@ -727,65 +515,24 @@ function confirmPayment() {
             expected_total: totals.total
         },
         cart,
-        customer,
+        customer: customerPicker.customer,
         discount: byId("discount").value,
         reason: byId("discountReason").value
     });
-    sendSale();
 }
 
-async function sendSale() {
-    if (isSending) return;
-    setSending(true);
-
-    let invoice = null;
-    let failure = null;
-    let isLost = false;
-
-    try {
-        invoice = await madarApi("invoices.php?action=create", {
-            body: pendingSale.body, quiet: true, timeout: SALE_TIMEOUT_MS
-        });
-    } catch (error) {
-        failure = error;
-        // No reply: the invoice may have been recorded, or may be still on its way.
-        isLost = error.status === 0;
-        // A sale that was lost before may have been recorded, whatever this reply says.
-        if (error.status >= 500 || (pendingSale.isLost && !isLost)) {
-            try {
-                invoice = await findSale();
-            } catch {
-                isLost = true;
-            }
-        }
-    }
-
-    if (invoice) {
-        setSending(false);
-        finishSale(invoice);
-        return;
-    }
-
-    if (isLost) savePending({ ...pendingSale, isLost: true });
-    else savePending(null);
-
-    setSending(false);
+function saleFailed(error, isLost) {
     closePaymentModal();
     renderCart();
-    showPosMessage(isLost ? "لم يصل رد الخادم. أعد المحاولة من الفاتورة." : failure.message, "error");
+    showPosMessage(isLost ? "لم يصل رد الخادم. أعد المحاولة من الفاتورة." : error.message, "error");
 
     // A price or a quantity changed since the products were read.
-    if (["price_changed", "stock", "product"].includes(failure.code)) loadProducts();
-    if (failure.code === "customer") setCustomer(null);
+    if (["price_changed", "stock", "product"].includes(error.code)) loadProducts();
+    if (error.code === "customer") customerPicker.set(null);
 }
 
-// The invoice of the waiting sale, or null when the server has none.
-const findSale = () => madarApi(`invoices.php?action=by_key&key=${pendingSale.body.key}`, {
-    quiet: true, timeout: SALE_TIMEOUT_MS
-});
-
-function finishSale(invoice, { print = true } = {}) {
-    savePending(null);
+// resumed: recorded before the page was opened; it is not printed by itself.
+function finishSale(invoice, { resumed = false } = {}) {
     closePaymentModal();
 
     byId("receiptPrint").innerHTML = madarReceipt(invoice);
@@ -793,52 +540,22 @@ function finishSale(invoice, { print = true } = {}) {
 
     cart = [];
     setDiscount();
-    setCustomer(null);
+    customerPicker.set(null);
     choosePayment(null);
     renderCart();
     loadProducts();
 
     showPosMessage(`تم تسجيل الفاتورة ${invoice.number} بمبلغ ${formatPrice(invoice.total)}`, "success",
-        print ? undefined : { label: "طباعة", onClick: printReceipt });
-    if (print) window.setTimeout(printReceipt, 250);
+        !resumed ? undefined : { label: "طباعة", onClick: printReceipt });
+    if (!resumed) window.setTimeout(printReceipt, 250);
 }
 
-// Back to editing, only once the server says that nothing was recorded.
-async function unlockSale() {
-    if (isSending || !isLocked()) return;
-    setSending(true);
-    try {
-        const invoice = await findSale();
-        setSending(false);
-        if (invoice) {
-            finishSale(invoice);
-            return;
-        }
-        savePending(null);
-        refreshCartPrices();
-        showPosMessage("لم تُسجَّل الفاتورة. يمكنك تعديلها.", "info");
-    } catch (error) {
-        setSending(false);
-        showPosMessage(error.message, "error");
-    }
-}
-
-// The page was closed or reloaded before the reply of a sale.
-async function resumePending() {
-    const sale = readPending();
-    if (!sale?.body?.key || !Array.isArray(sale.cart)) return;
-
-    pendingSale = { ...sale, isLost: true };
+// A sale whose reply was lost, back in the invoice.
+function restoreSale(sale) {
     cart = sale.cart;
     setDiscount(sale.discount, sale.reason);
-    setCustomer(sale.customer);
+    customerPicker.set(sale.customer);
     renderCart();
-
-    setSending(true);
-    const invoice = await findSale().catch(() => null);
-    setSending(false);
-    // Without an invoice it stays locked: the cashier tries again or edits it.
-    if (invoice) finishSale(invoice, { print: false });
 }
 
 // =========================
@@ -914,33 +631,11 @@ function bindPosEvents() {
 
     byId("clearCart").addEventListener("click", clearCart);
 
-    byId("customerSearch").addEventListener("input", () => {
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(searchCustomers, SEARCH_DELAY_MS);
-    });
-    byId("customerSearch").addEventListener("keydown", onSearchKey);
-    // Before the input loses focus.
-    byId("customerResults").addEventListener("mousedown", event => event.preventDefault());
-    byId("customerResults").addEventListener("click", event => {
-        const option = event.target.closest("[data-index]");
-        if (option) setCustomer(searchResults[Number(option.dataset.index)], { focus: true });
-    });
-    byId("customerSearch").addEventListener("blur", closeResults);
-    byId("customerSearch").addEventListener("focus", () => {
-        if (byId("customerSearch").value.trim()) searchCustomers();
-    });
-    byId("customerChangeBtn").addEventListener("click", () => setCustomer(null, { focus: true }));
-
-    byId("newCustomerBtn").addEventListener("mousedown", event => event.preventDefault());
-    byId("newCustomerBtn").addEventListener("click", openNewCustomer);
-    byId("newCustomerForm").addEventListener("submit", submitNewCustomer);
-    byId("pickExisting").addEventListener("click", pickExistingCustomer);
-
     ["cartPaymentGrid", "paymentGrid"].forEach(id => {
         byId(id).addEventListener("change", event => choosePayment(event.target.value));
     });
-    byId("checkoutBtn").addEventListener("click", () => (isLocked() ? sendSale() : openPaymentModal()));
-    byId("unlockSale").addEventListener("click", unlockSale);
+    byId("checkoutBtn").addEventListener("click", () => (sender.isLocked ? sender.retry() : openPaymentModal()));
+    byId("unlockSale").addEventListener("click", () => sender.unlock());
     byId("closeModal").addEventListener("click", closePaymentModal);
     byId("confirmPayment").addEventListener("click", confirmPayment);
 
@@ -1003,8 +698,7 @@ bindPosEvents();
 watchStub();
 renderCart();
 madarUserReady.then(() => {
-    byId("newCustomerBtn").hidden = !madarCan("customers.create");
     byId("discountLine").hidden = !madarCan("discounts.apply");
     loadProducts();
-    resumePending();
+    sender.resume(restoreSale);
 });

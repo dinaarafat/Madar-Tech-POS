@@ -516,10 +516,9 @@ function syncThemeToggle() {
 // =========================
 // Indicators on every page: the sidebar counters next to
 // "المنتجات والمخزون" and "الاشتراكات", and the bell, which lists the
-// stock alerts first, then the subscriptions ending within 3 days or
-// ended. The stock alerts come from the server (api/products.php);
-// inventory.js calls refreshStockIndicators after each change;
-// customers.js and subscriptions.js call refreshSubscriptionIndicators.
+// stock alerts first, then the subscriptions ending within 3 days. Both come from the server (api/products.php and
+// api/subscriptions.php); inventory.js calls refreshStockIndicators after each
+// change, and the subscriptions and customers screens refreshSubscriptionIndicators.
 // =========================
 
 const NOTIFICATION_LIMIT = 5;
@@ -575,26 +574,34 @@ async function refreshStockIndicators(alerts) {
     renderNotifications();
 }
 
-function refreshSubscriptionIndicators(customers) {
-    if (typeof madarSubscriptionAlerts !== "function") return;
+// Only for those who follow the subscriptions: the clerk and the admin.
+async function refreshSubscriptionIndicators() {
+    if (!madarCan("subscriptions.read")) return;
 
-    const alerts = madarSubscriptionAlerts(customers ?? madarLoadCustomers());
+    let alerts;
+    try {
+        alerts = await madarApi("subscriptions.php?action=alerts", { quiet: true });
+    } catch {
+        return; // The bell keeps what it shows.
+    }
+
     const count = alerts.length;
     const navLink = setNavCount('.nav-link[href$="subscriptions.html"]', count, "الاشتراكات",
-        `${count} تحتاج تجديداً`);
+        `${count} تنتهي قريباً`);
     const href = navLink?.getAttribute("href") ?? "#";
 
-    notificationState.subscriptions = alerts.map(({ customer, status }) => ({
-        href,
-        tone: status.key === "expired" ? "danger" : "warning",
-        icon: status.key === "expired" ? "calendar-x" : "calendar-clock",
-        title: `اشتراك ${customer.name}`,
-        detail: status.key === "expired"
-            ? `انتهى في ${madarDisplayDate(customer.end)}، بحاجة إلى تجديد`
-            : status.left === 0
+    notificationState.subscriptions = alerts.map(({ id, customer, ends }) => {
+        const left = madarDaysBetween(madarIsoDaysAgo(0), ends);
+        return {
+            href: `${href}?subscription=${id}`,
+            tone: "warning",
+            icon: "calendar-clock",
+            title: `اشتراك ${customer}`,
+            detail: left === 0
                 ? "ينتهي اليوم"
-                : `متبقٍ ${madarDaysWord(status.left + 1)}، ينتهي في ${madarDisplayDate(customer.end)}`
-    }));
+                : `متبقٍ ${madarDaysWord(left + 1)}، ينتهي في ${madarDisplayDate(ends)}`
+        };
+    });
 
     renderNotifications();
 }
@@ -685,7 +692,7 @@ function madarReceipt(invoice, business = typeof madarLoadSettings === "function
             <dl class="rp-meta">
                 ${row("رقم الفاتورة", `<bdi>${escapeHtml(invoice.number)}</bdi>`)}
                 ${row("التاريخ", `<bdi>${escapeHtml(madarInvoiceWhen(invoice))}</bdi>`)}
-                ${row("الكاشير", escapeHtml(invoice.cashier || "—"))}
+                ${row(invoice.type === "subscription" ? "الموظف" : "الكاشير", escapeHtml(invoice.cashier || "—"))}
                 ${row("العميل", escapeHtml(invoice.customer || "—"))}
                 ${invoice.phone ? row("الجوال", `<bdi>${escapeHtml(invoice.phone)}</bdi>`) : ""}
             </dl>
@@ -736,114 +743,6 @@ function madarPrintReceipt(pdfName) {
     document.title = title;
 }
 
-// =========================
-// Member card (the component lives in style.css). Used by the customers
-// and subscriptions screens.
-// =========================
-
-// Internet sign-in on the member card, printed for the customer. Saved on
-// the customer as internet_username and internet_password (the database
-// column names).
-function madarMemberCredentials(customer) {
-    const username = customer.internet_username;
-    const password = customer.internet_password;
-    if (!username && !password) return "";
-
-    return `
-        <div class="member-creds">
-            <div class="member-cred">
-                <span class="member-cred-label">اسم المستخدم</span>
-                <span class="member-cred-value" dir="ltr">${escapeHtml(username || "")}</span>
-            </div>
-            <div class="member-cred is-secret">
-                <span class="member-cred-label">كلمة المرور</span>
-                <span class="member-cred-value" dir="ltr">${escapeHtml(password || "")}</span>
-            </div>
-        </div>`;
-}
-
-// Reads the two internet fields of a subscription form: trims them, marks
-// an empty one with its .field-error, and returns the values, or null.
-// Each input #id has a wrapping #idField and an #idError.
-function madarReadInternetFields(usernameId, passwordId) {
-    const read = (id, message) => {
-        const value = $(id).value.trim();
-        $(id).value = value;
-        $(`${id}Field`).classList.toggle("is-invalid", !value);
-        $(`${id}Error`).textContent = value ? "" : message;
-        $(`${id}Error`).hidden = Boolean(value);
-        return value;
-    };
-
-    const internet_username = read(usernameId, "اكتب اسم مستخدم الإنترنت.");
-    const internet_password = read(passwordId, "اكتب كلمة مرور الإنترنت.");
-    return internet_username && internet_password ? { internet_username, internet_password } : null;
-}
-
-function madarClearInternetFields(...ids) {
-    ids.forEach(id => {
-        $(id).value = "";
-        $(`${id}Field`).classList.remove("is-invalid");
-        $(`${id}Error`).hidden = true;
-    });
-}
-
-// An error clears as soon as the field is typed in.
-document.addEventListener("input", event => {
-    const input = event.target.closest("[data-internet-field]");
-    if (!input) return;
-    $(`${input.id}Field`)?.classList.remove("is-invalid");
-    const error = $(`${input.id}Error`);
-    if (error) error.hidden = true;
-});
-
-function madarMemberCard(customer) {
-    const status = madarSubscriptionStatus(customer);
-    const plan = madarPlanById(customer.planId);
-
-    let width = 0;
-    let left = "لا يوجد اشتراك. جدّد لتفعيل البطاقة";
-
-    if (plan) {
-        const total = MADAR_PLAN_DAYS[plan.id];
-        // Days left including today, capped to the plan length.
-        const remaining = Math.max(0, Math.min(total, status.left + 1));
-
-        width = status.key === "expired" ? 100 : Math.max(4, Math.round((remaining / total) * 100));
-        left = status.key === "expired"
-            ? "انتهت الصلاحية، بحاجة إلى تجديد"
-            : status.left === 0
-                ? "ينتهي اليوم"
-                : status.left + 1 > total
-                    ? `متبقٍ ${madarDaysWord(status.left + 1)}، يشمل التجديد القادم`
-                    : `متبقٍ ${madarDaysWord(remaining)} من ${total}`;
-    }
-
-    const cardNumber = `MDR · ${String(customer.cardNo).padStart(4, "0")} · ${customer.joined.slice(0, 4)}`;
-
-    return `
-        <article class="member-card is-${status.key}" aria-label="بطاقة عضوية ${escapeHtml(customer.name)}">
-            <span class="member-orbit" aria-hidden="true"></span>
-            <div class="member-card-top">
-                <div>
-                    <span class="member-eyebrow" dir="ltr">MADAR TECH · MEMBER</span>
-                    <strong class="member-plan">${plan ? escapeHtml(plan.name) : "بدون اشتراك"}</strong>
-                </div>
-                <span class="member-logo" aria-hidden="true"></span>
-            </div>
-            <div class="member-number" dir="ltr">${escapeHtml(cardNumber)}</div>
-            ${plan ? madarMemberCredentials(customer) : ""}
-            <div class="member-foot">
-                <div class="member-meta">
-                    <strong>${escapeHtml(customer.name)}</strong>
-                    <span>${plan ? `صالحة حتى ${madarDisplayDate(customer.end)}` : `عضو منذ ${madarMonthYear(customer.joined)}`}</span>
-                </div>
-                <div class="member-bar" aria-hidden="true"><span style="width: ${width}%"></span></div>
-                <span class="member-left">${left}</span>
-            </div>
-        </article>`;
-}
-
 function closeMobileMenu() {
     document.documentElement.classList.remove("mobile-menu-open");
     persistSidebarState("madarSidebarMobileOpen", false);
@@ -856,13 +755,14 @@ function closeMobileMenu() {
 // closeDialog(id), [data-dialog-close], Escape or a click on the backdrop.
 // =========================
 
-let dialogReturnFocus = null;
+// Each open dialog and where the focus goes back to: one may open over another.
+const dialogReturnFocus = new Map();
 
 function openDialog(id) {
     const overlay = $(id);
     if (!overlay) return;
 
-    dialogReturnFocus = document.activeElement;
+    dialogReturnFocus.set(overlay, document.activeElement);
     closeMenus();
     overlay.classList.add("show");
     overlay.setAttribute("aria-hidden", "false");
@@ -880,8 +780,8 @@ function closeDialog(id) {
     overlay.classList.remove("show");
     overlay.setAttribute("aria-hidden", "true");
     overlay.dispatchEvent(new CustomEvent("dialog:close"));
-    dialogReturnFocus?.focus?.();
-    dialogReturnFocus = null;
+    dialogReturnFocus.get(overlay)?.focus?.();
+    dialogReturnFocus.delete(overlay);
 }
 
 // =========================
@@ -978,7 +878,7 @@ function bindEvents() {
         if (event.key !== "Escape") return;
 
         const openMenu = document.querySelector(".menu-toggle[aria-expanded='true']");
-        const openOverlay = document.querySelector(".modal-overlay[data-dialog].show");
+        const openOverlay = [...document.querySelectorAll(".modal-overlay[data-dialog].show")].at(-1);
 
         // Close the innermost layer first.
         if (openMenu) {
@@ -1072,12 +972,7 @@ function init() {
     if (madarScreenOf(madarPagePath()) !== "inventory") {
         madarUserReady.then(() => refreshStockIndicators());
     }
-    refreshSubscriptionIndicators();
-
-    // Another tab changed the customers.
-    window.addEventListener("storage", event => {
-        if (event.key === "madarCustomers") refreshSubscriptionIndicators();
-    });
+    madarUserReady.then(refreshSubscriptionIndicators);
 
     const now = new Date();
 

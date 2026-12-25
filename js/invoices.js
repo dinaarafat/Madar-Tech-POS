@@ -149,7 +149,7 @@
         invoice.items.map(item => (item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name)).join("، ");
 
     const canCancel = invoice =>
-        invoice.status === "paid" && invoice.type === "cafe" && madarCan("invoices.cancel");
+        invoice.status === "paid" && madarCan("invoices.cancel");
 
     function invoiceRow(invoice) {
         const status = MADAR_INVOICE_STATUS[invoice.status];
@@ -239,7 +239,9 @@
                 ? emptyState("تعذّر تحميل الفواتير", escapeHtml(loadError))
                 : isFiltered
                     ? emptyState("لا توجد فاتورة مطابقة", "جرّب رقماً أو اسماً آخر، أو غيّر الفلاتر.")
-                    : emptyState("لا توجد فواتير بعد", "ستظهر هنا كل فاتورة تصدر من الكاشير.");
+                    : emptyState("لا توجد فواتير بعد", madarCan("invoices.cafe.read")
+                        ? "ستظهر هنا كل فاتورة تصدر من الكاشير أو الاشتراكات."
+                        : "ستظهر هنا كل فاتورة اشتراك تصدرها.");
             body.innerHTML = `<tr class="empty"><td colspan="5">${message}</td></tr>`;
         }
 
@@ -335,7 +337,10 @@
         $("cancelForm").reset();
         showCancelError("");
         $("cancelTitle").textContent = `إلغاء الفاتورة ${invoice.number}`;
-        $("cancelLead").textContent = `ترجع كميات أصنافها إلى المخزون. أعد ${formatCurrency(invoice.total)} إلى ${invoice.customer} (${invoice.payment}) بنفسك. لا تراجع بعد الإلغاء.`;
+        const effect = invoice.type === "subscription"
+            ? "يصبح الاشتراك وبطاقاته لاغية."
+            : "ترجع كميات أصنافها إلى المخزون.";
+        $("cancelLead").textContent = `${effect} أعد ${formatCurrency(invoice.total)} إلى ${invoice.customer} (${invoice.payment}) بنفسك. لا تراجع بعد الإلغاء.`;
         openDialog("cancelModal");
     }
 
@@ -361,7 +366,9 @@
             const invoice = await madarApi("invoices.php?action=cancel", { body: { id: cancellingId, reason }, quiet: true });
             closeDialog("cancelModal");
             selectedId = invoice.id;
-            showToast(`أُلغيت الفاتورة ${invoice.number} ورجعت الكميات إلى المخزون`);
+            showToast(`أُلغيت الفاتورة ${invoice.number}${invoice.type === "subscription"
+                ? "، والاشتراك وبطاقاته لاغية" : " ورجعت الكميات إلى المخزون"}`);
+            if (invoice.type === "subscription") refreshSubscriptionIndicators();
             await reload();
         } catch (error) {
             showCancelError(error.message);
@@ -442,7 +449,14 @@
     $("invoiceSearch").value = new URLSearchParams(location.search).get("q") ?? "";
     bindEvents();
     madarUserReady.then(async () => {
-        $("newInvoiceBtn").hidden = !madarCanOpen("pos");
+        // The clerk sells subscriptions, and sees only one type of invoice.
+        const isClerk = !madarCanOpen("pos") && madarCan("subscriptions.manage");
+        if (isClerk) {
+            $("newInvoiceBtn").href = "subscriptions.html";
+            $("newInvoiceBtn").querySelector("span").textContent = "اشتراك جديد";
+        }
+        $("newInvoiceBtn").hidden = !madarCanOpen("pos") && !isClerk;
+        $("typeFilter").hidden = !madarCan("invoices.cafe.read") || !madarCan("invoices.subscription.read");
         // The receipt carries the business details of now.
         await madarFetchSettings({ quiet: true }).catch(() => {});
         reload();

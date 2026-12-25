@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Customers: the rules shared by customers.php and invoices.php.
 
-const CUSTOMER_COLUMNS = 'c.id, c.full_name, c.phone, c.email, c.joined_on';
+const CUSTOMER_COLUMNS = 'c.id, c.full_name, c.phone, c.email, c.joined_on, c.member_no';
 
 function customer_view(array $row): array
 {
@@ -14,6 +14,7 @@ function customer_view(array $row): array
         'phone' => $row['phone'],
         'email' => $row['email'] ?? '',
         'joined' => $row['joined_on'],
+        'member_no' => $row['member_no'] === null ? null : (int) $row['member_no'],
     ];
 }
 

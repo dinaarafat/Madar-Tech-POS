@@ -9,23 +9,24 @@ require __DIR__ . '/bootstrap.php';
 require __DIR__ . '/lib/inventory.php';
 require __DIR__ . '/lib/customers.php';
 require __DIR__ . '/lib/invoices.php';
+require __DIR__ . '/lib/subscriptions.php';
 
 const SEARCH_LIMIT = 8;
 const CUSTOMERS_PAGE = 50;
-const SOON_DAYS = 3;
 
-/** The customers with their last valid subscription and its state. */
+/** The customers with the last day of their valid subscriptions, and its state. */
 const CUSTOMER_LIST_SQL =
     "SELECT " . CUSTOMER_COLUMNS . ", s.ends_on,
             CASE
               WHEN s.ends_on IS NULL THEN 'none'
               WHEN s.ends_on < CURRENT_DATE THEN 'expired'
+              WHEN s.last_start > CURRENT_DATE THEN 'active'
               WHEN s.ends_on <= CURRENT_DATE + INTERVAL " . SOON_DAYS . " DAY THEN 'soon'
               ELSE 'active'
             END AS subscription_status
      FROM customers AS c
      LEFT JOIN (
-       SELECT customer_id, MAX(ends_on) AS ends_on FROM subscriptions WHERE status = 'valid' GROUP BY customer_id
+       SELECT customer_id, MAX(ends_on) AS ends_on, MAX(starts_on) AS last_start FROM subscriptions WHERE status = 'valid' GROUP BY customer_id
      ) AS s ON s.customer_id = c.id";
 
 run_action([
@@ -110,7 +111,7 @@ function list_customers(): never
     ]);
 }
 
-/** One customer with their invoices (those the user may see) and subscriptions. */
+/** One customer with their invoices (those the user may see); subscriptions and cards for subscriptions.read. */
 function get_customer(): never
 {
     $user = require_permission('customers.read');
@@ -124,12 +125,11 @@ function get_customer(): never
         [$id, ...$params]
     )->fetchAll();
 
-    $subscriptions = db_query(
-        'SELECT pl.name AS plan, s.starts_on AS starts, s.ends_on AS ends, s.status
-         FROM subscriptions AS s JOIN subscription_plans AS pl ON pl.id = s.plan_id
-         WHERE s.customer_id = ? ORDER BY s.starts_on DESC, s.id DESC',
-        [$id]
-    )->fetchAll();
+    $subscriptions = [];
+    if (in_array('subscriptions.read', $user['permissions'], true)) {
+        $rows = db_query(SUBSCRIPTION_SQL . ' WHERE s.customer_id = ? ORDER BY s.starts_on DESC, s.id DESC', [$id])->fetchAll();
+        $subscriptions = with_cards(array_map(subscription_view(...), $rows));
+    }
 
     send_ok(list_view($row, invoice_totals($user, [$id])) + [
         'invoices' => invoice_views($invoices),

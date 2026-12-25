@@ -1,755 +1,699 @@
 "use strict";
 
-// ========================================
-// SUBSCRIPTIONS - MADAR TECH
-// Reads and writes the same customers as customers.js (madarCustomers,
-// through the shared functions in catalog.js), so a subscription added
-// or renewed here shows in the customer's profile and the other way round.
-// Depends on script.js (showToast, emptyState, statusBadge, escapeHtml,
-// formatCurrency, openDialog, closeDialog, RING_CIRCUMFERENCE,
-// madarMemberCard, refreshSubscriptionIndicators) and pages.js (endDate).
-// Wrapped in a function so its names never clash with script.js globals.
-// ========================================
+// Subscriptions screen: selling and renewing with one form, the list, the
+// plans, and the cards. Everything is on the server (api/subscriptions.php):
+// the prices, dates and totals here are only shown, and checked there again.
+// Addresses: ?renew=<subscription>, ?customer=<id> (a new one for them) and
+// ?subscription=<id> (its cards) open a dialog at once.
+// Depends on api.js, auth.js, catalog.js (dates, madarFetchSettings),
+// script.js, sale.js (customer, payment, discount, sending) and cards.js.
 
 (() => {
 
-const $ = id => document.getElementById(id);
-
-const EXPIRING_SHOWN = 5;
-const STORAGE_FULL = "مساحة التخزين في المتصفح ممتلئة. لم يُحفظ التغيير.";
-
-const plans = madarPlans();
-const today = () => madarIsoDaysAgo(0);
-const displayDate = madarDisplayDate;
-const getStatus = madarSubscriptionStatus;
-
-// pages.js names the plans in Arabic: endDate(start, "شهري").
-const PLAN_KIND = MADAR_PLAN_SHORT;
-
-// 0590000001 -> 059 000 0001
-const displayPhone = phone => (phone || "").replace(/^(\d{3})(\d{3})(\d+)$/, "$1 $2 $3");
-
-let customers = madarLoadCustomers();
-let renewingId = null;
-
-const findCustomer = id => customers.find(customer => customer.id === id);
-
-// Applies a change, saves it, and undoes it when saving fails.
-function commit(change) {
-    const before = JSON.stringify(customers);
-    change();
-
-    if (madarSaveCustomers(customers)) {
-        refreshSubscriptionIndicators(customers);
-        return true;
-    }
-
-    customers = JSON.parse(before);
-    showToast(STORAGE_FULL, "error");
-    return false;
-}
-
-// The record behind the customer's current period: the newest
-// subscription that is not cancelled.
-const currentRecord = customer => customer.history
-    .filter(entry => entry.type === "subscription" && !entry.cancelled)
-    .sort(madarByNewest)[0];
-
-// Customers with a subscription (current, ending or ended).
-const subscribers = () => customers.filter(customer => customer.planId && customer.end);
-
-const avatar = customer =>
-    `<span class="thumb is-initial" aria-hidden="true">${escapeHtml(customer.name.trim().charAt(0))}</span>`;
-
-const emptyRow = (columns, title, text) =>
-    `<tr class="empty"><td colspan="${columns}">${emptyState(title, text)}</td></tr>`;
-
-function refreshIcons() {
-    window.lucide?.createIcons();
-}
-
-// Days left including today, and the share of the plan still to use.
-function remaining(customer) {
-    const status = getStatus(customer);
-    const total = MADAR_PLAN_DAYS[customer.planId] ?? 1;
-    const days = Math.max(0, status.left + 1);
-    const share = status.key === "expired" ? 0 : Math.min(1, days / total);
-    return { status, total, days, share };
-}
-
-function leftText({ status, days }) {
-    if (status.key === "expired") {
-        const ago = -status.left;
-        return ago === 1 ? "انتهى أمس" : ago === 2 ? "انتهى منذ يومين" : `انتهى منذ ${madarDaysWord(ago)}`;
-    }
-    if (status.left === 0) return "ينتهي اليوم";
-    return `متبقٍ ${madarDaysWord(days)}`;
-}
-
-// Most urgent first: ending soon, then ended (latest first), then active.
-const STATUS_ORDER = { soon: 0, expired: 1, active: 2 };
-
-function byUrgency(a, b) {
-    const sa = getStatus(a);
-    const sb = getStatus(b);
-    if (sa.key !== sb.key) return STATUS_ORDER[sa.key] - STATUS_ORDER[sb.key];
-    return sa.key === "expired" ? sb.left - sa.left : sa.left - sb.left;
-}
-
-// ========================================
-// Statistics
-// ========================================
-
-function countByStatus() {
-    const counts = { all: 0, active: 0, soon: 0, expired: 0 };
-    subscribers().forEach(customer => {
-        counts.all += 1;
-        counts[getStatus(customer).key] += 1;
-    });
-    return counts;
-}
-
-// Subscription payments by month (the payment date, yyyy-mm).
-function revenueIn(month) {
-    return customers
-        .flatMap(customer => customer.history)
-        .filter(entry => entry.type === "subscription" && entry.date.slice(0, 7) === month)
-        .reduce((sum, entry) => sum + (entry.amount || 0), 0);
-}
-
-function previousMonth() {
-    const date = madarToDate(`${today().slice(0, 7)}-01`);
-    date.setMonth(date.getMonth() - 1);
-    return madarToIso(date).slice(0, 7);
-}
-
-function setRing(key, share) {
-    const ring = document.querySelector(`[data-sub-ring="${key}"]`);
-    if (!ring) return;
-    const length = Math.max(0, Math.min(1, share)) * RING_CIRCUMFERENCE;
-    ring.style.strokeDasharray = `${length.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`;
-}
-
-function renderStatistics() {
-    const counts = countByStatus();
-    const thisMonth = revenueIn(today().slice(0, 7));
-    const lastMonth = revenueIn(previousMonth());
-
-    $("activeSubs").textContent = counts.active;
-    $("soonSubs").textContent = counts.soon;
-    $("expiredSubs").textContent = counts.expired;
-    $("monthRevenue").textContent = formatCurrency(thisMonth);
-    $("lastMonthRevenue").textContent = `الشهر الماضي ${formatCurrency(lastMonth)}`;
-
-    document.querySelectorAll("[data-sub-count]").forEach(count => {
-        count.textContent = counts[count.dataset.subCount];
-    });
-
-    requestAnimationFrame(() => {
-        ["active", "soon", "expired"].forEach(key => setRing(key, counts.all ? counts[key] / counts.all : 0));
-        // This month against the larger of the two months.
-        setRing("revenue", Math.max(thisMonth, lastMonth) ? thisMonth / Math.max(thisMonth, lastMonth) : 0);
-    });
-}
-
-// ========================================
-// Subscriptions table
-// ========================================
-
-let statusFilter = "";
-
-function subscriptionRow(customer) {
-    const left = remaining(customer);
-    const { status } = left;
-    const plan = madarPlanById(customer.planId);
-    const record = currentRecord(customer);
-    const id = escapeHtml(customer.id);
-    const name = escapeHtml(customer.name);
-
-    const quantity = record?.quantity ?? 1;
-    const unitPrice = record?.unitPrice ?? record?.amount ?? plan?.price ?? 0;
-    const amount = record?.amount ?? unitPrice * quantity;
-
-    const planLine = [
-        quantity > 1 ? `${quantity} بطاقات` : "",
-        record?.services ? escapeHtml(record.services) : ""
-    ].filter(Boolean).join("، ");
-
-    const barTone = status.key === "active" ? "" : status.tone;
-
-    return `
-        <tr data-id="${id}">
-            <td>
-                <div class="cell-product">
-                    ${avatar(customer)}
-                    <span>
-                        <strong>${name}</strong>
-                        <small dir="ltr">${escapeHtml(displayPhone(customer.phone)) || "&nbsp;"}</small>
-                    </span>
-                </div>
-            </td>
-            <td>
-                <div class="cell-plan">
-                    <span class="cell-strong">${escapeHtml(PLAN_KIND[customer.planId] ?? plan?.name ?? "اشتراك")}</span>
-                    ${planLine ? `<small>${planLine}</small>` : ""}
-                </div>
-            </td>
-            <td>
-                <div class="cell-plan">
-                    <span class="cell-num">${displayDate(customer.start)}</span>
-                    <small>حتى ${displayDate(customer.end)}</small>
-                </div>
-            </td>
-            <td>
-                <div class="cell-left">
-                    ${statusBadge(status.tone, status.label)}
-                    <div class="progress ${barTone}" role="img" aria-label="${leftText(left)}">
-                        <span style="width: ${Math.round(left.share * 100)}%"></span>
-                    </div>
-                    <small>${leftText(left)}</small>
-                </div>
-            </td>
-            <td class="cell-num">
-                <div class="cell-plan">
-                    <span>${formatCurrency(amount)}</span>
-                    ${quantity > 1 ? `<small>${quantity} × ${formatCurrency(unitPrice)}</small>` : ""}
-                </div>
-            </td>
-            <td>
-                <div class="menu">
-                    <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
-                        aria-label="خيارات اشتراك ${name}">
-                        <i data-lucide="ellipsis"></i>
-                    </button>
-                    <div class="menu-list" role="menu" hidden>
-                        <button type="button" class="menu-item" role="menuitem" data-action="renew" data-id="${id}">
-                            <i data-lucide="refresh-cw"></i> تجديد
-                        </button>
-                        <button type="button" class="menu-item" role="menuitem" data-action="card" data-id="${id}">
-                            <i data-lucide="id-card"></i> عرض بطاقة العضوية
-                        </button>
-                        <span class="menu-sep" role="separator"></span>
-                        <button type="button" class="menu-item danger" role="menuitem" data-action="cancel" data-id="${id}">
-                            <i data-lucide="circle-x"></i> إلغاء الاشتراك
-                        </button>
-                    </div>
-                </div>
-            </td>
-        </tr>`;
-}
-
-function filteredSubscribers() {
-    const search = $("subSearch").value.trim().toLowerCase();
-    const digits = search.replace(/\D/g, "");
-    const planId = $("planFilter").value;
-
-    return subscribers().filter(customer => {
-        const matchesSearch = !search
-            || customer.name.toLowerCase().includes(search)
-            || (digits && (customer.phone || "").includes(digits));
-        const matchesStatus = !statusFilter || getStatus(customer).key === statusFilter;
-        const matchesPlan = !planId || customer.planId === planId;
-        return matchesSearch && matchesStatus && matchesPlan;
-    }).sort(byUrgency);
-}
-
-function renderTable() {
-    const tbody = $("subsTableBody");
-    const all = subscribers().length;
-    const list = filteredSubscribers();
-
-    $("displayedSubs").textContent = list.length === all
-        ? `${all} اشتراك، الأقرب انتهاءً أولاً`
-        : `${list.length} من ${all} اشتراك`;
-
-    syncFilters();
-
-    if (all === 0) {
-        tbody.innerHTML = emptyRow(6, "لا توجد اشتراكات بعد", "أضف أول اشتراك من زر \"اشتراك جديد\".");
-    } else if (list.length === 0) {
-        tbody.innerHTML = emptyRow(6, "لا توجد اشتراكات مطابقة", "غيّر كلمة البحث أو الحالة أو نوع الاشتراك.");
-    } else {
-        tbody.innerHTML = list.map(subscriptionRow).join("");
-    }
-
-    refreshIcons();
-}
-
-// Chips and status tiles show the same filter.
-function syncFilters() {
-    document.querySelectorAll("[data-sub-filter]").forEach(chip => {
-        const active = chip.dataset.subFilter === statusFilter;
-        chip.classList.toggle("active", active);
-        chip.setAttribute("aria-pressed", String(active));
-    });
-
-    document.querySelectorAll("[data-sub-tile]").forEach(tile => {
-        tile.setAttribute("aria-pressed", String(tile.dataset.subTile === statusFilter));
-    });
-}
-
-function setStatusFilter(value) {
-    statusFilter = value;
-    renderTable();
-}
-
-document.querySelectorAll("[data-sub-filter]").forEach(chip => {
-    chip.addEventListener("click", () => setStatusFilter(chip.dataset.subFilter));
-});
-
-// A pressed tile filters; pressing it again shows all.
-document.querySelectorAll("[data-sub-tile]").forEach(tile => {
-    tile.addEventListener("click", () => {
-        const key = tile.dataset.subTile;
-        setStatusFilter(statusFilter === key ? "" : key);
-    });
-});
-
-$("subSearch").addEventListener("input", renderTable);
-$("planFilter").addEventListener("change", renderTable);
-
-// ========================================
-// Side column: plans, and subscriptions ending soon
-// ========================================
-
-function renderPlans() {
-    const live = subscribers().filter(customer => getStatus(customer).key !== "expired");
-
-    $("planCards").innerHTML = plans.map(plan => {
-        const members = live.filter(customer => customer.planId === plan.id).length;
-        const share = live.length ? members / live.length : 0;
-
-        return `
-        <div class="plan-card">
-            <span class="plan-mark" aria-hidden="true">${escapeHtml(plan.short ?? plan.name.charAt(0))}</span>
-            <div>
-                <h3>${escapeHtml(plan.name)}</h3>
-                <small>${escapeHtml(plan.period ?? "")}</small>
-            </div>
-            <span class="plan-price">${formatCurrency(plan.price)}</span>
-            <div class="plan-share">
-                <div class="attention-row">
-                    <small>${members === 0 ? "لا مشتركين الآن" : members === 1 ? "مشترك واحد الآن" : `${members} مشتركين الآن`}</small>
-                    <small>${Math.round(share * 100)}%</small>
-                </div>
-                <div class="progress" role="img" aria-label="${members} من ${live.length} مشتركاً">
-                    <span style="width: ${Math.round(share * 100)}%"></span>
-                </div>
-            </div>
-        </div>`;
-    }).join("");
-}
-
-function renderExpiring() {
-    const alerts = madarSubscriptionAlerts(customers);
-    const container = $("expiringList");
-
-    if (alerts.length === 0) {
-        container.innerHTML = emptyState("لا اشتراكات تنتهي قريباً", "كل الاشتراكات متبقٍ لها أكثر من 3 أيام.");
-        refreshIcons();
-        return;
-    }
-
-    const shown = alerts.slice(0, EXPIRING_SHOWN);
-
-    container.innerHTML = shown.map(({ customer, status }) => {
-        const left = remaining(customer);
-        const box = status.key === "expired" ? "!" : left.days;
-
-        return `
-        <div class="attention-item has-action">
-            <span class="qty-box ${status.tone}" aria-hidden="true">${box}</span>
-            <div>
-                <div class="attention-row">
-                    <h3>${escapeHtml(customer.name)}</h3>
-                </div>
-                <small class="attention-note">${escapeHtml(PLAN_KIND[customer.planId] ?? "")}، ${leftText(left)}</small>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-action="renew" data-id="${escapeHtml(customer.id)}"
-                aria-label="تجديد اشتراك ${escapeHtml(customer.name)}">
-                <i data-lucide="refresh-cw"></i>
-                تجديد
-            </button>
-        </div>`;
-    }).join("") + (alerts.length > shown.length
-        ? `<button type="button" class="btn btn-ghost btn-sm" id="showAllExpiring">عرض الـ${alerts.length} في القائمة</button>`
-        : "");
-
-    refreshIcons();
-}
-
-$("expiringList").addEventListener("click", event => {
-    const button = event.target.closest("[data-action]");
-    if (button) runAction(button.dataset.action, button.dataset.id);
-
-    if (event.target.closest("#showAllExpiring")) {
-        setStatusFilter("soon");
-        $("subsTableBody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-});
-
-// ========================================
-// New subscription (the old pages.js form: customer, plan, services,
-// cards, card price, start date; total = cards × price, end date by
-// pages.js endDate)
-// ========================================
-
-let priceEdited = false;
-
-const chosen = (formId, name) => $(formId).querySelector(`input[name="${name}"]:checked`)?.value;
-
-function renderPlanChoices(containerId, name, selected) {
-    $(containerId).innerHTML = plans.map(plan => `
-        <label>
-            <input type="radio" name="${name}" value="${plan.id}" ${plan.id === selected ? "checked" : ""}>
-            <span>${PLAN_KIND[plan.id] ?? escapeHtml(plan.name)} <small>${formatCurrency(plan.price)}</small></span>
-        </label>`).join("");
-}
-
-function setFieldError(fieldId, errorId, message) {
-    $(fieldId).classList.toggle("is-invalid", Boolean(message));
-    $(errorId).textContent = message;
-    $(errorId).hidden = !message;
-}
-
-const SUB_FIELDS = [
-    ["subCustomer", "subCustomerField", "subCustomerError"],
-    ["subServices", "subServicesField", "subServicesError"],
-    ["subQuantity", "subQuantityField", "subQuantityError"],
-    ["subPrice", "subPriceField", "subPriceError"]
-];
-
-function clearSubErrors() {
-    SUB_FIELDS.forEach(([, field, error]) => setFieldError(field, error, ""));
-}
-
-const normalName = value => value.trim().replace(/\s+/g, " ");
-const customerByName = name => customers.find(customer => customer.name === normalName(name));
-
-function readSubForm() {
-    const planId = chosen("subscriptionForm", "subPlan");
-    const quantity = Number($("subQuantity").value);
-    const unitPrice = Number($("subPrice").value);
-    const start = $("subStart").value || today();
-    return {
-        name: normalName($("subCustomer").value),
-        planId,
-        services: $("subServices").value.trim(),
-        quantity,
-        unitPrice,
-        start,
-        payment: $("subPayment").value,
-        total: quantity * unitPrice,
-        end: planId ? endDate(start, PLAN_KIND[planId]) : start
-    };
-}
-
-function updateSubSummary() {
-    const values = readSubForm();
-    const valid = values.quantity > 0 && values.unitPrice >= 0 && $("subPrice").value !== "";
-
-    $("subSummary").innerHTML = valid
-        ? `من <strong>${displayDate(values.start)}</strong> حتى <strong>${displayDate(values.end)}</strong>، ` +
-          `الإجمالي <strong>${formatCurrency(values.total)}</strong>` +
-          (values.quantity > 1 ? ` (${values.quantity} × ${formatCurrency(values.unitPrice)})` : "")
-        : "اكتب عدد البطاقات وسعر البطاقة لحساب الإجمالي.";
-
-    $("subSubmitText").textContent = valid ? `إضافة وتحصيل ${formatCurrency(values.total)}` : "إضافة الاشتراك";
-}
-
-// A known customer's subscription starts the day after the current one ends.
-function suggestStart() {
-    const customer = customerByName($("subCustomer").value);
-    $("subStart").value = customer ? madarRenewalStart(customer) : today();
-}
-
-function openSubscriptionDialog() {
-    $("subscriptionForm").reset();
-    clearSubErrors();
-    madarClearInternetFields("subNetUser", "subNetPass");
-    priceEdited = false;
-
-    $("customerOptions").innerHTML = customers
-        .map(customer => `<option value="${escapeHtml(customer.name)}"></option>`).join("");
-
-    renderPlanChoices("subPlans", "subPlan", "sub-month");
-    $("subPrice").value = madarPlanById("sub-month").price;
-    $("subStart").value = today();
-    updateSubSummary();
-    openDialog("subscriptionModal");
-}
-
-$("newSubscriptionBtn").addEventListener("click", openSubscriptionDialog);
-
-// The card price follows the plan until it is typed by hand.
-$("subPlans").addEventListener("change", () => {
-    if (!priceEdited) $("subPrice").value = madarPlanById(chosen("subscriptionForm", "subPlan")).price;
-    updateSubSummary();
-});
-
-$("subPrice").addEventListener("input", () => { priceEdited = true; });
-$("subCustomer").addEventListener("change", () => { suggestStart(); updateSubSummary(); });
-
-["subQuantity", "subPrice", "subStart"].forEach(id => $(id).addEventListener("input", updateSubSummary));
-
-SUB_FIELDS.forEach(([input, field, error]) => {
-    $(input).addEventListener("input", () => setFieldError(field, error, ""));
-});
-
-function validateSub(values) {
-    let valid = true;
-
-    if (!values.name) {
-        setFieldError("subCustomerField", "subCustomerError", "اكتب اسم العميل أو اختره من القائمة.");
-        valid = false;
-    }
-    if (!values.services) {
-        setFieldError("subServicesField", "subServicesError", "اكتب الخدمات المشمولة، مثل مساحة العمل.");
-        valid = false;
-    }
-    if (!Number.isInteger(values.quantity) || values.quantity < 1) {
-        setFieldError("subQuantityField", "subQuantityError", "عدد البطاقات رقم صحيح من 1 فأكثر.");
-        valid = false;
-    }
-    if ($("subPrice").value === "" || !(values.unitPrice >= 0)) {
-        setFieldError("subPriceField", "subPriceError", "اكتب سعر البطاقة، 0 أو أكثر.");
-        valid = false;
-    }
-
-    return valid;
-}
-
-$("subscriptionForm").addEventListener("submit", event => {
-    event.preventDefault();
-    clearSubErrors();
-
-    const values = readSubForm();
-    if (!values.planId) return;
-
-    // Both run, so every empty field shows its error at once.
-    const formValid = validateSub(values);
-    const internet = madarReadInternetFields("subNetUser", "subNetPass");
-
-    if (!formValid || !internet) {
-        $("subscriptionForm").querySelector(".is-invalid .input")?.focus();
-        return;
-    }
-
-    let customer;
-    let isNewCustomer = false;
-
-    const ok = commit(() => {
-        customer = customerByName(values.name);
-
-        // A name not in the customers list becomes a new customer.
-        if (!customer) {
-            isNewCustomer = true;
-            const id = `c${Date.now()}`;
-            customer = {
-                id, name: values.name, phone: "", email: "",
-                joined: today(),
-                cardNo: madarNextCardNo(customers),
-                planId: "", start: "", end: "",
-                history: [{ id: `${id}-join`, type: "join", date: today() }]
-            };
-            customers.unshift(customer);
-        }
-
-        customer.history.unshift({
-            id: `${customer.id}-${Date.now()}`,
-            type: "subscription",
-            planId: values.planId,
-            renewal: customer.history.some(entry => entry.type === "subscription"),
-            date: today(),
-            start: values.start,
-            end: values.end,
-            amount: values.total,
-            quantity: values.quantity,
-            unitPrice: values.unitPrice,
-            services: values.services,
-            payment: values.payment,
-            invoice: madarNextInvoiceNumber(customers),
-            ...internet
+    const SEARCH_DELAY_MS = 250;
+    const EXPIRING_SHOWN = 5;
+    const FRESH_MS = 60 * 1000;
+    const MAX_CARDS = 50;
+
+    // ========================================
+    // The list
+    // ========================================
+
+    let subscriptions = [];
+    let counts = { all: 0, active: 0, soon: 0, expired: 0 };
+    let hasMore = false;
+    let loadError = "";
+    let turn = 0;
+    let loadedAt = 0;
+    let statusFilter = "";
+
+    const refreshIcons = () => window.lucide?.createIcons();
+
+    // 0590000001 -> 059 000 0001
+    const displayPhone = phone => phone.replace(/^(\d{3})(\d{3})(\d+)$/, "$1 $2 $3");
+
+    const cardsWord = n => (n === 1 ? "بطاقة واحدة" : n === 2 ? "بطاقتان" : n <= 10 ? `${n} بطاقات` : `${n} بطاقة`);
+
+    const emptyRow = (title, text) => `<tr class="empty"><td colspan="6">${emptyState(title, text)}</td></tr>`;
+
+    async function loadList({ more = false } = {}) {
+        const current = ++turn;
+        const query = new URLSearchParams({
+            action: "list",
+            q: $("subSearch").value.trim(),
+            status: statusFilter,
+            plan: $("planFilter").value,
+            offset: more ? subscriptions.length : 0
         });
 
-        // The card shows the period that ends last.
-        if (!customer.end || values.end >= customer.end) {
-            customer.planId = values.planId;
-            customer.start = values.start;
-            customer.end = values.end;
-            Object.assign(customer, internet);
+        $("moreSubs").disabled = true;
+        try {
+            const data = await madarApi(`subscriptions.php?${query}`, { quiet: true });
+            if (current !== turn) return;   // The filters changed meanwhile.
+            subscriptions = more ? [...subscriptions, ...data.items] : data.items;
+            counts = data.counts;
+            hasMore = data.more;
+            loadError = "";
+            loadedAt = Date.now();
+        } catch (error) {
+            if (current !== turn) return;
+            if (more) {
+                showToast(error.message, "error");
+            } else {
+                subscriptions = [];
+                hasMore = false;
+                loadError = error.message;
+            }
         }
-    });
-
-    if (!ok) return;
-
-    closeDialog("subscriptionModal");
-    statusFilter = "";
-    renderAll();
-    showToast(`تمت إضافة ${madarPlanById(values.planId).name} لـ ${customer.name} حتى ${displayDate(values.end)}` +
-        (isNewCustomer ? "، وأُضيف إلى العملاء." : "."));
-});
-
-// ========================================
-// Renew (as in customers.js: the plan's length, starting after the current period)
-// ========================================
-
-function updateRenewSummary() {
-    const customer = findCustomer(renewingId);
-    const planId = chosen("renewForm", "renewPlan");
-    if (!customer || !planId) return;
-
-    const plan = madarPlanById(planId);
-    const start = madarRenewalStart(customer);
-    const end = madarAddDays(start, MADAR_PLAN_DAYS[planId] - 1);
-
-    $("renewSummary").innerHTML =
-        `من <strong>${displayDate(start)}</strong> حتى <strong>${displayDate(end)}</strong>، ` +
-        `المبلغ <strong>${formatCurrency(plan.price)}</strong>`;
-    $("renewSubmitText").textContent = `تجديد وتحصيل ${formatCurrency(plan.price)}`;
-}
-
-function openRenewDialog(id) {
-    const customer = findCustomer(id);
-    if (!customer) return;
-
-    renewingId = id;
-    const status = getStatus(customer);
-
-    $("renewModalTitle").textContent = status.key === "none" ? "اشتراك جديد" : "تجديد الاشتراك";
-    $("renewLead").textContent = status.key === "none"
-        ? `${customer.name} بلا اشتراك. اختر الاشتراك ووسيلة الدفع.`
-        : status.key === "expired"
-            ? `اشتراك ${customer.name} انتهى في ${displayDate(customer.end)}. يبدأ الجديد اليوم.`
-            : `اشتراك ${customer.name} ينتهي في ${displayDate(customer.end)}. يبدأ الجديد في اليوم التالي.`;
-
-    renderPlanChoices("renewPlans", "renewPlan", customer.planId || "sub-month");
-    $("renewPayment").value = "نقداً";
-    madarClearInternetFields("renewNetUser", "renewNetPass");
-    updateRenewSummary();
-    openDialog("renewModal");
-}
-
-$("renewPlans").addEventListener("change", updateRenewSummary);
-
-$("renewForm").addEventListener("submit", event => {
-    event.preventDefault();
-
-    const planId = chosen("renewForm", "renewPlan");
-    if (!findCustomer(renewingId) || !planId) return;
-
-    const internet = madarReadInternetFields("renewNetUser", "renewNetPass");
-    if (!internet) {
-        $("renewForm").querySelector(".is-invalid .input")?.focus();
-        return;
+        $("moreSubs").disabled = false;
+        renderTable();
     }
 
-    const ok = commit(() => madarAddSubscription(customers, findCustomer(renewingId), planId, $("renewPayment").value, internet));
-    if (!ok) return;
+    function subscriptionRow(subscription) {
+        const { id, customer, status } = subscription;
+        const { label, tone } = MADAR_SUBSCRIPTION_STATUS[status];
+        const left = madarSubscriptionLeft(subscription);
+        const name = escapeHtml(customer);
 
-    const updated = findCustomer(renewingId);
-    closeDialog("renewModal");
-    renderAll();
-    showToast(`تم تجديد ${madarPlanById(planId).name} لـ ${updated.name} حتى ${displayDate(updated.end)}.`);
-});
+        return `
+            <tr data-id="${id}">
+                <td>
+                    <div class="cell-product">
+                        <span class="thumb is-initial" aria-hidden="true">${escapeHtml(customer.trim().charAt(0))}</span>
+                        <span>
+                            <strong>${name}</strong>
+                            <small dir="ltr">${escapeHtml(displayPhone(subscription.phone))}</small>
+                        </span>
+                    </div>
+                </td>
+                <td>
+                    <div class="cell-plan">
+                        <span class="cell-strong">${escapeHtml(madarPlanShort(subscription.plan))}</span>
+                        <small>${cardsWord(subscription.card_count)}</small>
+                    </div>
+                </td>
+                <td>
+                    <div class="cell-plan">
+                        <span class="cell-num">${madarDisplayDate(subscription.starts)}</span>
+                        <small>حتى ${madarDisplayDate(subscription.ends)}</small>
+                    </div>
+                </td>
+                <td>
+                    <div class="cell-left">
+                        ${statusBadge(tone, label)}
+                        <div class="progress ${status === "active" ? "" : tone}" aria-hidden="true">
+                            <span style="width: ${Math.round(left.share * 100)}%"></span>
+                        </div>
+                        <small>${left.text}</small>
+                    </div>
+                </td>
+                <td class="cell-num">
+                    <div class="cell-plan">
+                        <span>${formatCurrency(subscription.total)}</span>
+                        <small><bdi>${escapeHtml(subscription.invoice)}</bdi></small>
+                    </div>
+                </td>
+                <td>
+                    <div class="menu">
+                        <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
+                            aria-label="خيارات اشتراك ${name}">
+                            <i data-lucide="ellipsis"></i>
+                        </button>
+                        <div class="menu-list" role="menu" hidden>
+                            ${madarCan("subscriptions.manage") ? `
+                            <button type="button" class="menu-item" role="menuitem" data-action="renew" data-id="${id}">
+                                <i data-lucide="refresh-cw"></i> تجديد
+                            </button>` : ""}
+                            <button type="button" class="menu-item" role="menuitem" data-action="cards" data-id="${id}">
+                                <i data-lucide="id-card"></i> عرض البطاقات وطباعتها
+                            </button>
+                            ${madarCanOpen("customers") ? `
+                            <a class="menu-item" role="menuitem" href="customers.html?customer=${subscription.customer_id}">
+                                <i data-lucide="user"></i> فتح ملف العميل
+                            </a>` : ""}
+                        </div>
+                    </div>
+                </td>
+            </tr>`;
+    }
 
-$("renewModal").addEventListener("dialog:close", () => { renewingId = null; });
+    function renderTable() {
+        const isFiltered = statusFilter || $("planFilter").value || $("subSearch").value.trim();
+        const shown = statusFilter ? counts[statusFilter] : counts.all;
 
-// ========================================
-// Member card: preview and print
-// ========================================
+        $("displayedSubs").textContent = `${shown} اشتراك، الأقرب انتهاءً أولاً`;
+        $("moreSubs").hidden = !hasMore;
 
-function openCardDialog(id) {
-    const customer = findCustomer(id);
-    if (!customer) return;
+        $("subsTableBody").innerHTML = subscriptions.length
+            ? subscriptions.map(subscriptionRow).join("")
+            : loadError
+                ? emptyRow("تعذّر تحميل الاشتراكات", loadError)
+                : isFiltered
+                    ? emptyRow("لا توجد اشتراكات مطابقة", "غيّر كلمة البحث أو الحالة أو نوع الاشتراك.")
+                    : emptyRow("لا توجد اشتراكات بعد", "أضف أول اشتراك من زر «اشتراك جديد».");
 
-    $("cardPreview").innerHTML = madarMemberCard(customer);
-    openDialog("cardModal");
-}
+        document.querySelectorAll("[data-sub-count]").forEach(count => {
+            count.textContent = counts[count.dataset.subCount];
+        });
+        // Chips and status tiles show the same filter.
+        document.querySelectorAll("[data-sub-filter]").forEach(chip => {
+            const active = chip.dataset.subFilter === statusFilter;
+            chip.classList.toggle("active", active);
+            chip.setAttribute("aria-pressed", String(active));
+        });
+        document.querySelectorAll("[data-sub-tile]").forEach(tile => {
+            tile.setAttribute("aria-pressed", String(tile.dataset.subTile === statusFilter));
+        });
+        refreshIcons();
+    }
 
-$("printCardBtn").addEventListener("click", () => {
-    document.body.classList.add("is-printing-card");
-    window.print();
-});
+    function setStatusFilter(value) {
+        statusFilter = value;
+        loadList();
+    }
 
-window.addEventListener("afterprint", () => document.body.classList.remove("is-printing-card"));
+    // ========================================
+    // Tiles, plans, and the subscriptions ending soon
+    // ========================================
 
-// ========================================
-// Cancel (with undo): the current and upcoming periods are marked
-// cancelled; payments stay in the customer's records.
-// ========================================
+    async function loadSummary() {
+        try {
+            const [summary, alerts] = await Promise.all([
+                madarApi("subscriptions.php?action=summary", { quiet: true }),
+                madarApi("subscriptions.php?action=alerts", { quiet: true })
+            ]);
+            renderTiles(summary);
+            renderPlans(summary.plans);
+            renderExpiring(alerts);
+        } catch {
+            // The list shows the error.
+        }
+    }
 
-function cancelSubscription(id) {
-    const customer = findCustomer(id);
-    if (!customer) return;
+    function setRing(key, share) {
+        const length = Math.max(0, Math.min(1, share || 0)) * RING_CIRCUMFERENCE;
+        document.querySelector(`[data-sub-ring="${key}"]`).style.strokeDasharray =
+            `${length.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`;
+    }
 
-    const plan = madarPlanById(customer.planId);
-    const confirmed = confirm(
-        `سيُلغى ${plan?.name ?? "اشتراك"} ${customer.name} ويختفي من قائمة الاشتراكات.\n` +
-        "المبالغ المدفوعة تبقى في سجل العميل. هل تريد المتابعة؟"
-    );
-    if (!confirmed) return;
+    function renderTiles({ counts: all, revenue }) {
+        const total = all.active + all.soon + all.expired;
+        const { this_month: thisMonth, last_month: lastMonth } = revenue;
 
-    const before = JSON.parse(JSON.stringify(customer));
-    const now = today();
+        $("activeSubs").textContent = all.active;
+        $("soonSubs").textContent = all.soon;
+        $("expiredSubs").textContent = all.expired;
+        $("monthRevenue").textContent = formatCurrency(thisMonth);
+        $("monthRevenueLabel").textContent = revenue.is_own ? "اشتراكات بعتها هذا الشهر" : "إيراد الاشتراكات هذا الشهر";
+        $("lastMonthRevenue").textContent = `الشهر الماضي ${formatCurrency(lastMonth)}`;
 
-    const ok = commit(() => {
-        customer.history
-            .filter(entry => entry.type === "subscription" && !entry.cancelled && entry.end >= now)
-            .forEach(entry => { entry.cancelled = now; });
-        customer.planId = "";
-        customer.start = "";
-        customer.end = "";
-    });
-    if (!ok) return;
+        ["active", "soon", "expired"].forEach(key => setRing(key, total ? all[key] / total : 0));
+        // This month against the larger of the two months.
+        setRing("revenue", thisMonth / Math.max(thisMonth, lastMonth));
+    }
 
-    renderAll();
+    function renderPlans(list) {
+        const all = list.reduce((sum, plan) => sum + plan.members, 0);
 
-    showToast(`تم إلغاء اشتراك ${customer.name}.`, "success", {
-        label: "تراجع",
-        onClick: () => {
-            if (!commit(() => {
-                const index = customers.findIndex(entry => entry.id === id);
-                if (index !== -1) customers[index] = before;
-            })) return;
-            renderAll();
+        $("planCards").innerHTML = list.map(plan => {
+            const share = all ? Math.round(plan.members / all * 100) : 0;
+            return `
+            <div class="plan-card">
+                <span class="plan-mark" aria-hidden="true">${plan.days}</span>
+                <div>
+                    <h3>${escapeHtml(plan.name)}</h3>
+                    <small>${madarDaysWord(plan.days)}</small>
+                </div>
+                <span class="plan-price">${formatCurrency(plan.price)}</span>
+                <div class="plan-share">
+                    <div class="attention-row">
+                        <small>${plan.members === 0 ? "لا مشتركين الآن" : plan.members === 1 ? "مشترك واحد الآن" : `المشتركون الآن: ${plan.members}`}</small>
+                        <small>${share}%</small>
+                    </div>
+                    <div class="progress" aria-hidden="true"><span style="width: ${share}%"></span></div>
+                </div>
+            </div>`;
+        }).join("");
+    }
+
+    function renderExpiring(alerts) {
+        const canRenew = madarCan("subscriptions.manage");
+
+        $("expiringList").innerHTML = alerts.length
+            ? alerts.slice(0, EXPIRING_SHOWN).map(subscription => `
+                <div class="attention-item has-action">
+                    <span class="qty-box warning" aria-hidden="true">${madarSubscriptionLeft(subscription).days}</span>
+                    <div>
+                        <div class="attention-row"><h3>${escapeHtml(subscription.customer)}</h3></div>
+                        <small class="attention-note">${escapeHtml(madarPlanShort(subscription.plan))}، ${madarSubscriptionLeft(subscription).text}</small>
+                    </div>
+                    ${canRenew ? `
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="renew" data-id="${subscription.id}"
+                        aria-label="تجديد اشتراك ${escapeHtml(subscription.customer)}">
+                        <i data-lucide="refresh-cw"></i>
+                        تجديد
+                    </button>` : ""}
+                </div>`).join("") + (alerts.length > EXPIRING_SHOWN
+                ? `<button type="button" class="btn btn-ghost btn-sm" data-action="all-soon">عرض الكل (${alerts.length})</button>`
+                : "")
+            : emptyState("لا اشتراكات تنتهي قريباً", "كل الاشتراكات الجارية متبقٍ لها أكثر من 3 أيام.");
+        refreshIcons();
+    }
+
+    function reload() {
+        loadSummary();
+        refreshSubscriptionIndicators();
+        return loadList();
+    }
+
+    // ========================================
+    // The form: a new subscription, or the renewal of one
+    // ========================================
+
+    let plans = [];             // [{code, name, days, price}]
+    let paymentMethods = [];    // [{code, name, account, holder, logo}]
+    let renewing = null;        // The subscription being renewed, with its cards.
+    let cardRows = [];          // The fields of each card; more than shown after the number goes down.
+    let previousTurn = 0;
+
+    const cardDialog = madarCardDialog();
+    const picker = madarCustomerPicker($("saleCustomer"), {
+        onChange: () => {
+            loadPrevious();
+            updateForm();
         }
     });
-}
 
-// ========================================
-// Actions: row menus, quick renew buttons
-// ========================================
+    // The internet sign-ins stay out of the browser's storage: a sale found
+    // after closing the page is only looked up, not sent again.
+    const sender = madarSaleSender({
+        api: "subscriptions.php",
+        storageName: "subsPendingSale",
+        toStore: sale => ({
+            ...sale,
+            isPartial: true,
+            body: { key: sale.body.key },
+            cards: sale.cards.map(() => ({})),
+            renewal: sale.renewal && { ...sale.renewal, cards: [] }
+        }),
+        onState: updateForm,
+        onDone: finishSale,
+        onFailed: saleFailed,
+        onUnlocked: sale => showFormError(sale.isPartial
+            ? "لم تُسجَّل الفاتورة. اكتب بيانات الإنترنت من جديد ثم أكّد."
+            : "لم تُسجَّل الفاتورة. يمكنك تعديلها.")
+    });
 
-function runAction(action, id) {
-    if (action === "renew") openRenewDialog(id);
-    else if (action === "card") openCardDialog(id);
-    else if (action === "cancel") cancelSubscription(id);
-}
+    const chosen = name => document.querySelector(`#subscriptionForm input[name="${name}"]:checked`)?.value ?? null;
+    const chosenPlan = () => plans.find(plan => plan.code === chosen("subPlan"));
 
-$("subsTableBody").addEventListener("click", event => {
-    const button = event.target.closest("button[data-action]");
-    if (button) runAction(button.dataset.action, button.dataset.id);
-});
+    function cardCount() {
+        const count = Number($("subQuantity").value);
+        return Number.isInteger(count) && count >= 1 && count <= MAX_CARDS ? count : 0;
+    }
 
-// ========================================
-// Render all
-// ========================================
+    const shownRows = () => cardRows.slice(0, cardCount());
 
-function renderAll() {
-    renderStatistics();
-    renderTable();
-    renderPlans();
-    renderExpiring();
-}
+    // The first day: today, or the day after the renewed one ends.
+    function startDate() {
+        const today = madarIsoDaysAgo(0);
+        return renewing && renewing.ends >= today ? madarAddDays(renewing.ends, 1) : today;
+    }
 
-// Another tab changed the customers.
-window.addEventListener("storage", event => {
-    if (event.key !== MADAR_CUSTOMERS_KEY) return;
-    customers = madarLoadCustomers();
-    renderAll();
-});
+    // ----- One group of fields for each card -----
 
-renderAll();
+    function makeCardRow({ username = "", password = "", holder = "" } = {}) {
+        const number = cardRows.length + 1;
+        const row = document.createElement("fieldset");
+        row.className = "net-card";
+        row.innerHTML = `
+            <legend>البطاقة ${number}</legend>
+            <label class="field"><span>اسم مستخدم الإنترنت</span>
+                <input class="input" type="text" data-card="username" dir="ltr" maxlength="100" autocomplete="off"
+                    autocapitalize="none" spellcheck="false" aria-describedby="netError${number}">
+            </label>
+            <label class="field"><span>كلمة مرور الإنترنت</span>
+                <input class="input" type="text" data-card="password" dir="ltr" maxlength="100" autocomplete="off"
+                    autocapitalize="none" spellcheck="false" aria-describedby="netError${number}">
+            </label>
+            <label class="field"><span>اسم صاحب البطاقة <small class="field-optional">اختياري</small></span>
+                <input class="input" type="text" data-card="holder" maxlength="100" autocomplete="off" placeholder="اسم العميل إن تُرك فارغاً">
+            </label>
+            <p class="field-error" id="netError${number}" hidden></p>`;
+        const values = { username, password, holder };
+        row.querySelectorAll("[data-card]").forEach(input => { input.value = values[input.dataset.card]; });
+        cardRows.push(row);
+    }
+
+    const readRow = row => Object.fromEntries([...row.querySelectorAll("[data-card]")]
+        .map(input => [input.dataset.card, input.value.trim()]));
+
+    // What was typed stays when the number goes down and up again.
+    function syncCardRows() {
+        const count = cardCount();
+        if (!count) return;     // Being typed.
+        while (cardRows.length < count) makeCardRow();
+        cardRows.forEach((row, index) => {
+            if (index >= count) row.remove();
+            else if (!row.isConnected) $("subCards").append(row);
+        });
+    }
+
+    function setRowError(row, message) {
+        const error = row.querySelector(".field-error");
+        error.textContent = message;
+        error.hidden = !message;
+        row.classList.toggle("is-invalid", Boolean(message));
+    }
+
+    // Both sign-in fields for every card, and no name twice.
+    function checkCards() {
+        const seen = new Map();
+        let firstWrong = null;
+
+        shownRows().forEach((row, index) => {
+            const { username, password } = readRow(row);
+            const twin = seen.get(username.toLowerCase());
+            const message = !username || !password
+                ? "اكتب اسم المستخدم وكلمة المرور."
+                : twin ? `اسم المستخدم مكرر في البطاقة ${twin}.` : "";
+            if (username) seen.set(username.toLowerCase(), index + 1);
+            setRowError(row, message);
+            if (message) firstWrong ??= row.querySelector(`[data-card="${username && !password ? "password" : "username"}"]`);
+        });
+        return firstWrong;
+    }
+
+    // ----- The totals and the state of the buttons -----
+
+    function getTotals() {
+        const subtotal = madarAgorot(chosenPlan()?.price ?? 0) * cardCount();
+        const discount = madarAgorot(Number($("discount").value) || 0);
+        return { subtotal: subtotal / 100, discount: discount / 100, total: Math.max(0, subtotal - discount) / 100 };
+    }
+
+    function updateForm() {
+        const { subtotal, discount, total } = getTotals();
+        const { isLocked, isSending } = sender;
+        const plan = chosenPlan();
+        const start = startDate();
+
+        $("discountReasonField").hidden = !(discount > 0) || $("discountField").hidden;
+        madarShowPayAccount($("subAccount"), paymentMethods.find(method => method.code === chosen("subPayment")));
+
+        $("subSummary").innerHTML = plan && cardCount()
+            ? `من <strong>${madarDisplayDate(start)}</strong> حتى <strong>${madarDisplayDate(madarAddDays(start, plan.days - 1))}</strong>، ` +
+              `${cardsWord(cardCount())} × ${formatCurrency(plan.price)}` +
+              (discount ? `، المجموع ${formatCurrency(subtotal)} والخصم ${formatCurrency(discount)}` : "") +
+              `. المطلوب <strong>${formatCurrency(total)}</strong>`
+            : "اختر نوع الاشتراك وعدد البطاقات لحساب المبلغ.";
+
+        $("subFields").disabled = isLocked || isSending;
+        $("saleCustomer").inert = isLocked || isSending;
+        $("subSubmit").disabled = isSending;
+        $("subSubmitText").textContent = isSending
+            ? (isLocked ? "جارٍ التحقق…" : "جارٍ تسجيل الفاتورة…")
+            : isLocked ? "إعادة المحاولة" : `تأكيد استلام ${formatCurrency(total)} وإصدار البطاقات`;
+        $("unlockSale").hidden = !isLocked;
+        $("unlockSale").disabled = isSending;
+        if (isLocked) showFormError("لم يصل رد الخادم، وقد تكون الفاتورة سُجّلت. أعد المحاولة: لن تُسجَّل مرتين.");
+    }
+
+    function showFormError(message) {
+        $("subFormError").textContent = message;
+        $("subFormError").hidden = !message;
+    }
+
+    // The subscriptions the customer has: a renewal may be what they want.
+    async function loadPrevious() {
+        const current = ++previousTurn;
+        const { customer } = picker;
+        const box = $("previousSubs");
+
+        box.hidden = true;
+        if (!customer || renewing) return;
+
+        let items = [];
+        try {
+            ({ items } = await madarApi(`subscriptions.php?action=list&customer=${customer.id}`, { quiet: true }));
+        } catch {
+            return; // Only a reminder.
+        }
+        if (current !== previousTurn || !items.length || renewing) return;
+
+        const isLive = items.some(item => item.status !== "expired");
+        box.innerHTML = `
+            <p>${isLive
+                ? "لهذا العميل اشتراك فعّال. الاشتراك الجديد يبدأ اليوم ويعمل معه بالتوازي."
+                : "لهذا العميل اشتراك سابق منتهٍ."}</p>
+            ${items.slice(0, 3).map(item => `
+            <div>
+                <span>${escapeHtml(item.plan)}، ${item.status === "expired" ? "انتهى" : "ينتهي"} في ${madarDisplayDate(item.ends)}</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-renew-instead="${item.id}">تجديد بدلاً من ذلك</button>
+            </div>`).join("")}`;
+        box.hidden = false;
+    }
+
+    // ----- Opening -----
+
+    async function loadChoices() {
+        const settings = await madarFetchSettings({ quiet: true });
+        ({ plans, payments: paymentMethods } = settings);
+    }
+
+    function renderChoices(planCode, payment = null) {
+        $("subPlans").innerHTML = plans.map(plan => `
+            <label>
+                <input type="radio" name="subPlan" value="${escapeHtml(plan.code)}" ${plan.code === planCode ? "checked" : ""}>
+                <span>${escapeHtml(madarPlanShort(plan.name))} <small>${formatCurrency(plan.price)}</small></span>
+            </label>`).join("");
+        $("subPaymentGrid").innerHTML = madarPayOptions(paymentMethods, { name: "subPayment", chosen: payment });
+        refreshIcons();
+    }
+
+    // values: {customer, plan, cards, payment, discount, reason}.
+    function fillForm(values, renewal = null) {
+        renewing = renewal;
+        $("subscriptionForm").reset();
+        showFormError("");
+        cardRows = [];
+        $("subCards").innerHTML = "";
+        const cards = values.cards?.length ? values.cards : [{}];
+        cards.forEach(card => makeCardRow(card));
+        $("subQuantity").value = cards.length;
+        syncCardRows();
+        $("discount").value = values.discount ?? "0";
+        $("discountReason").value = values.reason ?? "";
+
+        const code = plans.some(plan => plan.code === values.plan) ? values.plan : plans.at(-1)?.code;
+        renderChoices(code, values.payment);
+
+        $("subscriptionModalTitle").textContent = renewing ? "تجديد الاشتراك" : "اشتراك جديد";
+        $("subscriptionModalLead").textContent = !renewing
+            ? "يبدأ اليوم، ومعه فاتورة وبطاقة لكل مستخدم."
+            : renewing.ends < madarIsoDaysAgo(0)
+                ? `انتهى الاشتراك في ${madarDisplayDate(renewing.ends)}. يبدأ الجديد اليوم.`
+                : `ينتهي الاشتراك الحالي في ${madarDisplayDate(renewing.ends)}. يبدأ الجديد في اليوم التالي.`;
+        picker.setFixed(Boolean(renewing));
+        picker.set(values.customer ?? null);
+    }
+
+    const customerOf = ({ customer_id: id, customer: name, phone }) => ({ id, name, phone });
+
+    // The prices are read again each time, so the total is the one of now.
+    async function openForm({ renewId = null, customerId = null } = {}) {
+        // A sale waits for the server's reply: that one first.
+        if (sender.isLocked || sender.isSending) {
+            openDialog("subscriptionModal");
+            return;
+        }
+        try {
+            const [old, customer] = await Promise.all([
+                renewId ? madarApi(`subscriptions.php?action=get&id=${renewId}`, { quiet: true }) : null,
+                customerId ? madarApi(`customers.php?action=get&id=${customerId}`, { quiet: true }) : null,
+                loadChoices()
+            ]);
+            if (old?.status === "voided" || old?.is_renewed) {
+                showToast(old.is_renewed ? "هذا الاشتراك جُدِّد من قبل." : "هذا الاشتراك لاغٍ. أضف اشتراكاً جديداً.", "error");
+                return;
+            }
+            fillForm(old ? { customer: customerOf(old), plan: old.plan_code, cards: old.cards } : { customer }, old);
+            openDialog("subscriptionModal");
+        } catch (error) {
+            showToast(error.message, "error");
+        }
+    }
+
+    // ----- Sending -----
+
+    function submitForm(event) {
+        event.preventDefault();
+        if (sender.isSending) return;
+        if (sender.isLocked) {
+            sender.retry();
+            return;
+        }
+
+        const { customer } = picker;
+        const wrongCard = checkCards();
+        const [problem, field] = [
+            [!customer && "اختر العميل أولاً.", $("customerSearch")],
+            [!chosenPlan() && "اختر نوع الاشتراك."],
+            [!cardCount() && `عدد البطاقات رقم صحيح من 1 إلى ${MAX_CARDS}.`, $("subQuantity")],
+            [wrongCard && "أكمل بيانات الإنترنت لكل بطاقة.", wrongCard],
+            [madarDiscountProblem($("discount"), $("discountReason"), getTotals().subtotal),
+                Number($("discount").value) > 0 && !$("discountReason").value.trim() ? $("discountReason") : $("discount")],
+            [!chosen("subPayment") && "اختر وسيلة الدفع."]
+        ].find(([message]) => message) ?? ["", null];
+
+        showFormError(problem);
+        if (problem) {
+            field?.focus();
+            return;
+        }
+
+        const { discount, total } = getTotals();
+        const cards = shownRows().map(readRow);
+        const reason = discount > 0 ? $("discountReason").value.trim() : "";
+        sender.send({
+            body: {
+                key: madarNewKey(),
+                customer_id: customer.id,
+                plan: chosenPlan().code,
+                renew_id: renewing?.id ?? null,
+                cards,
+                discount,
+                discount_reason: reason,
+                payment_method: chosen("subPayment"),
+                expected_total: total
+            },
+            // What the form needs to come back after the page is closed.
+            customer,
+            plan: chosenPlan().code,
+            payment: chosen("subPayment"),
+            cards,
+            discount: $("discount").value,
+            reason,
+            renewal: renewing
+        });
+    }
+
+    function finishSale({ invoice, subscription }, { resumed = false } = {}) {
+        closeDialog("subscriptionModal");
+        showFormError("");
+        showToast(resumed
+            ? `كان الاشتراك قد سُجّل بالفاتورة ${invoice.number}.`
+            : `تم تسجيل الفاتورة ${invoice.number} بمبلغ ${formatCurrency(invoice.total)}`);
+        cardDialog.open(subscription, { invoice });
+        reload();
+    }
+
+    async function saleFailed(error, isLost) {
+        if (isLost) return;     // updateForm shows it.
+        showFormError(error.message);
+        if (error.code === "customer") picker.set(null);
+        if (error.code === "renewal") reload();
+        if (error.code === "price_changed" || error.code === "plan") {
+            const [plan, payment] = [chosen("subPlan"), chosen("subPayment")];
+            await loadChoices().catch(() => {});
+            renderChoices(plan, payment);
+            updateForm();
+            loadSummary();
+        }
+    }
+
+    // A sale whose reply was lost before the page was closed.
+    async function resumeSale() {
+        await loadChoices().catch(() => {});
+        await sender.resume(sale => {
+            fillForm(sale, sale.renewal);
+            openDialog("subscriptionModal");
+        });
+    }
+
+    // ========================================
+    // Events
+    // ========================================
+
+    async function openCards(id) {
+        try {
+            cardDialog.open(await madarApi(`subscriptions.php?action=get&id=${id}`, { quiet: true }));
+        } catch (error) {
+            showToast(error.message, "error");
+        }
+    }
+
+    function onAction(event) {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const id = Number(button.dataset.id);
+        if (button.dataset.action === "renew") openForm({ renewId: id });
+        if (button.dataset.action === "cards") openCards(id);
+        if (button.dataset.action === "all-soon") {
+            setStatusFilter("soon");
+            $("subsTableBody").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }
+
+    function bindEvents() {
+        document.querySelectorAll("[data-sub-filter]").forEach(chip => {
+            chip.addEventListener("click", () => setStatusFilter(chip.dataset.subFilter));
+        });
+        // A pressed tile filters; pressing it again shows all.
+        document.querySelectorAll("[data-sub-tile]").forEach(tile => {
+            tile.addEventListener("click", () => setStatusFilter(statusFilter === tile.dataset.subTile ? "" : tile.dataset.subTile));
+        });
+
+        let searchTimer = 0;
+        $("subSearch").addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadList, SEARCH_DELAY_MS);
+        });
+        $("planFilter").addEventListener("change", () => loadList());
+        $("moreSubs").addEventListener("click", () => loadList({ more: true }));
+        $("subsTableBody").addEventListener("click", onAction);
+        $("expiringList").addEventListener("click", onAction);
+
+        $("newSubscriptionBtn").addEventListener("click", () => openForm());
+        $("previousSubs").addEventListener("click", event => {
+            const button = event.target.closest("[data-renew-instead]");
+            if (button) openForm({ renewId: Number(button.dataset.renewInstead) });
+        });
+        $("subscriptionForm").addEventListener("submit", submitForm);
+        $("subscriptionForm").addEventListener("input", event => {
+            if (event.target.id === "customerSearch") return;
+            if (event.target.id === "subQuantity") syncCardRows();
+            const row = event.target.closest(".net-card");
+            if (row) setRowError(row, "");
+            showFormError("");
+            updateForm();
+        });
+        $("unlockSale").addEventListener("click", () => sender.unlock());
+
+        // Another employee may have sold meanwhile.
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && subscriptions.length <= 50 && Date.now() - loadedAt > FRESH_MS) reload();
+        });
+    }
+
+    bindEvents();
+    madarUserReady.then(async () => {
+        const canSell = madarCan("subscriptions.manage");
+        $("newSubscriptionBtn").hidden = !canSell;
+        $("discountField").hidden = !madarCan("discounts.apply");
+        reload();
+
+        if (canSell) await resumeSale();
+        else await loadChoices().catch(() => {});
+
+        const params = new URLSearchParams(location.search);
+        const [renewId, customerId, cardsOf] = ["renew", "customer", "subscription"].map(name => Number(params.get(name)));
+        // Once: a reload must not open it again.
+        if (params.size) history.replaceState(null, "", location.pathname);
+        if (document.querySelector(".modal-overlay.show")) return;
+        if (canSell && renewId) openForm({ renewId });
+        else if (canSell && customerId) openForm({ customerId });
+        else if (cardsOf) openCards(cardsOf);
+    });
 
 })();

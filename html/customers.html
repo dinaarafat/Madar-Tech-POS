@@ -32,6 +32,7 @@
     <!-- App -->
     <script defer src="../js/catalog.js"></script>
     <script defer src="../js/script.js"></script>
+    <script defer src="../js/cards.js"></script>
     <script defer src="../js/customers.js"></script>
 </head>
 
@@ -211,7 +212,7 @@
 
                     <div>
                         <h1>العملاء</h1>
-                        <p class="lead">بيانات العملاء وحالة اشتراكاتهم وفواتيرهم.</p>
+                        <p class="lead">بيانات العملاء واشتراكاتهم وبطاقاتهم وفواتيرهم.</p>
                     </div>
 
                     <div class="page-actions">
@@ -257,7 +258,7 @@
                         </svg>
                         <span class="status-text">
                             <b id="activeCustomers">0</b>
-                            <span>اشتراكات نشطة</span>
+                            <span>اشتراكات فعّالة</span>
                             <small>متبقٍ أكثر من 3 أيام</small>
                         </span>
                     </button>
@@ -293,13 +294,13 @@
                                 الكل <span class="chip-count" data-status-count="all">0</span>
                             </button>
                             <button type="button" class="chip" data-status-filter="active" aria-pressed="false">
-                                نشط <span class="chip-count" data-status-count="active">0</span>
+                                فعّال <span class="chip-count" data-status-count="active">0</span>
                             </button>
                             <button type="button" class="chip" data-status-filter="soon" aria-pressed="false">
-                                قريب الانتهاء <span class="chip-count" data-status-count="soon">0</span>
+                                ينتهي قريباً <span class="chip-count" data-status-count="soon">0</span>
                             </button>
                             <button type="button" class="chip" data-status-filter="expired" aria-pressed="false">
-                                منتهي <span class="chip-count" data-status-count="expired">0</span>
+                                منتهٍ <span class="chip-count" data-status-count="expired">0</span>
                             </button>
                         </div>
 
@@ -375,6 +376,34 @@
                     </div>
 
                 </section>
+
+                <!-- Selected customer: subscriptions and their cards -->
+                <article class="card" id="fileSubscriptions" hidden>
+
+                    <div class="card-head">
+                        <div>
+                            <h2>اشتراكات العميل وبطاقاته</h2>
+                            <p id="fileSubscriptionsLead">اختر عميلاً لترى اشتراكاته</p>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">الاشتراك</th>
+                                    <th scope="col">الفترة</th>
+                                    <th scope="col">الحالة</th>
+                                    <th scope="col">البطاقات</th>
+                                    <th scope="col">المبلغ</th>
+                                    <th scope="col"><span class="sr-only">الإجراءات</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerSubscriptionsBody"></tbody>
+                        </table>
+                    </div>
+
+                </article>
 
                 <!-- Selected customer: invoices -->
                 <article class="card">

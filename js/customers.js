@@ -1,25 +1,21 @@
 "use strict";
 
 // Customers screen: the customers on the server (api/customers.php), add and
-// edit, and the selected customer's file with their invoices. A customer is
-// never deleted, because their invoices stay. Subscriptions are shown here and
-// still sold on their own screen.
+// edit, and the selected customer's file with their subscriptions, cards and
+// invoices. A customer is never deleted, because their invoices stay. Renewing
+// opens the form of the subscriptions screen.
 // Depends on api.js, auth.js, catalog.js (madarDisplayDate, madarMonthYear,
 // madarIsoDaysAgo, MADAR_INVOICE_STATUS) and script.js ($, showToast,
 // emptyState, statusBadge, escapeHtml, formatCurrency, paymentCell,
-// openDialog, closeDialog, madarInvoiceWhen, RING_CIRCUMFERENCE).
+// openDialog, closeDialog, madarInvoiceWhen, RING_CIRCUMFERENCE) and cards.js.
 
 (() => {
 
     const HISTORY_SHOWN = 6;
     const SEARCH_DELAY_MS = 250;
 
-    const STATUS = {
-        active: { label: "نشط", tone: "success" },
-        soon: { label: "قريب الانتهاء", tone: "warning" },
-        expired: { label: "منتهي", tone: "danger" },
-        none: { label: "بدون اشتراك", tone: "" }
-    };
+    const STATUS = MADAR_SUBSCRIPTION_STATUS;
+    const cardDialog = madarCardDialog({ onPrinted: () => loadFile() });
 
     let customers = [];
     let matched = 0;
@@ -228,6 +224,7 @@
     function renderFile() {
         renderProfile();
         renderHistory();
+        renderSubscriptions();
         renderInvoices();
         refreshIcons();
     }
@@ -247,7 +244,9 @@
 
         const status = STATUS[file.status];
         const contact = [displayPhone(file.phone), file.email].filter(Boolean)
-            .map(text => `<span dir="ltr">${escapeHtml(text)}</span>`).join("، ");
+            .map(text => `<span dir="ltr">${escapeHtml(text)}</span>`)
+            .concat(file.member_no ? `عضوية ${String(file.member_no).padStart(4, "0")}` : [])
+            .join("، ");
 
         $("customerPanelTitle").innerHTML = `
             ${avatar(file)}
@@ -278,14 +277,40 @@
                     </div>
                 </dl>
 
-                ${madarCan("customers.manage") ? `
                 <div class="profile-actions">
+                    ${subscriptionActions()}
+                    ${madarCan("customers.manage") ? `
                     <button type="button" class="btn btn-secondary" data-action="edit" data-id="${file.id}">
                         <i data-lucide="pencil"></i>
                         تعديل البيانات
-                    </button>
-                </div>` : ""}
+                    </button>` : ""}
+                </div>
             </div>`;
+    }
+
+    // The valid subscriptions without a renewal: the nearest to end first.
+    const currentSubscriptions = () => file.subscriptions
+        .filter(entry => entry.status !== "voided" && !entry.is_renewed)
+        .sort((a, b) => (a.status === "expired") - (b.status === "expired") ||
+            (a.status === "expired" ? b.ends.localeCompare(a.ends) : a.ends.localeCompare(b.ends)));
+
+    // Renew the subscription and print its cards, or sell the first one.
+    function subscriptionActions() {
+        const [current] = currentSubscriptions();
+        const canSell = madarCan("subscriptions.manage");
+
+        return [
+            canSell ? `
+                <a class="btn btn-primary" href="subscriptions.html?${current ? `renew=${current.id}` : `customer=${file.id}`}">
+                    <i data-lucide="${current ? "refresh-cw" : "plus"}"></i>
+                    ${current ? "تجديد الاشتراك" : "اشتراك جديد"}
+                </a>` : "",
+            current ? `
+                <button type="button" class="btn btn-secondary" data-action="cards" data-id="${current.id}">
+                    <i data-lucide="id-card"></i>
+                    إصدار البطاقة
+                </button>` : ""
+        ].join("");
     }
 
     const itemsSummary = invoice =>
@@ -297,7 +322,7 @@
                 <span class="timeline-dot ${tone}" aria-hidden="true"></span>
                 <div class="timeline-body">
                     <strong>${escapeHtml(title)}</strong>
-                    <small>${escapeHtml(detail)}</small>
+                    <small>${escapeHtml(detail).replace(/[CS]-\d+/, '<bdi class="no-wrap">$&</bdi>')}</small>
                 </div>
                 <div class="timeline-end">${end}</div>
             </li>`;
@@ -312,7 +337,8 @@
         }
 
         const entries = [
-            ...file.invoices.map(invoice => ({
+            // A subscription's invoice is in its own entry.
+            ...file.invoices.filter(invoice => invoice.type === "cafe" || !file.subscriptions.length).map(invoice => ({
                 at: invoice.createdAt,
                 tone: invoice.status === "cancelled" ? "danger" : "info",
                 title: itemsSummary(invoice),
@@ -321,9 +347,10 @@
             })),
             ...file.subscriptions.map(entry => ({
                 at: entry.starts,
-                tone: "success",
-                title: `${entry.plan}${entry.status === "voided" ? "، أُلغي" : ""}`,
-                detail: `من ${madarDisplayDate(entry.starts)} حتى ${madarDisplayDate(entry.ends)}`
+                tone: entry.status === "voided" ? "danger" : "success",
+                title: `${entry.is_renewal ? "تجديد " : ""}${entry.plan}${entry.status === "voided" ? "، لاغٍ" : ""}`,
+                detail: `من ${madarDisplayDate(entry.starts)} حتى ${madarDisplayDate(entry.ends)}، فاتورة ${entry.invoice}`,
+                end: `<span class="qty-signed">${formatCurrency(entry.total)}</span>`
             }))
         ].sort((a, b) => b.at.localeCompare(a.at));
 
@@ -335,6 +362,54 @@
         $("historyLead").textContent = `${file.name}، الأحدث أولاً`;
         $("customerHistory").innerHTML =
             `<ol class="timeline" aria-label="سجل ${escapeHtml(file.name)}">${shown.map(historyItem).join("")}</ol>`;
+    }
+
+    function subscriptionRow(entry) {
+        const { label, tone } = STATUS[entry.status];
+        const canRenew = entry.status !== "voided" && !entry.is_renewed && madarCan("subscriptions.manage");
+        const numbers = entry.cards.map(card =>
+            `<small><bdi>${escapeHtml(card.number)}</bdi>${card.holder ? ` ${escapeHtml(card.holder)}` : ""}</small>`).join("");
+
+        return `
+            <tr>
+                <td>
+                    <div class="cell-plan">
+                        <span class="cell-strong">${escapeHtml(entry.plan)}</span>
+                        <small>${entry.is_renewal ? "تجديد، " : ""}فاتورة <bdi>${escapeHtml(entry.invoice)}</bdi></small>
+                    </div>
+                </td>
+                <td>
+                    <div class="cell-plan">
+                        <span class="cell-num">${madarDisplayDate(entry.starts)}</span>
+                        <small>حتى ${madarDisplayDate(entry.ends)}</small>
+                    </div>
+                </td>
+                <td>
+                    <div class="cell-plan">
+                        ${statusBadge(tone, label)}
+                        <small>${entry.is_renewed ? "جُدِّد" : escapeHtml(madarSubscriptionLeft(entry).text)}</small>
+                    </div>
+                </td>
+                <td><div class="cell-plan">${numbers}</div></td>
+                <td class="cell-num">${formatCurrency(entry.total)}</td>
+                <td>
+                    <div class="row-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="cards" data-id="${entry.id}">البطاقات</button>
+                        ${canRenew ? `<a class="btn btn-secondary btn-sm" href="subscriptions.html?renew=${entry.id}">تجديد</a>` : ""}
+                    </div>
+                </td>
+            </tr>`;
+    }
+
+    // Only for who follows the subscriptions; the server sends them to no one else.
+    function renderSubscriptions() {
+        const entries = file?.subscriptions ?? [];
+
+        $("fileSubscriptions").hidden = !madarCan("subscriptions.read");
+        $("fileSubscriptionsLead").textContent = file ? file.name : "اختر عميلاً لترى اشتراكاته";
+        $("customerSubscriptionsBody").innerHTML = entries.length
+            ? entries.map(subscriptionRow).join("")
+            : emptyRow(6, "لا توجد اشتراكات", file ? "يظهر هنا كل اشتراك يُباع لهذا العميل." : "اضغط على أي صف في قائمة العملاء.");
     }
 
     function renderInvoices() {
@@ -449,6 +524,7 @@
         const id = Number(button.dataset.id);
         if (button.dataset.action === "view") selectCustomer(id, { reveal: true });
         if (button.dataset.action === "edit") openCustomerDialog(id);
+        if (button.dataset.action === "cards") cardDialog.open(file.subscriptions.find(entry => entry.id === id));
         return true;
     }
 
@@ -493,6 +569,7 @@
             selectCustomer(Number(event.target.dataset.id), { reveal: true });
         });
         $("customerPanelBody").addEventListener("click", onAction);
+        $("customerSubscriptionsBody").addEventListener("click", onAction);
 
         $("newCustomerBtn").addEventListener("click", () => openCustomerDialog());
         $("customerForm").addEventListener("submit", submitCustomer);

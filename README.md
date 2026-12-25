@@ -52,7 +52,6 @@ MadarPOS/
 │   ├── settings.html
 │   └── subscriptions.html
 └── js/
-    ├── pages.js
     ├── script.js
     └── sidebar-state.js
 ```

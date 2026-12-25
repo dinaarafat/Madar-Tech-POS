@@ -109,6 +109,7 @@ erDiagram
         bigint id PK
         bigint subscription_id FK
         varchar card_number UK
+        varchar holder_name
         varchar internet_username
         varchar internet_password "plain text"
         enum status "valid | voided"
@@ -138,7 +139,7 @@ erDiagram
 | `permissions` | الصلاحيات مثل `pos.sell` و`discounts.apply` و`invoices.cancel`. يتحقق منها PHP، لا قاعدة البيانات. |
 | `role_permissions` | يربط كل دور بصلاحياته. |
 | `users` | لكل مستخدم دور واحد (`role_id`). كلمة المرور في `password_hash` مشفّرة بـ `password_hash()`. `must_change_password` يجبر المستخدم على تغيير كلمة المرور المؤقتة. المستخدم يُعطَّل ولا يُحذف. |
-| `settings` | بيانات المنشأة وملاحظة الإيصال بصيغة مفتاح وقيمة. المفتاح `invoice.last_cafe_no` عدّاد أرقام فواتير الكافيه، يزيده الخادم مع كل فاتورة، فلا تعدّله يدوياً. |
+| `settings` | بيانات المنشأة وملاحظة الإيصال بصيغة مفتاح وقيمة. المفتاحان `invoice.last_cafe_no` و`invoice.last_subscription_no` عدّادا أرقام فواتير الكافيه (`C-`) والاشتراكات (`S-`)، يزيدهما الخادم مع كل فاتورة، فلا تعدّلهما يدوياً. |
 | `audit_logs` | سجل من فعل ماذا ومتى، مثل تغيير الإعدادات وإلغاء الفواتير وتسجيل الدخول. |
 
 ### العملاء
@@ -180,7 +181,7 @@ erDiagram
 |---|---|
 | `subscription_plans` | يومي (يوم واحد، 17 ₪)، أسبوعي (7 أيام، 120 ₪)، شهري (30 يوماً، 400 ₪). السعر يُعدَّل من الإعدادات. |
 | `subscriptions` | يُنشأ بعد دفع فاتورة الاشتراك، ويطابق سطر الخطة في العميل والخطة وعدد البطاقات. `ends_on = starts_on + أيام الخطة - 1`. الحالة (نشط، قريب الانتهاء، منتهٍ) تُحسب من التواريخ، و`status` يدل فقط على أن الاشتراك لاغٍ (`voided`). |
-| `subscription_cards` | بطاقة لكل واحدة من بطاقات الاشتراك (`card_count`)، ولكل بطاقة `internet_username` و`internet_password` خاصة بها، مع عدد مرات الطباعة. |
+| `subscription_cards` | بطاقة لكل واحدة من بطاقات الاشتراك (`card_count`)، ولكل بطاقة `internet_username` و`internet_password` خاصة بها، مع عدد مرات الطباعة. `card_number` بصيغة `MDR-0475-03`: رقم عضوية العميل ثم تسلسل بطاقته. `holder_name` اسم صاحب البطاقة، اختياري، ويُطبع بدلاً من اسم العميل. |
 
 ### المصروفات
 

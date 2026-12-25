@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-// The place's details on the receipts, and the payment accounts. Any
-// employee reads them; only the admin changes them.
+// The place's details on the receipts, the payment accounts and the prices of
+// the subscription plans. Any employee reads them; only the admin changes them.
 
 require __DIR__ . '/bootstrap.php';
+require __DIR__ . '/lib/inventory.php';
 
 /** The only settings this file reads and writes: field => [key, label, required, longest]. */
 const BUSINESS_FIELDS = [
@@ -20,6 +21,7 @@ run_action([
     'get' => ['GET', 'get_settings'],
     'save_business' => ['POST', 'save_business'],
     'save_payments' => ['POST', 'save_payments'],
+    'save_plans' => ['POST', 'save_plans'],
 ]);
 
 function get_settings(): never
@@ -42,6 +44,12 @@ function settings_view(): array
             'holder' => $row['account_holder'] ?? '',
             'logo' => $row['logo_path'] ?? '',
         ], db_query('SELECT * FROM payment_methods WHERE is_active = TRUE ORDER BY sort_order, id')->fetchAll()),
+        'plans' => array_map(fn (array $row): array => [
+            'code' => $row['code'],
+            'name' => $row['name'],
+            'days' => (int) $row['duration_days'],
+            'price' => (float) $row['price'],
+        ], db_query('SELECT * FROM subscription_plans WHERE is_active = TRUE ORDER BY sort_order, id')->fetchAll()),
     ];
 }
 
@@ -120,6 +128,37 @@ function save_payments(): never
                 'method' => $method['code'],
                 'account' => ['from' => $method['account_identifier'], 'to' => $account],
                 'holder' => ['from' => $method['account_holder'], 'to' => $holder],
+            ], (int) $user['id']);
+        }
+    });
+
+    send_ok(settings_view());
+}
+
+/** {prices: {<plan code>: price}}: for the sales from now on; what was sold keeps its price. */
+function save_plans(): never
+{
+    $user = require_permission('settings.manage');
+    $prices = request_body()['prices'] ?? null;
+    if (!is_array($prices) || !$prices) {
+        send_error('البيانات المرسلة غير صالحة.', 400);
+    }
+
+    transact(function () use ($prices, $user): void {
+        foreach ($prices as $code => $value) {
+            $plan = db_row('SELECT * FROM subscription_plans WHERE code = ? FOR UPDATE', [(string) $code])
+                ?? refuse('نوع الاشتراك غير معروف.');
+            $price = parse_number($value, MAX_PRICE, 2);
+            if (!$price) {
+                refuse("سعر {$plan['name']} رقم أكبر من صفر، بمنزلتين عشريتين على الأكثر.");
+            }
+            if ($price === (float) $plan['price']) {
+                continue;
+            }
+            db_query('UPDATE subscription_plans SET price = ? WHERE id = ?', [$price, $plan['id']]);
+            audit('subscription_plans.update', 'subscription_plan', (int) $plan['id'], [
+                'plan' => $plan['code'],
+                'price' => ['from' => (float) $plan['price'], 'to' => $price],
             ], (int) $user['id']);
         }
     });
