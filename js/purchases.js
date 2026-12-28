@@ -1,29 +1,50 @@
 "use strict";
 
-// Purchases and suppliers screen.
-// Depends on catalog.js (madarLoadPurchases, madarLoadSuppliers,
-// madarRecordPurchase, madarLoadStock, madarStockAlerts, madarSaveAll,
-// MADAR_PURCHASE_STATUS, madarIsoDaysAgo, madarDisplayDate) and script.js
-// ($, showToast, emptyState, statusBadge, escapeHtml, formatCurrency,
-// openDialog, closeDialog, RING_CIRCUMFERENCE).
+// Purchases and suppliers screen, on api/purchases.php and api/suppliers.php.
+// Recording a purchase adds its quantities to the stock on the server.
+// Depends on catalog.js (madarIsoDaysAgo, madarDisplayDate), sale.js
+// (madarSaleSender, madarNewKey: a retry never records a purchase twice) and
+// script.js ($, showToast, emptyState, statusBadge, escapeHtml,
+// formatCurrency, openDialog, closeDialog, refreshStockIndicators,
+// RING_CIRCUMFERENCE).
 
 (() => {
 
-    const EMPLOYEE = "مدير النظام";
+    const SEARCH_DELAY_MS = 250;
+    const STATUS = {
+        paid: { label: "مدفوعة", tone: "success" },
+        due: { label: "آجلة", tone: "warning" },
+        cancelled: { label: "ملغاة", tone: "danger" }
+    };
 
-    let purchases = [];
+    let purchases = [];     // The page of the list on screen.
+    let counts = { all: 0, paid: 0, due: 0, cancelled: 0 };
+    let amounts = { paid: 0, due: 0 };
+    let hasMore = false;
+    let loadError = "";
+    let turn = 0;
+
     let suppliers = [];
-    let products = [];
+    let products = [];      // Active products that hold stock.
+    let last = new Map();   // product id -> {supplier_id, cost} of its last purchase.
 
     let statusFilter = "";
     let editingSupplierId = null;
+    let actingOn = null;    // The purchase being paid or cancelled.
 
     const purchaseWord = n => (n === 1 ? "فاتورة شراء واحدة" : n === 2 ? "فاتورتا شراء" : n <= 10 ? `${n} فواتير شراء` : `${n} فاتورة شراء`);
+    const itemWord = n => (n === 1 ? "صنف واحد" : n === 2 ? "صنفان" : n <= 10 ? `${n} أصناف` : `${n} صنفاً`);
     const today = () => madarIsoDaysAgo(0);
     const supplierById = id => suppliers.find(supplier => supplier.id === id);
-    const supplierName = id => supplierById(id)?.name ?? "مورد محذوف";
-    const sum = list => list.reduce((total, purchase) => total + purchase.total, 0);
+    const productById = id => products.find(product => product.id === id);
     const money = value => formatCurrency(Math.round(value * 100) / 100);
+    const quantityText = (quantity, unit) => `${formatNumber(quantity)}${unit && unit !== "حبة" ? ` ${unit}` : ""}`;
+
+    // As the database rounds it: thousandths by agorot, to whole agorot.
+    const lineTotal = (quantity, cost) => Math.round(Math.round(quantity * 1000) * Math.round(cost * 100) / 1000) / 100;
+
+    const canPay = purchase => purchase.status === "due" && madarCan("purchases.pay");
+    const canCancel = purchase => purchase.status !== "cancelled" && madarCan("purchases.cancel");
 
     // "شركة الأمين للتوزيع" -> "أ": skips words like شركة and مؤسسة, and "ال".
     const GENERIC_WORDS = ["شركة", "مؤسسة", "موزع", "مستلزمات", "مكتب", "محل", "مصنع"];
@@ -33,10 +54,76 @@
         return word.replace(/^ال(?=.)/, "").replace(/^ا/, "أ").charAt(0);
     }
 
-    function inPeriod(purchase, period) {
-        if (period === "week") return purchase.date >= madarIsoDaysAgo(6);
-        if (period === "month") return purchase.date.slice(0, 7) === today().slice(0, 7);
-        return true;
+    // ========================================
+    // Loading
+    // ========================================
+
+    const filters = () => ({
+        from: { week: madarIsoDaysAgo(6), month: `${today().slice(0, 7)}-01` }[$("purchaseDateFilter").value] ?? "",
+        supplier: $("supplierFilter").value,
+        status: statusFilter,
+        q: $("purchaseSearch").value.trim()
+    });
+
+    async function loadPurchases({ more = false } = {}) {
+        const current = ++turn;
+        const query = new URLSearchParams({ action: "list" });
+        for (const [key, value] of Object.entries(filters())) if (value) query.set(key, value);
+        if (more) query.set("before", purchases.at(-1).id);
+
+        $("morePurchases").disabled = true;
+        try {
+            const data = await madarApi(`purchases.php?${query}`, { quiet: true });
+            if (current !== turn) return;   // The filters changed meanwhile.
+            purchases = more ? [...purchases, ...data.items] : data.items;
+            ({ counts, amounts, more: hasMore } = data);
+            loadError = "";
+        } catch (error) {
+            if (current !== turn) return;
+            if (more) {
+                showToast(error.message, "error");
+            } else {
+                purchases = [];
+                hasMore = false;
+                loadError = error.message;
+            }
+        }
+        $("morePurchases").disabled = false;
+        renderTable();
+    }
+
+    // The tiles, the suppliers and the products to order.
+    async function loadSides() {
+        try {
+            const [summary, supplierList, productList] = await Promise.all([
+                madarApi("purchases.php?action=summary", { quiet: true }),
+                madarApi("suppliers.php?action=list", { quiet: true }),
+                madarApi("products.php?action=list", { quiet: true })
+            ]);
+            suppliers = supplierList;
+            products = productList.filter(product => product.kind !== "drink");
+            last = new Map(summary.last.map(row => [row.product_id, row]));
+
+            fillPayments("purchasePayment", summary.payments);
+            fillPayments("payMethod", summary.payments);
+            renderSupplierOptions();
+            renderTiles(summary);
+            renderReorder();
+            renderSuppliers();
+        } catch (error) {
+            const message = emptyState("تعذّر التحميل", error.message);
+            if (!suppliers.length) $("supplierList").innerHTML = `<li>${message}</li>`;
+            if (!products.length) $("reorderList").innerHTML = message;
+        }
+        window.lucide?.createIcons();
+    }
+
+    const reload = () => Promise.all([loadSides(), loadPurchases()]);
+
+    function fillPayments(id, payments) {
+        const chosen = $(id).value;
+        $(id).replaceChildren(...payments.map(({ code, name }) => new Option(name, code)));
+        if (payments.some(({ code }) => code === chosen)) $(id).value = chosen;
     }
 
     // ========================================
@@ -50,70 +137,56 @@
         ring.style.strokeDasharray = `${length.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`;
     }
 
-    function renderTiles() {
-        const month = purchases.filter(purchase => inPeriod(purchase, "month"));
-        const due = purchases.filter(purchase => purchase.status === "due");
-        const monthSuppliers = new Set(month.map(purchase => purchase.supplierId));
-        const reorder = madarStockAlerts(products);
-        const dueSuppliers = new Set(due.map(purchase => purchase.supplierId));
+    // At or under the minimum, the emptiest first, as in the bell.
+    const toReorder = () => products
+        .filter(product => product.quantity === 0 || product.quantity <= product.minimum)
+        .sort((a, b) => a.quantity - b.quantity || a.id - b.id);
 
-        $("monthTotal").textContent = money(sum(month));
-        $("monthCaption").textContent = month.length ? purchaseWord(month.length) : "لا مشتريات هذا الشهر";
+    function renderTiles({ month, due }) {
+        const active = suppliers.filter(supplier => supplier.active);
+        const reorder = toReorder();
 
-        $("dueTotal").textContent = money(sum(due));
-        $("dueCaption").textContent = due.length
-            ? `${purchaseWord(due.length)} لدى ${dueSuppliers.size === 1 ? "مورد واحد" : `${dueSuppliers.size} موردين`}`
+        $("monthTotal").textContent = money(month.amount);
+        $("monthCaption").textContent = month.count ? purchaseWord(month.count) : "لا مشتريات هذا الشهر";
+
+        $("dueTotal").textContent = money(due.amount);
+        $("dueCaption").textContent = due.count
+            ? `${purchaseWord(due.count)} لدى ${due.suppliers === 1 ? "مورد واحد" : due.suppliers === 2 ? "موردَين" : `${due.suppliers} موردين`}`
             : "لا مبالغ آجلة";
 
-        $("supplierCount").textContent = suppliers.length;
-        $("supplierCaption").textContent = `${monthSuppliers.size} تعاملت معهم هذا الشهر`;
+        $("supplierCount").textContent = active.length;
+        $("supplierCaption").textContent = `${month.suppliers} تعاملت معهم هذا الشهر`;
 
         $("reorderCount").textContent = reorder.length;
         $("reorderCaption").textContent = reorder.length ? "عند الحد الأدنى أو تحته" : "المخزون فوق الحد الأدنى";
 
-        setRing("month", sum(month) ? sum(month.filter(purchase => purchase.status === "paid")) / sum(month) : 0);
-        setRing("due", sum(month) ? sum(due) / sum(month) : (due.length ? 1 : 0));
-        setRing("suppliers", suppliers.length ? monthSuppliers.size / suppliers.length : 0);
+        setRing("month", month.amount ? month.paid / month.amount : 0);
+        setRing("due", month.amount ? due.amount / month.amount : (due.count ? 1 : 0));
+        setRing("suppliers", active.length ? month.suppliers / active.length : 0);
         setRing("reorder", products.length ? reorder.length / products.length : 0);
-
-        $("clearDemoPurchasesBtn").disabled =
-            !purchases.some(purchase => purchase.isDemo) && !suppliers.some(supplier => supplier.isDemo);
     }
 
     // ========================================
     // Table
     // ========================================
 
-    function filtered({ ignoreStatus = false } = {}) {
-        const search = $("purchaseSearch").value.trim().toLocaleLowerCase("ar");
-        const supplierId = $("supplierFilter").value;
-        const period = $("purchaseDateFilter").value;
-
-        return purchases.filter(purchase =>
-            (ignoreStatus || !statusFilter || purchase.status === statusFilter) &&
-            (!supplierId || purchase.supplierId === supplierId) &&
-            inPeriod(purchase, period) &&
-            [purchase.number, purchase.reference, supplierName(purchase.supplierId), ...purchase.items.map(item => item.name)]
-                .join(" ").toLocaleLowerCase("ar").includes(search));
-    }
-
     const itemsSummary = purchase =>
-        purchase.items.map(item => `${item.name} ×${item.quantity}`).join("، ");
+        purchase.items.map(item => `${item.name} ×${quantityText(item.quantity, item.unit)}`).join("، ");
 
     function purchaseRow(purchase) {
-        const status = MADAR_PURCHASE_STATUS[purchase.status] ?? MADAR_PURCHASE_STATUS.paid;
+        const status = STATUS[purchase.status];
         const number = escapeHtml(purchase.number);
         const summary = escapeHtml(itemsSummary(purchase));
-        const units = purchase.items.reduce((total, item) => total + item.quantity, 0);
 
         const actions = [
             ["view", "file-text", "عرض التفاصيل"],
-            purchase.status === "due" ? ["pay", "circle-check", "تسجيل الدفع"] : null,
-            ["repeat", "repeat", "طلب الأصناف نفسها"]
+            canPay(purchase) ? ["pay", "circle-check", "تسجيل الدفع"] : null,
+            madarCan("purchases.manage") ? ["repeat", "repeat", "طلب الأصناف نفسها"] : null,
+            canCancel(purchase) ? ["cancel", "ban", "إلغاء الفاتورة", "danger"] : null
         ].filter(Boolean);
 
         return `
-            <tr data-number="${number}" tabindex="0">
+            <tr data-id="${purchase.id}" tabindex="0">
                 <td>
                     <div class="cell-product">
                         <span>
@@ -126,7 +199,7 @@
                 <td>
                     <div class="cell-product">
                         <span>
-                            <strong>${escapeHtml(supplierName(purchase.supplierId))}</strong>
+                            <strong>${escapeHtml(purchase.supplier)}</strong>
                             <small class="cell-items" title="${summary}">${summary}</small>
                         </span>
                     </div>
@@ -134,7 +207,7 @@
                 <td>
                     <div class="cell-amount">
                         ${statusBadge(status.tone, status.label)}
-                        <span class="cell-num">${money(purchase.total)} <small class="cell-muted">${units} وحدة</small></span>
+                        <span class="cell-num">${money(purchase.total)} <small class="cell-muted">${itemWord(purchase.items.length)}</small></span>
                     </div>
                 </td>
                 <td>
@@ -144,9 +217,9 @@
                             <i data-lucide="ellipsis"></i>
                         </button>
                         <div class="menu-list" role="menu" hidden>
-                            ${actions.map(([action, icon, label]) => `
-                                <button type="button" class="menu-item" role="menuitem"
-                                    data-action="${action}" data-number="${number}">
+                            ${actions.map(([action, icon, label, tone]) => `
+                                <button type="button" class="menu-item${tone ? ` ${tone}` : ""}" role="menuitem"
+                                    data-action="${action}" data-id="${purchase.id}">
                                     <i data-lucide="${icon}"></i>
                                     ${label}
                                 </button>`).join("")}
@@ -157,11 +230,8 @@
     }
 
     function renderChips() {
-        const scope = filtered({ ignoreStatus: true });
-
         document.querySelectorAll("[data-purchase-count]").forEach(count => {
-            const key = count.dataset.purchaseCount;
-            count.textContent = key === "all" ? scope.length : scope.filter(purchase => purchase.status === key).length;
+            count.textContent = counts[count.dataset.purchaseCount];
         });
 
         document.querySelectorAll("[data-purchase-filter]").forEach(chip => {
@@ -174,24 +244,32 @@
     }
 
     function renderTable() {
-        const list = filtered();
         const body = $("purchasesTableBody");
 
-        if (list.length) {
-            body.innerHTML = list.map(purchaseRow).join("");
+        if (purchases.length) {
+            body.innerHTML = purchases.map(purchaseRow).join("");
         } else {
-            const message = purchases.length
-                ? emptyState("لا توجد مشتريات مطابقة", "جرّب كلمة أخرى، أو اختر «كل الموردين» و«كل التواريخ».")
-                : emptyState("لا توجد مشتريات بعد", "سجّل أول فاتورة شراء من «تسجيل مشتريات»، وتُضاف كمياتها إلى المخزون.");
+            const isFiltered = Object.values(filters()).some(Boolean);
+            const message = loadError
+                ? emptyState("تعذّر تحميل المشتريات", loadError)
+                : isFiltered
+                    ? emptyState("لا توجد مشتريات مطابقة", "جرّب كلمة أخرى، أو اختر «كل الموردين» و«كل التواريخ».")
+                    : emptyState("لا توجد مشتريات بعد", madarCan("purchases.manage")
+                        ? "سجّل أول فاتورة شراء من «تسجيل مشتريات»، وتُضاف كمياتها إلى المخزون."
+                        : "تظهر هنا فواتير الشراء التي يسجلها مسؤول المخزون.");
             body.innerHTML = `<tr class="empty"><td colspan="4">${message}</td></tr>`;
         }
 
-        $("displayedPurchases").textContent = list.length
-            ? `${purchaseWord(list.length)} · المجموع ${money(sum(list))}`
-            : "لا توجد نتائج";
+        // Cancelled purchases are counted, but never in the sum.
+        const sum = statusFilter ? amounts[statusFilter] : amounts.paid + amounts.due;
+        $("displayedPurchases").textContent = !purchases.length
+            ? "لا توجد نتائج"
+            : statusFilter === "cancelled"
+                ? `${purchaseWord(counts.cancelled)} ملغاة`
+                : `${purchaseWord(statusFilter ? counts[statusFilter] : counts.all)} · المجموع ${money(sum)}`;
+        $("morePurchases").hidden = !hasMore;
 
         renderChips();
-        renderSuppliers();
         window.lucide?.createIcons();
     }
 
@@ -199,16 +277,11 @@
     // Side panel: reorder and suppliers
     // ========================================
 
-    // The supplier who last brought this product in.
-    function lastSupplierOf(productId) {
-        return purchases.find(purchase => purchase.items.some(item => item.productId === productId))?.supplierId ?? "";
-    }
-
     // Enough to reach twice the minimum.
-    const suggestedQuantity = product => Math.max(1, product.minimum * 2 - product.quantity);
+    const suggestedQuantity = product => Math.max(1, Math.ceil(product.minimum * 2 - product.quantity));
 
     function renderReorder() {
-        const alerts = madarStockAlerts(products);
+        const alerts = toReorder();
         const shown = alerts.slice(0, 5);
 
         if (!alerts.length) {
@@ -220,52 +293,79 @@
         $("reorderLead").textContent = "أصناف عند حدها الأدنى، مع آخر مورد لكل منها";
         $("reorderList").innerHTML = shown.map(product => {
             const tone = product.quantity === 0 ? "danger" : "warning";
-            const supplierId = lastSupplierOf(product.id);
+            const supplier = supplierById(last.get(product.id)?.supplier_id);
             return `
-                <div class="attention-item has-action">
-                    <span class="qty-box ${tone}" aria-hidden="true">${product.quantity}</span>
+                <div class="attention-item${madarCan("purchases.manage") ? " has-action" : ""}">
+                    <span class="qty-box ${tone}" aria-hidden="true">${formatNumber(product.quantity)}</span>
                     <div>
                         <div class="attention-row">
                             <h3>${escapeHtml(product.name)}</h3>
                         </div>
-                        <small class="attention-note">${supplierId ? escapeHtml(supplierName(supplierId)) : "لا مورد سابق"}، الحد الأدنى ${product.minimum}</small>
+                        <small class="attention-note">${supplier ? escapeHtml(supplier.name) : "لا مورد سابق"}، الحد الأدنى ${formatNumber(product.minimum)}</small>
                     </div>
-                    <button type="button" class="btn btn-secondary btn-sm" data-order="${escapeHtml(product.id)}"
+                    ${madarCan("purchases.manage") ? `<button type="button" class="btn btn-secondary btn-sm" data-order="${product.id}"
                         aria-label="طلب ${escapeHtml(product.name)}">
                         <i data-lucide="shopping-basket"></i>
-                        طلب ${suggestedQuantity(product)}
-                    </button>
+                        طلب ${formatNumber(suggestedQuantity(product))}
+                    </button>` : ""}
                 </div>`;
         }).join("") + (alerts.length > shown.length
             ? `<a class="btn btn-ghost btn-sm" href="inventory.html">و${alerts.length - shown.length} أخرى في المخزون</a>`
             : "");
     }
 
-    function renderSuppliers() {
-        const selected = $("supplierFilter").value;
+    function supplierActions(supplier) {
+        const manage = madarCan("suppliers.manage");
+        return [
+            madarCan("purchases.manage") && supplier.active ? ["order", "shopping-basket", "تسجيل مشتريات منه"] : null,
+            manage ? ["edit", "pencil", "تعديل البيانات"] : null,
+            manage && !supplier.active ? ["enable", "circle-check", "إعادة التفعيل"] : null,
+            manage && supplier.active && supplier.used ? ["disable", "ban", "تعطيل", "danger"] : null,
+            manage && !supplier.used ? ["delete", "trash-2", "حذف", "danger"] : null
+        ].filter(Boolean).map(([action, icon, label, tone]) => `
+            <button type="button" class="menu-item${tone ? ` ${tone}` : ""}" role="menuitem"
+                data-supplier-action="${action}" data-id="${supplier.id}">
+                <i data-lucide="${icon}"></i>
+                ${label}
+            </button>`).join("");
+    }
 
-        if (!suppliers.length) {
-            $("supplierList").innerHTML = `<li>${emptyState("لا يوجد موردون", "أضف مورداً من «مورد جديد» لتسجل مشترياته.")}</li>`;
+    const invoicesOf = supplier => {
+        const n = supplier.purchases;
+        return n ? `${n} ${n === 1 ? "فاتورة" : n === 2 ? "فاتورتان" : n <= 10 ? "فواتير" : "فاتورة"}` : "لا فواتير";
+    };
+
+    function renderSuppliers() {
+        const selected = Number($("supplierFilter").value);
+        const search = $("supplierSearch").value.trim().toLocaleLowerCase("ar");
+        const shown = suppliers.filter(supplier =>
+            `${supplier.name} ${supplier.phone} ${supplier.supplies}`.toLocaleLowerCase("ar").includes(search));
+
+        if (!shown.length) {
+            $("supplierList").innerHTML = `<li>${suppliers.length
+                ? emptyState("لا يوجد مورد مطابق", "جرّب اسماً أو رقماً آخر.")
+                : emptyState("لا يوجد موردون", madarCan("suppliers.manage")
+                    ? "أضف مورداً من «مورد جديد» لتسجل مشترياته." : "يضيفهم مسؤول المخزون.")}</li>`;
+            window.lucide?.createIcons();
             return;
         }
 
-        $("supplierList").innerHTML = suppliers.map(supplier => {
-            const own = purchases.filter(purchase => purchase.supplierId === supplier.id);
-            const owed = sum(own.filter(purchase => purchase.status === "due"));
-            const id = escapeHtml(supplier.id);
+        $("supplierList").innerHTML = shown.map(supplier => {
+            const isSelected = selected === supplier.id;
+            const phone = escapeHtml(supplier.phone);
             return `
-                <li class="supplier-item${selected === supplier.id ? " is-selected" : ""}">
+                <li class="supplier-item${isSelected ? " is-selected" : ""}">
                     <div class="supplier-row">
-                        <button type="button" class="supplier-pick" data-supplier="${id}"
-                            aria-pressed="${selected === supplier.id}">
+                        <button type="button" class="supplier-pick" data-supplier="${supplier.id}"
+                            aria-pressed="${isSelected}">
                             <span class="thumb is-initial" aria-hidden="true">${escapeHtml(supplierInitial(supplier.name))}</span>
                             <span>
                                 <span class="supplier-name">${escapeHtml(supplier.name)}</span>
-                                <small>${escapeHtml(supplier.supplies || "—")} · <bdi>${escapeHtml(supplier.phone)}</bdi></small>
+                                <small>${supplier.active ? "" : "معطّل · "}${escapeHtml(supplier.supplies || "—")} · <bdi>${phone}</bdi></small>
                             </span>
                         </button>
-                        <span class="supplier-owed${owed ? "" : " is-clear"}">
-                            ${owed ? `${money(owed)}<small class="cell-muted"> مستحق</small>` : (own.length ? `${own.length} ${own.length === 1 ? "فاتورة" : own.length === 2 ? "فاتورتان" : "فواتير"}` : "لا فواتير")}
+                        <span class="supplier-owed${supplier.owed ? "" : " is-clear"}">
+                            ${supplier.owed ? `${money(supplier.owed)}<small class="cell-muted"> مستحق</small>` : invoicesOf(supplier)}
                         </span>
                         <div class="menu">
                             <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
@@ -273,64 +373,82 @@
                                 <i data-lucide="ellipsis"></i>
                             </button>
                             <div class="menu-list" role="menu" hidden>
-                                <button type="button" class="menu-item" role="menuitem" data-supplier-action="order" data-id="${id}">
-                                    <i data-lucide="shopping-basket"></i>
-                                    تسجيل مشتريات منه
-                                </button>
-                                ${supplier.phone ? `<a class="menu-item" role="menuitem" href="tel:${escapeHtml(supplier.phone)}">
+                                ${phone ? `<a class="menu-item" role="menuitem" href="tel:${phone}">
                                     <i data-lucide="phone"></i>
                                     اتصال
                                 </a>` : ""}
-                                <button type="button" class="menu-item" role="menuitem" data-supplier-action="edit" data-id="${id}">
-                                    <i data-lucide="pencil"></i>
-                                    تعديل البيانات
-                                </button>
+                                ${supplierActions(supplier)}
                             </div>
                         </div>
                     </div>
                 </li>`;
         }).join("");
+        window.lucide?.createIcons();
     }
 
     function renderSupplierOptions() {
-        const options = suppliers.map(supplier =>
-            `<option value="${escapeHtml(supplier.id)}">${escapeHtml(supplier.name)}</option>`).join("");
-
-        const filter = $("supplierFilter");
-        const current = filter.value;
-        filter.innerHTML = `<option value="">كل الموردين</option>${options}`;
-        filter.value = suppliers.some(supplier => supplier.id === current) ? current : "";
-
-        $("purchaseSupplier").innerHTML = `<option value="">اختر المورد</option>${options}`;
+        const fill = (id, first, list) => {
+            const chosen = $(id).value;
+            $(id).replaceChildren(new Option(first, ""), ...list.map(({ id: value, name }) => new Option(name, value)));
+            $(id).value = chosen;
+            if ($(id).selectedIndex < 0) $(id).value = "";
+        };
+        fill("supplierFilter", "كل الموردين", suppliers);
+        fill("purchaseSupplier", "اختر المورد", suppliers.filter(supplier => supplier.active));
     }
 
     // ========================================
     // Purchase dialog
     // ========================================
 
-    const stockProducts = () => [...products].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+    const sender = madarSaleSender({
+        api: "purchases.php",
+        storageName: "purchasePending",
+        onState: updateForm,
+        onDone: (purchase, { resumed } = {}) => {
+            closeDialog("purchaseModal");
+            showToast(resumed
+                ? `فاتورة الشراء ${purchase.number} كانت قد سُجّلت، وكمياتها في المخزون.`
+                : `تم حفظ ${purchase.number}، وأُضيف ${itemWord(purchase.items.length)} إلى المخزون`);
+            refreshStockIndicators();
+            reload();
+        },
+        onFailed: (error, isLost) => { if (!isLost) showFormError(error.message); },
+        onUnlocked: () => showFormError("لم تُسجَّل الفاتورة. يمكنك تعديلها.")
+    });
 
-    // Last unit cost paid for a product, as a starting point.
-    function lastCostOf(productId) {
-        for (const purchase of purchases) {
-            const item = purchase.items.find(line => line.productId === productId);
-            if (item) return item.cost;
-        }
-        return "";
+    const chosenStatus = () => document.querySelector('input[name="purchaseStatus"]:checked').value;
+
+    function showFormError(message) {
+        $("purchaseFormError").textContent = message;
+        $("purchaseFormError").hidden = !message;
     }
 
-    function lineMarkup({ productId = "", quantity = "", cost = "" } = {}) {
-        const options = stockProducts().map(product =>
-            `<option value="${escapeHtml(product.id)}"${product.id === productId ? " selected" : ""}>${escapeHtml(product.name)} (المتوفر ${product.quantity})</option>`).join("");
+    // After a change in the sending: a lost purchase can only be sent again.
+    function updateForm() {
+        const { isLocked, isSending } = sender;
+        $("purchaseFields").disabled = isLocked || isSending;
+        $("purchaseSubmit").disabled = isSending;
+        $("purchaseSubmitText").textContent = isSending
+            ? (isLocked ? "جارٍ التحقق…" : "جارٍ الحفظ…")
+            : isLocked ? "إعادة المحاولة" : "حفظ وإضافة إلى المخزون";
+        $("unlockPurchase").hidden = !isLocked;
+        $("unlockPurchase").disabled = isSending;
+        if (isLocked) showFormError("لم يصل رد الخادم، وقد تكون الفاتورة سُجّلت. أعد المحاولة: لن تُسجَّل مرتين.");
+    }
+
+    function lineMarkup({ product_id: productId, quantity = "", cost = "" } = {}) {
+        const options = [...products].sort((a, b) => a.name.localeCompare(b.name, "ar")).map(product =>
+            `<option value="${product.id}"${product.id === productId ? " selected" : ""}>${escapeHtml(product.name)} (المتوفر ${escapeHtml(quantityText(product.quantity, product.unit))})</option>`).join("");
         return `
             <div class="purchase-line">
                 <select class="select" aria-label="الصنف" data-line="product" required>
                     <option value="">اختر الصنف</option>${options}
                 </select>
-                <input class="input" type="number" min="1" step="1" inputmode="numeric" placeholder="الكمية"
-                    aria-label="الكمية" data-line="quantity" value="${quantity}" required>
+                <input class="input" type="number" min="0" inputmode="decimal" placeholder="الكمية"
+                    aria-label="الكمية" data-line="quantity" value="${escapeHtml(quantity)}" required>
                 <input class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="التكلفة"
-                    aria-label="تكلفة الوحدة" data-line="cost" value="${cost}" required>
+                    aria-label="تكلفة الوحدة" data-line="cost" value="${escapeHtml(cost)}" required>
                 <span class="line-total" data-line="total">0 ₪</span>
                 <button type="button" class="icon-btn" data-line="remove" aria-label="حذف الصنف">
                     <i data-lucide="trash-2"></i>
@@ -341,122 +459,154 @@
     function addLine(values) {
         $("purchaseLines").insertAdjacentHTML("beforeend", lineMarkup(values));
         window.lucide?.createIcons();
-        updatePurchaseTotal();
+        updateLines();
     }
 
     function readLines() {
-        return [...document.querySelectorAll(".purchase-line")].map(line => ({
-            element: line,
-            productId: line.querySelector('[data-line="product"]').value,
-            quantity: Number(line.querySelector('[data-line="quantity"]').value),
-            cost: Number(line.querySelector('[data-line="cost"]').value),
-            costText: line.querySelector('[data-line="cost"]').value
-        }));
+        return [...document.querySelectorAll(".purchase-line")].map(element => {
+            const field = name => element.querySelector(`[data-line="${name}"]`);
+            return {
+                element,
+                field,
+                product: productById(Number(field("product").value)),
+                quantity: field("quantity").value,
+                cost: field("cost").value
+            };
+        });
     }
 
-    function updatePurchaseTotal() {
+    function updateLines() {
+        const lines = readLines();
         let total = 0;
-        readLines().forEach(line => {
-            const amount = (line.quantity > 0 && line.cost >= 0) ? line.quantity * line.cost : 0;
-            line.element.querySelector('[data-line="total"]').textContent = money(amount);
+        lines.forEach(({ field, product, quantity, cost }) => {
+            // Drink supplies can be weighed; the rest is counted in whole pieces.
+            field("quantity").step = product?.kind === "supply" ? "0.001" : "1";
+            const amount = quantity > 0 && cost >= 0 ? lineTotal(Number(quantity), Number(cost)) : 0;
+            field("total").textContent = money(amount);
             total += amount;
+            field("remove").disabled = lines.length === 1;
         });
         $("purchaseTotal").textContent = money(total);
-
-        const lines = document.querySelectorAll(".purchase-line");
-        lines.forEach(line => { line.querySelector('[data-line="remove"]').disabled = lines.length === 1; });
     }
 
-    // lines: [{ productId, quantity, cost }]
-    function openPurchaseDialog({ supplierId = "", lines = [] } = {}) {
-        if (!suppliers.length) {
+    function fitPayment() {
+        $("purchasePaymentField").hidden = chosenStatus() !== "paid";
+    }
+
+    function fillPurchaseForm({ supplier_id: supplierId, date = today(), reference = "", status = "paid", payment_method: payment, notes = "", lines = [] }) {
+        $("purchaseForm").reset();
+        $("purchaseDate").max = today();
+        $("purchaseDate").value = date;
+        $("purchaseSupplier").value = supplierId ?? "";
+        $("purchaseReference").value = reference;
+        $("purchaseNotes").value = notes;
+        document.querySelector(`input[name="purchaseStatus"][value="${status}"]`).checked = true;
+        if (payment) $("purchasePayment").value = payment;
+        $("purchaseLines").innerHTML = "";
+        (lines.length ? lines : [{}]).forEach(addLine);
+        fitPayment();
+    }
+
+    // lines: [{product_id, quantity, cost}]
+    function openPurchaseDialog(values = {}) {
+        // A purchase on its way stays as it is.
+        if (sender.isLocked || sender.isSending) {
+            openDialog("purchaseModal");
+            return;
+        }
+        if (!suppliers.some(supplier => supplier.active)) {
             showToast("أضف مورداً أولاً، ثم سجّل مشترياته.", "info");
             openSupplierDialog();
             return;
         }
 
-        $("purchaseForm").reset();
-        $("purchaseDate").value = today();
-        $("purchaseDate").max = today();
-        $("purchaseSupplier").value = supplierId;
-        $("purchaseLines").innerHTML = "";
-        (lines.length ? lines : [{}]).forEach(line => addLine(line));
-        document.querySelectorAll("#purchaseForm .is-invalid").forEach(field => field.classList.remove("is-invalid"));
-
+        fillPurchaseForm(values);
+        showFormError("");
         openDialog("purchaseModal");
+    }
+
+    function lineProblem({ product, quantity, cost, field }) {
+        if (!product) return "اختر الصنف في كل سطر، أو احذف السطر الفارغ.";
+        if (!(quantity > 0) || !field("quantity").validity.valid) {
+            return product.kind === "supply"
+                ? `كمية ${product.name} رقم أكبر من صفر، بثلاث منازل عشرية على الأكثر.`
+                : `كمية ${product.name} عدد صحيح أكبر من صفر.`;
+        }
+        if (cost === "" || !field("cost").validity.valid) return `أدخل تكلفة ${product.name}، بمنزلتين عشريتين على الأكثر.`;
+        return "";
     }
 
     function submitPurchase(event) {
         event.preventDefault();
+        if (sender.isSending) return;
+        if (sender.isLocked) {
+            sender.retry();
+            return;
+        }
 
-        const supplierId = $("purchaseSupplier").value;
-        const date = $("purchaseDate").value;
         const lines = readLines();
+        const date = $("purchaseDate").value;
+        const status = chosenStatus();
+        lines.forEach(({ field, product }) => field("product").classList.toggle("is-invalid", !product));
 
-        let problem = "";
-        if (!supplierId) problem = "اختر المورد.";
-        else if (!date || date > today()) problem = "اختر تاريخ الشراء، اليوم أو قبله.";
-        else if (lines.some(line => !line.productId)) problem = "اختر الصنف في كل سطر، أو احذف السطر الفارغ.";
-        else if (lines.some(line => !Number.isInteger(line.quantity) || line.quantity <= 0)) problem = "الكمية عدد صحيح أكبر من صفر.";
-        else if (lines.some(line => line.costText === "" || !(line.cost >= 0))) problem = "أدخل تكلفة الوحدة لكل صنف.";
-        else if (new Set(lines.map(line => line.productId)).size !== lines.length) problem = "الصنف مكرر. اجمع كميته في سطر واحد.";
+        const problem = !$("purchaseSupplier").value ? "اختر المورد."
+            : !date || date > today() ? "اختر تاريخ الشراء، اليوم أو قبله."
+            : lines.map(lineProblem).find(Boolean)
+            ?? (new Set(lines.map(line => line.product.id)).size !== lines.length ? "الصنف مكرر. اجمع كميته في سطر واحد." : "");
+        showFormError(problem);
+        if (problem) return;
 
-        lines.forEach(line => {
-            line.element.querySelector('[data-line="product"]').classList.toggle("is-invalid", !line.productId);
+        sender.send({
+            body: {
+                key: madarNewKey(),
+                supplier_id: Number($("purchaseSupplier").value),
+                date,
+                reference: $("purchaseReference").value.trim(),
+                status,
+                payment_method: status === "paid" ? $("purchasePayment").value : "",
+                lines: lines.map(({ product, quantity, cost }) => ({ product_id: product.id, quantity, cost })),
+                notes: $("purchaseNotes").value.trim()
+            }
         });
-
-        if (problem) {
-            showToast(problem, "error");
-            return;
-        }
-
-        const saved = madarRecordPurchase({
-            supplierId,
-            reference: $("purchaseReference").value.trim(),
-            date,
-            items: lines.map(({ productId, quantity, cost }) => ({ productId, quantity, cost })),
-            status: document.querySelector('input[name="purchaseStatus"]:checked').value,
-            notes: $("purchaseNotes").value.trim()
-        }, EMPLOYEE);
-
-        if (!saved) {
-            showToast("تعذّر الحفظ. قد تكون مساحة التخزين ممتلئة، ولم يتغير المخزون.", "error");
-            return;
-        }
-
-        closeDialog("purchaseModal");
-        reload();
-
-        const units = saved.items.reduce((total, item) => total + item.quantity, 0);
-        showToast(`تم حفظ ${saved.number}: ${units} وحدة أُضيفت إلى المخزون`);
     }
 
     // ========================================
     // Purchase details
     // ========================================
 
-    function showDetails(number) {
-        const purchase = purchases.find(item => item.number === number);
+    const purchaseById = id => purchases.find(purchase => purchase.id === id);
+
+    function showDetails(id) {
+        const purchase = purchaseById(id);
         if (!purchase) return;
 
-        const status = MADAR_PURCHASE_STATUS[purchase.status];
-        const supplier = supplierById(purchase.supplierId);
+        const status = STATUS[purchase.status];
         const rows = purchase.items.map(item => `
             <tr>
                 <td class="cell-strong">${escapeHtml(item.name)}</td>
-                <td class="cell-num">${item.quantity}</td>
+                <td class="cell-num">${escapeHtml(quantityText(item.quantity, item.unit))}</td>
                 <td class="cell-num">${money(item.cost)}</td>
-                <td class="cell-num">${money(item.quantity * item.cost)}</td>
+                <td class="cell-num">${money(item.total)}</td>
             </tr>`).join("");
+
+        const meta = [
+            ["تاريخ الشراء", `<bdi>${madarDisplayDate(purchase.date)}</bdi>`],
+            ["رقم فاتورة المورد", `<bdi>${escapeHtml(purchase.reference || "—")}</bdi>`],
+            ["الحالة", statusBadge(status.tone, status.label)],
+            ["سجّلها", escapeHtml(purchase.employee)],
+            purchase.paid_on ? ["الدفع", `${escapeHtml(purchase.payment)}، <bdi>${madarDisplayDate(purchase.paid_on)}</bdi>`] : null,
+            purchase.paid_by && purchase.paid_by !== purchase.employee ? ["سجّل الدفع", escapeHtml(purchase.paid_by)] : null,
+            purchase.status === "cancelled"
+                ? ["ألغاها", `${escapeHtml(purchase.cancelled_by)}، <bdi>${madarDisplayDate(purchase.cancelled_on)}</bdi>`] : null,
+            purchase.status === "cancelled" ? ["سبب الإلغاء", escapeHtml(purchase.cancel_reason)] : null
+        ].filter(Boolean);
 
         $("purchaseDetail").innerHTML = `
             <h2 id="purchaseDetailTitle">فاتورة شراء <bdi>${escapeHtml(purchase.number)}</bdi></h2>
-            <p class="modal-lead">${escapeHtml(supplier?.name ?? "مورد محذوف")}${supplier?.phone ? ` · <bdi>${escapeHtml(supplier.phone)}</bdi>` : ""}</p>
+            <p class="modal-lead">${escapeHtml(purchase.supplier)}${purchase.supplier_phone ? ` · <bdi>${escapeHtml(purchase.supplier_phone)}</bdi>` : ""}</p>
 
             <dl class="detail-meta">
-                <div><dt>تاريخ الشراء</dt><dd><bdi>${madarDisplayDate(purchase.date)}</bdi></dd></div>
-                <div><dt>رقم فاتورة المورد</dt><dd><bdi>${escapeHtml(purchase.reference || "—")}</bdi></dd></div>
-                <div><dt>الدفع</dt><dd>${statusBadge(status.tone, status.label)}</dd></div>
+                ${meta.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}
             </dl>
 
             <div class="table-wrapper">
@@ -479,10 +629,11 @@
             ${purchase.notes ? `<p class="modal-lead">${escapeHtml(purchase.notes)}</p>` : ""}
 
             <div class="form-actions">
-                ${purchase.status === "due" ? `<button type="button" class="btn btn-primary" data-action="pay" data-number="${escapeHtml(purchase.number)}">
+                ${canPay(purchase) ? `<button type="button" class="btn btn-primary" data-action="pay" data-id="${purchase.id}">
                     <i data-lucide="circle-check"></i>
                     تسجيل الدفع
                 </button>` : ""}
+                ${canCancel(purchase) ? `<button type="button" class="btn btn-danger" data-action="cancel" data-id="${purchase.id}">إلغاء الفاتورة</button>` : ""}
                 <button type="button" class="btn btn-secondary" data-dialog-close>إغلاق</button>
             </div>`;
 
@@ -491,35 +642,86 @@
     }
 
     // ========================================
-    // Payments
+    // Paying and cancelling
     // ========================================
 
-    function setPurchaseStatus(number, status) {
-        const list = madarReadJSON(MADAR_PURCHASES_KEY);
-        const purchase = list.find(item => item.number === number);
-        if (!purchase) return false;
-        purchase.status = status;
-        return madarSaveAll([[MADAR_PURCHASES_KEY, list]]);
+    function setFieldError(name, message) {
+        $(`${name}Field`).classList.toggle("is-invalid", Boolean(message));
+        $(`${name}Error`).textContent = message;
+        $(`${name}Error`).hidden = !message;
     }
 
-    function markPaid(number) {
-        if (!setPurchaseStatus(number, "paid")) {
-            showToast("تعذّر حفظ الدفع.", "error");
-            return;
-        }
+    function openPay(purchase) {
+        actingOn = purchase;
+        $("payForm").reset();
+        setFieldError("payDate", "");
+        $("payLead").textContent = `فاتورة الشراء ${purchase.number} من ${purchase.supplier}، والمبلغ ${money(purchase.total)}.`;
+        $("payDate").min = purchase.date;
+        $("payDate").max = $("payDate").value = today();
         closeDialog("purchaseDetailModal");
-        reload();
-        showToast(`تم تسجيل دفع ${number}`, "success", {
-            label: "تراجع",
-            onClick: () => {
-                setPurchaseStatus(number, "due");
-                reload();
-            }
+        openDialog("payModal");
+    }
+
+    function openCancel(purchase) {
+        actingOn = purchase;
+        $("cancelForm").reset();
+        setFieldError("cancelReason", "");
+        $("cancelTitle").textContent = `إلغاء فاتورة الشراء ${purchase.number}`;
+        $("cancelLead").textContent = `تنقص كميات أصنافها من المخزون.${purchase.status === "paid"
+            ? ` استرد ${money(purchase.total)} من ${purchase.supplier} بنفسك.` : ""} لا تراجع بعد الإلغاء.`;
+        closeDialog("purchaseDetailModal");
+        openDialog("cancelModal");
+    }
+
+    // Sends one form of a dialog; errorField shows what the server refused.
+    async function sendForm({ button, path, body, dialog, errorField, message }) {
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            await madarApi(path, { body, quiet: true });
+            closeDialog(dialog);
+            showToast(message);
+            await reload();
+        } catch (error) {
+            setFieldError(errorField, error.message);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    function submitPay(event) {
+        event.preventDefault();
+        sendForm({
+            button: $("paySubmit"),
+            path: "purchases.php?action=pay",
+            body: { id: actingOn.id, paid_on: $("payDate").value, payment_method: $("payMethod").value },
+            dialog: "payModal",
+            errorField: "payDate",
+            message: `تم تسجيل دفع ${actingOn.number}`
         });
     }
 
+    async function submitCancel(event) {
+        event.preventDefault();
+        const reason = $("cancelReason").value.trim();
+        if (!reason) {
+            setFieldError("cancelReason", "اكتب سبب الإلغاء.");
+            $("cancelReason").focus();
+            return;
+        }
+        await sendForm({
+            button: $("cancelSubmit"),
+            path: "purchases.php?action=cancel",
+            body: { id: actingOn.id, reason },
+            dialog: "cancelModal",
+            errorField: "cancelReason",
+            message: `أُلغيت ${actingOn.number} ونقصت كمياتها من المخزون`
+        });
+        refreshStockIndicators();
+    }
+
     // ========================================
-    // Supplier dialog
+    // Suppliers
     // ========================================
 
     function openSupplierDialog(id = null) {
@@ -527,185 +729,161 @@
         const supplier = id ? supplierById(id) : null;
 
         $("supplierForm").reset();
+        $("supplierFormError").hidden = true;
         $("supplierModalTitle").textContent = supplier ? "تعديل بيانات المورد" : "مورد جديد";
-        $("supplierSubmit").lastChild.textContent = supplier ? " حفظ التعديلات" : " إضافة المورد";
+        $("supplierSubmitText").textContent = supplier ? "حفظ التعديلات" : "إضافة المورد";
 
         if (supplier) {
             $("supplierName").value = supplier.name;
             $("supplierPhone").value = supplier.phone;
-            $("supplierSupplies").value = supplier.supplies || "";
-            $("supplierNotes").value = supplier.notes || "";
+            $("supplierSupplies").value = supplier.supplies;
+            $("supplierNotes").value = supplier.notes;
         }
 
         openDialog("supplierModal");
     }
 
-    function submitSupplier(event) {
+    async function submitSupplier(event) {
         event.preventDefault();
+        const button = $("supplierSubmit");
+        if (button.disabled) return;
 
-        const name = $("supplierName").value.trim();
-        const phone = $("supplierPhone").value.replace(/\s/g, "");
-
-        if (!name) {
-            showToast("اكتب اسم المورد.", "error");
-            return;
+        button.disabled = true;
+        $("supplierFormError").hidden = true;
+        try {
+            const { name } = await madarApi(`suppliers.php?action=${editingSupplierId ? "update" : "create"}`, {
+                body: {
+                    id: editingSupplierId,
+                    name: $("supplierName").value,
+                    phone: $("supplierPhone").value,
+                    supplies: $("supplierSupplies").value,
+                    notes: $("supplierNotes").value
+                },
+                quiet: true
+            });
+            closeDialog("supplierModal");
+            showToast(editingSupplierId ? `تم حفظ بيانات ${name}` : `تمت إضافة ${name}`);
+            await reload();
+        } catch (error) {
+            $("supplierFormError").textContent = error.message;
+            $("supplierFormError").hidden = false;
+        } finally {
+            button.disabled = false;
         }
-        if (!/^0\d{9}$/.test(phone)) {
-            showToast("رقم الجوال 10 أرقام ويبدأ بـ 0.", "error");
-            return;
-        }
-        if (suppliers.some(supplier => supplier.id !== editingSupplierId && supplier.name === name)) {
-            showToast("يوجد مورد بهذا الاسم.", "error");
-            return;
-        }
-
-        const values = {
-            name,
-            phone,
-            supplies: $("supplierSupplies").value.trim(),
-            notes: $("supplierNotes").value.trim()
-        };
-
-        const list = madarReadJSON(MADAR_SUPPLIERS_KEY);
-        if (editingSupplierId) {
-            Object.assign(list.find(supplier => supplier.id === editingSupplierId), values);
-        } else {
-            list.push({ id: `sup-${Date.now()}`, ...values });
-        }
-
-        if (!madarSaveAll([[MADAR_SUPPLIERS_KEY, list]])) {
-            showToast("تعذّر حفظ المورد. قد تكون مساحة التخزين ممتلئة.", "error");
-            return;
-        }
-
-        closeDialog("supplierModal");
-        reload();
-        showToast(editingSupplierId ? `تم حفظ بيانات ${name}` : `تمت إضافة ${name}`);
     }
 
-    // ========================================
-    // Demo data
-    // ========================================
-
-    function clearDemo() {
-        const demoPurchases = purchases.filter(purchase => purchase.isDemo).length;
-        const usedSuppliers = new Set(purchases.filter(purchase => !purchase.isDemo).map(purchase => purchase.supplierId));
-        const demoSuppliers = suppliers.filter(supplier => supplier.isDemo && !usedSuppliers.has(supplier.id)).length;
-
-        const confirmed = confirm(
-            `سيُحذف ${demoPurchases} من فواتير الشراء التجريبية و${demoSuppliers} من الموردين التجريبيين.\n` +
-            "مشترياتك وكمياتها في المخزون تبقى كما هي.");
-        if (!confirmed) return;
-
-        const ok = madarSaveAll([
-            [MADAR_PURCHASES_KEY, madarReadJSON(MADAR_PURCHASES_KEY).filter(purchase => !purchase.isDemo)],
-            [MADAR_SUPPLIERS_KEY, madarReadJSON(MADAR_SUPPLIERS_KEY)
-                .filter(supplier => !supplier.isDemo || usedSuppliers.has(supplier.id))]
-        ]);
-
-        if (!ok) {
-            showToast("تعذّر مسح البيانات التجريبية.", "error");
-            return;
+    async function changeSupplier(id, action) {
+        const supplier = supplierById(id);
+        if (action === "delete" && !confirm(`هل تريد حذف المورد "${supplier.name}"؟`)) return;
+        try {
+            await (action === "delete"
+                ? madarApi("suppliers.php?action=delete", { body: { id } })
+                : madarApi("suppliers.php?action=set_active", { body: { id, active: action === "enable" } }));
+        } catch {
+            return; // The toast says why.
         }
-        reload();
-        showToast("تم مسح البيانات التجريبية");
-    }
-
-    // ========================================
-    // Load and events
-    // ========================================
-
-    function reload() {
-        ({ products } = madarLoadStock());
-        suppliers = madarLoadSuppliers();
-        purchases = madarLoadPurchases();
-
-        renderSupplierOptions();
-        renderTiles();
-        renderReorder();
-        renderTable();
+        showToast({ delete: "تم حذف", enable: "تم تفعيل", disable: "تم تعطيل" }[action] + ` ${supplier.name}`);
+        await reload();
     }
 
     function selectSupplier(id) {
-        $("supplierFilter").value = $("supplierFilter").value === id ? "" : id;
-        renderTable();
+        $("supplierFilter").value = $("supplierFilter").value === String(id) ? "" : id;
+        renderSuppliers();
+        loadPurchases();
+    }
+
+    // ========================================
+    // Events
+    // ========================================
+
+    function runAction(action, id) {
+        const purchase = purchaseById(id);
+        if (!purchase) return;
+        if (action === "view") showDetails(id);
+        if (action === "pay") openPay(purchase);
+        if (action === "cancel") openCancel(purchase);
+        if (action === "repeat") {
+            openPurchaseDialog({
+                supplier_id: purchase.supplier_id,
+                // An item disabled since is left out.
+                lines: purchase.items.filter(item => productById(item.product_id))
+            });
+        }
     }
 
     function bindEvents() {
         $("newPurchaseBtn").addEventListener("click", () => openPurchaseDialog());
         $("newSupplierBtn").addEventListener("click", () => openSupplierDialog());
-        $("clearDemoPurchasesBtn").addEventListener("click", clearDemo);
 
         $("purchasesTableBody").addEventListener("click", event => {
             const button = event.target.closest("[data-action]");
-            if (!button) {
-                const row = event.target.closest("tr[data-number]");
-                if (row && !event.target.closest(".menu")) showDetails(row.dataset.number);
+            if (button) {
+                runAction(button.dataset.action, Number(button.dataset.id));
                 return;
             }
-
-            const { action, number } = button.dataset;
-            const purchase = purchases.find(item => item.number === number);
-
-            if (action === "view") showDetails(number);
-            if (action === "pay") markPaid(number);
-            if (action === "repeat" && purchase) {
-                openPurchaseDialog({
-                    supplierId: purchase.supplierId,
-                    lines: purchase.items
-                        .filter(item => products.some(product => product.id === item.productId))
-                        .map(({ productId, quantity, cost }) => ({ productId, quantity, cost }))
-                });
-            }
+            const row = event.target.closest("tr[data-id]");
+            if (row && !event.target.closest(".menu")) showDetails(Number(row.dataset.id));
         });
 
         $("purchasesTableBody").addEventListener("keydown", event => {
-            const row = event.target.closest?.("tr[data-number]");
+            const row = event.target.closest?.("tr[data-id]");
             if (!row || event.target !== row || (event.key !== "Enter" && event.key !== " ")) return;
             event.preventDefault();
-            showDetails(row.dataset.number);
+            showDetails(Number(row.dataset.id));
         });
 
         $("purchaseDetail").addEventListener("click", event => {
-            const button = event.target.closest('[data-action="pay"]');
-            if (button) markPaid(button.dataset.number);
+            const button = event.target.closest("[data-action]");
+            if (button) runAction(button.dataset.action, Number(button.dataset.id));
         });
 
         document.querySelectorAll("[data-purchase-filter]").forEach(chip => {
             chip.addEventListener("click", () => {
                 statusFilter = chip.dataset.purchaseFilter;
-                renderTable();
+                loadPurchases();
             });
         });
 
         $("dueTile").addEventListener("click", () => {
             statusFilter = statusFilter === "due" ? "" : "due";
-            renderTable();
+            loadPurchases();
         });
 
-        $("purchaseSearch").addEventListener("input", renderTable);
-        $("supplierFilter").addEventListener("change", renderTable);
-        $("purchaseDateFilter").addEventListener("change", renderTable);
+        let searchTimer = 0;
+        $("purchaseSearch").addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadPurchases, SEARCH_DELAY_MS);
+        });
+        $("supplierSearch").addEventListener("input", renderSuppliers);
+        $("supplierFilter").addEventListener("change", () => {
+            renderSuppliers();
+            loadPurchases();
+        });
+        $("purchaseDateFilter").addEventListener("change", () => loadPurchases());
+        $("morePurchases").addEventListener("click", () => loadPurchases({ more: true }));
 
         $("reorderList").addEventListener("click", event => {
             const button = event.target.closest("[data-order]");
-            if (!button) return;
-            const product = products.find(item => item.id === button.dataset.order);
+            const product = button && productById(Number(button.dataset.order));
             if (!product) return;
+            const { supplier_id: supplierId, cost } = last.get(product.id) ?? {};
             openPurchaseDialog({
-                supplierId: lastSupplierOf(product.id),
-                lines: [{ productId: product.id, quantity: suggestedQuantity(product), cost: lastCostOf(product.id) }]
+                supplier_id: supplierId,
+                lines: [{ product_id: product.id, quantity: suggestedQuantity(product), cost }]
             });
         });
 
         $("supplierList").addEventListener("click", event => {
             const pick = event.target.closest("[data-supplier]");
-            if (pick) selectSupplier(pick.dataset.supplier);
+            if (pick) selectSupplier(Number(pick.dataset.supplier));
 
-            const action = event.target.closest("[data-supplier-action]");
-            if (!action) return;
-            if (action.dataset.supplierAction === "edit") openSupplierDialog(action.dataset.id);
-            if (action.dataset.supplierAction === "order") openPurchaseDialog({ supplierId: action.dataset.id });
+            const button = event.target.closest("[data-supplier-action]");
+            if (!button) return;
+            const { supplierAction: action } = button.dataset;
+            const id = Number(button.dataset.id);
+            if (action === "edit") openSupplierDialog(id);
+            else if (action === "order") openPurchaseDialog({ supplier_id: id });
+            else changeSupplier(id, action);
         });
 
         $("addLineBtn").addEventListener("click", () => {
@@ -713,33 +891,49 @@
             document.querySelector(".purchase-line:last-child select")?.focus();
         });
 
-        $("purchaseLines").addEventListener("input", updatePurchaseTotal);
+        $("purchaseLines").addEventListener("input", updateLines);
         $("purchaseLines").addEventListener("change", event => {
             const select = event.target.closest('[data-line="product"]');
             if (select) {
                 select.classList.remove("is-invalid");
                 // Fill in the last price paid when the cost is still empty.
                 const cost = select.closest(".purchase-line").querySelector('[data-line="cost"]');
-                if (cost.value === "") cost.value = lastCostOf(select.value);
+                if (cost.value === "") cost.value = last.get(Number(select.value))?.cost ?? "";
             }
-            updatePurchaseTotal();
+            updateLines();
         });
         $("purchaseLines").addEventListener("click", event => {
             const remove = event.target.closest('[data-line="remove"]');
             if (!remove || document.querySelectorAll(".purchase-line").length === 1) return;
             remove.closest(".purchase-line").remove();
-            updatePurchaseTotal();
+            updateLines();
         });
 
+        document.querySelectorAll('input[name="purchaseStatus"]').forEach(input => input.addEventListener("change", fitPayment));
         $("purchaseForm").addEventListener("submit", submitPurchase);
+        $("unlockPurchase").addEventListener("click", () => sender.unlock());
         $("supplierForm").addEventListener("submit", submitSupplier);
+        $("payForm").addEventListener("submit", submitPay);
+        $("cancelForm").addEventListener("submit", submitCancel);
 
-        window.addEventListener("storage", event => {
-            if ([MADAR_PURCHASES_KEY, MADAR_SUPPLIERS_KEY, MADAR_PRODUCTS_KEY].includes(event.key)) reload();
+        // Another employee may have changed something meanwhile.
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && purchases.length <= 50 && !document.querySelector(".modal-overlay.show")) reload();
         });
     }
 
     bindEvents();
-    reload();
+    madarUserReady.then(async () => {
+        $("newPurchaseBtn").hidden = !madarCan("purchases.manage");
+        $("newSupplierBtn").hidden = !madarCan("suppliers.manage");
+        await reload();
+        // A purchase whose reply was lost before the page was closed.
+        if (madarCan("purchases.manage")) {
+            await sender.resume(({ body }) => {
+                fillPurchaseForm(body);
+                openDialog("purchaseModal");
+            });
+        }
+    });
 
 })();

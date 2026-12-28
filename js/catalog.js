@@ -52,9 +52,9 @@ const MADAR_CATEGORY_TITLES = {
 };
 
 // ========================================
-// Demo stock in localStorage, for the dashboard, purchases and reports only,
-// until each is on the server. The inventory screen, the cashier, the bell and
-// the sidebar counter read the real stock from the server.
+// Demo stock in localStorage, for the dashboard and reports only, until each
+// is on the server. The other screens, the bell and the sidebar counter read
+// the real stock from the server.
 // ========================================
 
 const MADAR_PRODUCTS_KEY = "madarProducts";
@@ -540,8 +540,8 @@ function madarLoadInvoices() {
 }
 
 // ========================================
-// Suppliers and purchases. A purchase raises the stock of each item it
-// holds and adds a "purchase" movement, so the inventory screen shows it.
+// Demo suppliers and purchases, for the reports only, until they are on the
+// server. The purchases screen reads api/purchases.php.
 // Purchase status: "paid" | "due" (owed to the supplier).
 // ========================================
 
@@ -637,61 +637,9 @@ function madarSaveAll(entries) {
     }
 }
 
-function madarNextPurchaseNumber(purchases) {
-    const last = Math.max(100, ...purchases.map(purchase => Number(String(purchase.number).replace(/\D/g, "")) || 0));
-    return `ش-${String(last + 1).padStart(4, "0")}`;
-}
-
-// Records a purchase: raises each item's stock and logs a movement.
-// purchase = { supplierId, reference, date, items: [{ productId, quantity, cost }], status, notes }
-// Returns the saved purchase, or null when the browser refuses to save.
-function madarRecordPurchase(purchase, employee) {
-    const { products, movements } = madarLoadStock();
-    const purchases = madarLoadPurchases();
-    const supplier = madarLoadSuppliers().find(item => item.id === purchase.supplierId);
-    const number = madarNextPurchaseNumber(purchases);
-
-    const items = purchase.items.map(line => {
-        const product = products.find(item => item.id === line.productId);
-        product.quantity += line.quantity;
-        movements.unshift({
-            id: `${Date.now()}-${line.productId}`,
-            productId: product.id,
-            productName: product.name,
-            type: "purchase",
-            quantity: line.quantity,
-            balance: product.quantity,
-            date: purchase.date,
-            employee,
-            notes: `مشتريات ${number}${supplier ? ` من ${supplier.name}` : ""}`
-        });
-        return { productId: product.id, name: product.name, quantity: line.quantity, cost: line.cost };
-    });
-
-    const saved = {
-        number,
-        supplierId: purchase.supplierId,
-        reference: purchase.reference || "",
-        date: purchase.date,
-        items,
-        total: items.reduce((sum, item) => sum + item.quantity * item.cost, 0),
-        status: purchase.status === "due" ? "due" : "paid",
-        notes: purchase.notes || "",
-        createdAt: new Date().toISOString()
-    };
-    purchases.unshift(saved);
-
-    const ok = madarSaveAll([
-        [MADAR_PRODUCTS_KEY, products],
-        [MADAR_MOVEMENTS_KEY, movements],
-        [MADAR_PURCHASES_KEY, purchases]
-    ]);
-    return ok ? saved : null;
-}
-
 // ========================================
-// Expenses: running costs (rent, bills, salaries...). They do not touch
-// the stock. recurring: true marks a cost expected every month.
+// Demo expenses, for the reports only, until they are on the server. The
+// expenses screen reads api/expenses.php.
 // ========================================
 
 const MADAR_EXPENSES_KEY = "madarExpenses";

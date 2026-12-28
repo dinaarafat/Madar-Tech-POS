@@ -3553,6 +3553,18 @@ fieldset.segmented {
     flex: 1;
 }
 
+/* Groups fields so they can be disabled together; looks like nothing. */
+.plain-fields {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.plain-fields:disabled {
+    opacity: .6;
+}
+
 /* Purchase details */
 .detail-meta {
     display: grid;

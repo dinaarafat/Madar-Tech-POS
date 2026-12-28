@@ -35,6 +35,7 @@ const movementNames = {
     purchase: "وارد (شراء)",
     sale: "مباع",
     sale_cancellation: "إلغاء بيع",
+    purchase_cancellation: "إلغاء شراء",
     internal_consumption: "استهلاك داخلي",
     damaged: "تالف",
     stock_count: "جرد وتسوية"
@@ -43,6 +44,7 @@ const movementNames = {
 const MOVEMENT_TONES = {
     purchase: "success",
     sale_cancellation: "success",
+    purchase_cancellation: "danger",
     sale: "info",
     damaged: "danger",
     internal_consumption: "",

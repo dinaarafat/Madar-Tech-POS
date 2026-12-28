@@ -214,20 +214,7 @@
                     </div>
 
                     <div class="page-actions">
-                        <div class="menu" id="pageMenu">
-                            <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
-                                aria-label="خيارات الصفحة">
-                                <i data-lucide="ellipsis"></i>
-                            </button>
-                            <div class="menu-list" role="menu" hidden>
-                                <button type="button" class="menu-item danger" role="menuitem" id="clearDemoExpensesBtn">
-                                    <i data-lucide="eraser"></i>
-                                    مسح المصروفات التجريبية
-                                </button>
-                            </div>
-                        </div>
-
-                        <button type="button" class="btn btn-primary" id="newExpenseBtn">
+                        <button type="button" class="btn btn-primary" id="newExpenseBtn" hidden>
                             <i data-lucide="plus"></i>
                             <span>إضافة مصروف</span>
                         </button>
@@ -313,12 +300,24 @@
                                 <option value="">كل التصنيفات</option>
                             </select>
 
-                            <label class="sr-only" for="monthFilter">الشهر</label>
-                            <select class="select" id="monthFilter">
+                            <label class="sr-only" for="dateFilter">التاريخ</label>
+                            <select class="select" id="dateFilter">
                                 <option value="0">هذا الشهر</option>
                                 <option value="1">الشهر الماضي</option>
-                                <option value="all">كل الأشهر</option>
+                                <option value="all">كل التواريخ</option>
+                                <option value="custom">فترة مخصصة</option>
                             </select>
+                        </div>
+
+                        <div class="toolbar date-range" id="dateRange" hidden>
+                            <label class="field" for="dateFrom">
+                                <span>من</span>
+                                <input class="input" type="date" id="dateFrom">
+                            </label>
+                            <label class="field" for="dateTo">
+                                <span>إلى</span>
+                                <input class="input" type="date" id="dateTo">
+                            </label>
                         </div>
 
                         <div class="table-wrapper">
@@ -340,6 +339,8 @@
                                 </tbody>
                             </table>
                         </div>
+
+                        <button type="button" class="btn btn-secondary load-more" id="moreExpenses" hidden>عرض المزيد</button>
 
                     </article>
 
@@ -395,13 +396,13 @@
             <h2 id="expenseModalTitle">إضافة مصروف</h2>
             <p class="modal-lead">يدخل في مصروفات الشهر الذي يقع فيه تاريخه.</p>
 
-            <form id="expenseForm">
+            <form id="expenseForm" novalidate>
 
                 <div class="form-grid">
                     <label class="field field-full" for="expenseTitle">
                         <span>المصروف</span>
                         <input class="input" type="text" id="expenseTitle" placeholder="مثلاً: فاتورة الكهرباء"
-                            maxlength="60" required>
+                            maxlength="150" required>
                     </label>
 
                     <label class="field" for="expenseCategory">
@@ -424,17 +425,12 @@
 
                     <label class="field" for="expensePayment">
                         <span>طريقة الدفع</span>
-                        <select class="select" id="expensePayment">
-                            <option value="نقداً">نقداً</option>
-                            <option value="جوال باي">جوال باي</option>
-                            <option value="بال باي">بال باي</option>
-                            <option value="بنك فلسطين">بنك فلسطين</option>
-                        </select>
+                        <select class="select" id="expensePayment"></select>
                     </label>
 
                     <label class="field field-full" for="expenseNotes">
                         <span>ملاحظات <span class="field-optional">اختياري</span></span>
-                        <input class="input" type="text" id="expenseNotes" placeholder="تفاصيل تساعدك لاحقاً">
+                        <input class="input" type="text" id="expenseNotes" placeholder="تفاصيل تساعدك لاحقاً" maxlength="255">
                     </label>
 
                     <label class="check field-full" for="expenseRecurring">
@@ -446,6 +442,8 @@
                     </label>
                 </div>
 
+                <p class="field-error" id="expenseFormError" role="alert" hidden></p>
+
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary" id="expenseSubmit">
                         <i data-lucide="check"></i>
@@ -454,6 +452,35 @@
                     <button type="button" class="btn btn-secondary" data-dialog-close>إلغاء</button>
                 </div>
 
+            </form>
+
+        </section>
+    </div>
+
+    <!-- Cancel, with a reason -->
+    <div class="modal-overlay" id="cancelModal" data-dialog aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cancelTitle">
+
+            <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="إغلاق">
+                <i data-lucide="x"></i>
+            </button>
+
+            <h2 id="cancelTitle">إلغاء المصروف</h2>
+            <p class="modal-lead" id="cancelLead"></p>
+
+            <form id="cancelForm" novalidate>
+                <label class="field" for="cancelReason" id="cancelReasonField">
+                    <span>سبب الإلغاء</span>
+                    <input class="input" type="text" id="cancelReason" maxlength="255" autocomplete="off"
+                        placeholder="مثال: سُجّل مرتين" aria-describedby="cancelReasonError">
+                    <span class="field-error" id="cancelReasonError" role="alert" hidden></span>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-danger" id="cancelSubmit">إلغاء المصروف</button>
+                    <button type="button" class="btn btn-secondary" data-dialog-close>رجوع</button>
+                </div>
             </form>
 
         </section>

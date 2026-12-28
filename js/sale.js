@@ -1,7 +1,7 @@
 "use strict";
 
 // The pieces of a sale, shared by the cashier (pos.js) and the subscriptions
-// screen (subscriptions.js): choosing the customer, the payment methods, the
+// screen (subscriptions.js); the purchases screen uses the sending: choosing the customer, the payment methods, the
 // discount, and sending the sale so that a retry never sells twice.
 // Depends on api.js, auth.js and script.js ($, showToast, escapeHtml,
 // openDialog, closeDialog).

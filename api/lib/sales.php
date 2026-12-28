@@ -94,10 +94,16 @@ function record_sale(string $type, array $sale, array $user, callable $priced): 
 /** Holds the number counter of this type until the transaction ends. */
 function lock_sales(string $type): void
 {
+    lock_counter(SALE_TYPES[$type][0]);
+}
+
+/** Holds a counter in settings; made at zero the first time. */
+function lock_counter(string $counter): void
+{
     db_query(
         'INSERT INTO settings (setting_key, setting_value) VALUES (?, 0)
          ON DUPLICATE KEY UPDATE setting_value = setting_value',
-        [SALE_TYPES[$type][0]]
+        [$counter]
     );
 }
 
@@ -125,6 +131,11 @@ function sale_of_query_key(string $type, array $user): ?int
 function next_invoice_number(string $type): string
 {
     [$counter, $prefix] = SALE_TYPES[$type];
+    return next_number($counter, $prefix);
+}
+
+function next_number(string $counter, string $prefix): string
+{
     db_query('UPDATE settings SET setting_value = CAST(setting_value AS UNSIGNED) + 1 WHERE setting_key = ?', [$counter]);
     $last = db_query('SELECT setting_value FROM settings WHERE setting_key = ?', [$counter])->fetchColumn();
     return sprintf('%s-%05d', $prefix, $last);

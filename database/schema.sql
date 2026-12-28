@@ -484,41 +484,75 @@ CREATE TABLE payments (
 -- ---------------------------------------------------------------------
 -- Purchases from suppliers. Receiving a purchase adds its quantities to
 -- the stock. payment_status is what Madar owes the supplier ("due" =
--- آجلة on the purchases screen); it can move from due to paid later.
+-- آجلة on the purchases screen); it can move from due to paid later, with
+-- the date and the payment method. Cancelling a received purchase takes its
+-- quantities out again, and is refused when the stock no longer holds them.
 -- ---------------------------------------------------------------------
 
 CREATE TABLE purchases (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   purchase_no VARCHAR(40) NOT NULL,
+  -- Made by the browser for each purchase, so a retry never adds the stock twice.
+  request_key CHAR(36) NULL,
   supplier_id BIGINT UNSIGNED NOT NULL,
   supplier_reference VARCHAR(80) NULL,
   purchase_date DATE NOT NULL,
   status ENUM('draft', 'received', 'cancelled') NOT NULL DEFAULT 'draft',
   payment_status ENUM('paid', 'due') NOT NULL DEFAULT 'paid',
+  paid_on DATE NULL,
+  payment_method_id BIGINT UNSIGNED NULL,
+  paid_by BIGINT UNSIGNED NULL,
   notes VARCHAR(255) NULL,
   total_cost DECIMAL(12,2) NOT NULL DEFAULT 0,
   created_by BIGINT UNSIGNED NOT NULL,
   received_by BIGINT UNSIGNED NULL,
   received_at DATETIME NULL,
+  cancelled_at DATETIME NULL,
+  cancelled_by BIGINT UNSIGNED NULL,
+  cancel_reason VARCHAR(255) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_purchases_purchase_no (purchase_no),
+  UNIQUE KEY uq_purchases_request_key (request_key),
   KEY ix_purchases_supplier_date (supplier_id, purchase_date),
   KEY ix_purchases_status_date (status, purchase_date),
   KEY ix_purchases_created_by (created_by),
   KEY ix_purchases_received_by (received_by),
+  KEY ix_purchases_payment_method (payment_method_id),
+  KEY ix_purchases_paid_by (paid_by),
+  KEY ix_purchases_cancelled_by (cancelled_by),
   CONSTRAINT fk_purchases_supplier
     FOREIGN KEY (supplier_id) REFERENCES suppliers (id),
   CONSTRAINT fk_purchases_created_by
     FOREIGN KEY (created_by) REFERENCES users (id),
   CONSTRAINT fk_purchases_received_by
     FOREIGN KEY (received_by) REFERENCES users (id),
+  CONSTRAINT fk_purchases_payment_method
+    FOREIGN KEY (payment_method_id) REFERENCES payment_methods (id),
+  CONSTRAINT fk_purchases_paid_by
+    FOREIGN KEY (paid_by) REFERENCES users (id),
+  CONSTRAINT fk_purchases_cancelled_by
+    FOREIGN KEY (cancelled_by) REFERENCES users (id),
   CONSTRAINT chk_purchases_total CHECK (total_cost >= 0),
+  -- A cancelled purchase keeps who received it, if it had been received.
   CONSTRAINT chk_purchases_receipt_fields CHECK (
     (status = 'received' AND received_by IS NOT NULL
       AND received_at IS NOT NULL)
-    OR (status <> 'received' AND received_by IS NULL
+    OR (status = 'draft' AND received_by IS NULL
       AND received_at IS NULL)
+    OR status = 'cancelled'
+  ),
+  CONSTRAINT chk_purchases_payment_fields CHECK (
+    payment_status = 'paid'
+    OR (paid_on IS NULL AND payment_method_id IS NULL AND paid_by IS NULL)
+  ),
+  CONSTRAINT chk_purchases_cancellation CHECK (
+    (status = 'cancelled' AND cancelled_at IS NOT NULL
+      AND cancelled_by IS NOT NULL AND cancel_reason IS NOT NULL
+      AND TRIM(cancel_reason) <> '')
+    OR
+    (status <> 'cancelled' AND cancelled_at IS NULL
+      AND cancelled_by IS NULL AND cancel_reason IS NULL)
   )
 ) ENGINE=InnoDB;
 
@@ -634,7 +668,8 @@ CREATE TABLE stock_count_lines (
 -- ---------------------------------------------------------------------
 -- Inventory movements: the only thing that changes product_stock. Each
 -- movement comes from exactly one source line and can never be edited or
--- deleted. A sale_cancellation gives back what the sale took.
+-- deleted. A sale_cancellation gives back what the sale took; a
+-- purchase_cancellation takes out what the purchase brought in.
 -- ---------------------------------------------------------------------
 
 CREATE TABLE inventory_movements (
@@ -642,7 +677,8 @@ CREATE TABLE inventory_movements (
   product_id BIGINT UNSIGNED NOT NULL,
   movement_type ENUM(
     'purchase', 'sale', 'sale_cancellation',
-    'internal_consumption', 'damaged', 'stock_count'
+    'internal_consumption', 'damaged', 'stock_count',
+    'purchase_cancellation'
   ) NOT NULL,
   quantity_delta DECIMAL(14,3) NOT NULL,
   purchase_line_id BIGINT UNSIGNED NULL,
@@ -652,7 +688,7 @@ CREATE TABLE inventory_movements (
   created_by BIGINT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_movements_purchase_line (purchase_line_id),
+  UNIQUE KEY uq_movements_purchase_line_type (purchase_line_id, movement_type),
   UNIQUE KEY uq_movements_invoice_line_type (invoice_line_id, movement_type),
   UNIQUE KEY uq_movements_operation_line (operation_line_id),
   UNIQUE KEY uq_movements_stock_count_line (stock_count_line_id),
@@ -672,7 +708,8 @@ CREATE TABLE inventory_movements (
   CONSTRAINT fk_inventory_movements_created_by
     FOREIGN KEY (created_by) REFERENCES users (id),
   CONSTRAINT chk_inventory_movements_one_source CHECK (
-    (movement_type = 'purchase' AND purchase_line_id IS NOT NULL
+    (movement_type IN ('purchase', 'purchase_cancellation')
+      AND purchase_line_id IS NOT NULL
       AND invoice_line_id IS NULL AND operation_line_id IS NULL
       AND stock_count_line_id IS NULL)
     OR
@@ -691,15 +728,16 @@ CREATE TABLE inventory_movements (
   CONSTRAINT chk_inventory_movements_sign CHECK (
     (movement_type IN ('purchase', 'sale_cancellation') AND quantity_delta > 0)
     OR
-    (movement_type IN ('sale', 'internal_consumption', 'damaged')
-      AND quantity_delta < 0)
+    (movement_type IN ('sale', 'internal_consumption', 'damaged',
+      'purchase_cancellation') AND quantity_delta < 0)
     OR
     (movement_type = 'stock_count' AND quantity_delta <> 0)
   )
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- Expenses (rent, bills, salaries...). They do not touch the stock.
+-- Expenses (rent, bills, salaries...). They do not touch the stock. A wrong
+-- one is cancelled with a reason (cancelled_at is set), never deleted.
 -- ---------------------------------------------------------------------
 
 CREATE TABLE expense_categories (
@@ -721,6 +759,9 @@ CREATE TABLE expenses (
   payment_method_id BIGINT UNSIGNED NOT NULL,
   is_recurring BOOLEAN NOT NULL DEFAULT FALSE,
   notes VARCHAR(255) NULL,
+  cancelled_at DATETIME NULL,
+  cancelled_by BIGINT UNSIGNED NULL,
+  cancel_reason VARCHAR(255) NULL,
   created_by BIGINT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -728,13 +769,22 @@ CREATE TABLE expenses (
   KEY ix_expenses_date (expense_date),
   KEY ix_expenses_payment_method (payment_method_id),
   KEY ix_expenses_created_by (created_by),
+  KEY ix_expenses_cancelled_by (cancelled_by),
   CONSTRAINT fk_expenses_category
     FOREIGN KEY (category_id) REFERENCES expense_categories (id),
   CONSTRAINT fk_expenses_payment_method
     FOREIGN KEY (payment_method_id) REFERENCES payment_methods (id),
   CONSTRAINT fk_expenses_created_by
     FOREIGN KEY (created_by) REFERENCES users (id),
-  CONSTRAINT chk_expenses_amount CHECK (amount > 0)
+  CONSTRAINT fk_expenses_cancelled_by
+    FOREIGN KEY (cancelled_by) REFERENCES users (id),
+  CONSTRAINT chk_expenses_amount CHECK (amount > 0),
+  CONSTRAINT chk_expenses_cancellation CHECK (
+    (cancelled_at IS NULL AND cancelled_by IS NULL AND cancel_reason IS NULL)
+    OR
+    (cancelled_at IS NOT NULL AND cancelled_by IS NOT NULL
+      AND cancel_reason IS NOT NULL AND TRIM(cancel_reason) <> '')
+  )
 ) ENGINE=InnoDB;
 
 -- Who did what: settings changes, cancellations, sign-ins...
@@ -1357,9 +1407,10 @@ BEGIN
       SET MESSAGE_TEXT = 'A cancelled purchase cannot be changed';
   END IF;
 
-  -- A received purchase: only due -> paid (settling the supplier) is allowed.
+  -- A received purchase: only due -> paid (settling the supplier) and
+  -- cancelling are allowed, one at a time.
   IF OLD.status = 'received' THEN
-    IF NEW.status <> 'received'
+    IF NEW.status NOT IN ('received', 'cancelled')
       OR NEW.purchase_no <> OLD.purchase_no
       OR NEW.supplier_id <> OLD.supplier_id
       OR NOT (NEW.supplier_reference <=> OLD.supplier_reference)
@@ -1367,10 +1418,14 @@ BEGIN
       OR NEW.total_cost <> OLD.total_cost
       OR NOT (NEW.received_by <=> OLD.received_by)
       OR NOT (NEW.received_at <=> OLD.received_at)
-      OR (NEW.payment_status <> OLD.payment_status
-        AND NOT (OLD.payment_status = 'due' AND NEW.payment_status = 'paid')) THEN
+      OR ((NEW.payment_status <> OLD.payment_status
+          OR NOT (NEW.paid_on <=> OLD.paid_on)
+          OR NOT (NEW.payment_method_id <=> OLD.payment_method_id)
+          OR NOT (NEW.paid_by <=> OLD.paid_by))
+        AND NOT (OLD.payment_status = 'due' AND NEW.payment_status = 'paid'
+          AND NEW.status = 'received')) THEN
       SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'A received purchase can only be marked as paid';
+        SET MESSAGE_TEXT = 'A received purchase can only be marked as paid or cancelled';
     END IF;
   END IF;
 
@@ -1391,6 +1446,8 @@ BEGIN
   END IF;
 END$$
 
+-- Received: the quantities enter the stock. Cancelled after that: they leave
+-- it, and product_stock refuses to go below zero.
 CREATE TRIGGER trg_purchases_after_update
 AFTER UPDATE ON purchases
 FOR EACH ROW
@@ -1400,6 +1457,16 @@ BEGIN
       product_id, movement_type, quantity_delta, purchase_line_id, created_by
     )
     SELECT pl.product_id, 'purchase', pl.quantity, pl.id, NEW.received_by
+    FROM purchase_lines AS pl
+    WHERE pl.purchase_id = NEW.id;
+  END IF;
+
+  IF OLD.status = 'received' AND NEW.status = 'cancelled' THEN
+    INSERT INTO inventory_movements (
+      product_id, movement_type, quantity_delta, purchase_line_id, created_by
+    )
+    SELECT pl.product_id, 'purchase_cancellation', -pl.quantity, pl.id,
+           NEW.cancelled_by
     FROM purchase_lines AS pl
     WHERE pl.purchase_id = NEW.id;
   END IF;
@@ -1479,6 +1546,28 @@ BEGIN
     FROM purchase_lines WHERE purchase_id = OLD.purchase_id
   )
   WHERE id = OLD.purchase_id;
+END$$
+
+-- ---------------------------------------------------------------------
+-- Expenses
+-- ---------------------------------------------------------------------
+
+CREATE TRIGGER trg_expenses_before_update
+BEFORE UPDATE ON expenses
+FOR EACH ROW
+BEGIN
+  IF OLD.cancelled_at IS NOT NULL THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'A cancelled expense cannot be changed';
+  END IF;
+END$$
+
+CREATE TRIGGER trg_expenses_before_delete
+BEFORE DELETE ON expenses
+FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Expenses are never deleted; cancel them instead';
 END$$
 
 -- ---------------------------------------------------------------------
@@ -1668,10 +1757,14 @@ BEGIN
     FROM purchase_lines AS pl
     JOIN purchases AS p ON p.id = pl.purchase_id
     WHERE pl.id = NEW.purchase_line_id;
-    IF v_source_status <> 'received' OR v_source_product <> NEW.product_id
-      OR NEW.quantity_delta <> v_source_quantity THEN
+    IF v_source_product <> NEW.product_id
+      OR (NEW.movement_type = 'purchase' AND (v_source_status <> 'received'
+        OR NEW.quantity_delta <> v_source_quantity))
+      OR (NEW.movement_type = 'purchase_cancellation'
+        AND (v_source_status <> 'cancelled'
+          OR NEW.quantity_delta <> -v_source_quantity)) THEN
       SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Purchase movement must match one received purchase line';
+        SET MESSAGE_TEXT = 'Purchase movement must match one received or cancelled purchase line';
     END IF;
 
   ELSEIF NEW.invoice_line_id IS NOT NULL THEN

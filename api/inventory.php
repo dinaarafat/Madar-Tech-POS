@@ -35,9 +35,9 @@ function list_movements(): never
         "SELECT m.id, m.product_id, m.movement_type, m.quantity_delta,
                 (SELECT SUM(b.quantity_delta) FROM inventory_movements AS b
                  WHERE b.product_id = m.product_id AND b.id <= m.id) AS balance,
-                COALESCE(op.operation_date, pu.purchase_date, DATE(m.created_at)) AS moved_on,
+                COALESCE(op.operation_date, IF(m.movement_type = 'purchase', pu.purchase_date, NULL), DATE(m.created_at)) AS moved_on,
                 p.name AS product_name, p.unit_name, u.full_name AS employee,
-                COALESCE(op.notes, sc.notes, CONCAT('مشتريات ', pu.purchase_no), CONCAT('فاتورة ', i.invoice_no)) AS notes
+                COALESCE(op.notes, sc.notes, CONCAT('فاتورة شراء ', pu.purchase_no), CONCAT('فاتورة ', i.invoice_no)) AS notes
          FROM inventory_movements AS m
          JOIN products AS p ON p.id = m.product_id
          JOIN users AS u ON u.id = m.created_by

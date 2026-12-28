@@ -323,13 +323,17 @@ function summarize_subscriptions(): never
     ]);
 }
 
-/** For the bell: running, ending within SOON_DAYS and not renewed, the nearest first. */
+/**
+ * For the bell: running, ending within SOON_DAYS and not renewed, the nearest
+ * first. One-day plans are left out: they always end on the day they are sold.
+ */
 function subscription_alerts(): never
 {
     require_permission('subscriptions.read');
     $rows = db_query(
         SUBSCRIPTION_SQL . " WHERE s.status = 'valid' AND s.starts_on <= CURRENT_DATE
             AND s.ends_on BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL " . SOON_DAYS . ' DAY
+            AND pl.duration_days > 1
             AND NOT ' . RENEWED_SQL . ' ORDER BY s.ends_on, s.id'
     )->fetchAll();
     send_ok(array_map(subscription_view(...), $rows));

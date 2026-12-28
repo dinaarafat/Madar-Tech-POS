@@ -1,25 +1,110 @@
 "use strict";
 
-// Expenses screen.
-// Depends on catalog.js (madarLoadExpenses, madarSaveAll, madarReadJSON,
-// MADAR_EXPENSES_KEY, MADAR_EXPENSE_CATEGORIES, madarIsoInMonth,
-// madarToIso, madarDisplayDate) and script.js ($, showToast, emptyState,
+// Expenses screen, on api/expenses.php.
+// Depends on catalog.js (madarIsoInMonth, madarToIso, madarDisplayDate,
+// madarDaysWord) and script.js ($, showToast, emptyState, statusBadge,
 // escapeHtml, formatCurrency, openDialog, closeDialog, RING_CIRCUMFERENCE).
 
 (() => {
 
-    const CATEGORIES = MADAR_EXPENSE_CATEGORIES;
+    const SEARCH_DELAY_MS = 250;
 
-    let expenses = [];
+    let recent = [];        // This month's and last month's, for the tiles and the side panels.
+    let categories = [];    // [{code, label, icon}]
+    let payments = [];      // [{code, name}]
+
+    let expenses = [];      // The page of the list on screen.
+    let totals = { count: 0, cancelled: 0, amount: 0 };
+    let hasMore = false;
+    let loadError = "";
+    let turn = 0;
+
     let editingId = null;
+    let cancellingId = null;
 
     const money = value => formatCurrency(Math.round(value * 100) / 100);
     const sum = list => list.reduce((total, expense) => total + expense.amount, 0);
     const today = () => madarToIso(new Date());
     const monthKey = monthsAgo => madarIsoInMonth(monthsAgo, 1).slice(0, 7);
     const inMonth = (expense, monthsAgo) => expense.date.slice(0, 7) === monthKey(monthsAgo);
-    const category = key => CATEGORIES[key] ?? CATEGORIES.other;
+    const category = key => categories.find(({ code }) => code === key) ?? { label: key, icon: "receipt" };
     const expenseWord = n => (n === 1 ? "مصروف واحد" : n === 2 ? "مصروفان" : n <= 10 ? `${n} مصروفات` : `${n} مصروفاً`);
+
+    // ========================================
+    // Loading
+    // ========================================
+
+    function dateRange() {
+        const chosen = $("dateFilter").value;
+        if (chosen === "custom") return { from: $("dateFrom").value, to: $("dateTo").value };
+        if (chosen === "all") return {};
+        return { from: madarIsoInMonth(Number(chosen), 1), to: madarIsoInMonth(Number(chosen), 31) };
+    }
+
+    const filters = () => ({ ...dateRange(), category: $("categoryFilter").value, q: $("expenseSearch").value.trim() });
+
+    async function loadExpenses({ more = false } = {}) {
+        const current = ++turn;
+        const query = new URLSearchParams({ action: "list" });
+        for (const [key, value] of Object.entries(filters())) if (value) query.set(key, value);
+        if (more) query.set("before", expenses.at(-1).id);
+
+        $("moreExpenses").disabled = true;
+        try {
+            const data = await madarApi(`expenses.php?${query}`, { quiet: true });
+            if (current !== turn) return;   // The filters changed meanwhile.
+            expenses = more ? [...expenses, ...data.items] : data.items;
+            totals = data;
+            hasMore = data.more;
+            loadError = "";
+        } catch (error) {
+            if (current !== turn) return;
+            if (more) {
+                showToast(error.message, "error");
+            } else {
+                expenses = [];
+                hasMore = false;
+                loadError = error.message;
+            }
+        }
+        $("moreExpenses").disabled = false;
+        renderTable();
+    }
+
+    async function loadSummary() {
+        try {
+            const summary = await madarApi("expenses.php?action=summary", { quiet: true });
+            recent = summary.expenses;
+            ({ categories, payments } = summary);
+        } catch (error) {
+            const message = emptyState("تعذّر التحميل", error.message);
+            $("breakdownList").innerHTML = `<li>${message}</li>`;
+            $("recurringList").innerHTML = message;
+            window.lucide?.createIcons();
+            return;
+        }
+        fillChoices("categoryFilter", categories.map(({ code, label }) => [code, label]), "كل التصنيفات");
+        fillChoices("expenseCategory", categories.map(({ code, label }) => [code, label]), "اختر التصنيف");
+        fillChoices("expensePayment", payments.map(({ code, name }) => [code, name]));
+        renderTiles();
+        renderBreakdown();
+        renderRecurring();
+        window.lucide?.createIcons();
+    }
+
+    // Keeps the current choice. first: the label of an empty choice.
+    function fillChoices(id, choices, first) {
+        const chosen = $(id).value;
+        $(id).replaceChildren(...(first ? [new Option(first, "")] : []),
+            ...choices.map(([value, label]) => new Option(label, value)));
+        if (choices.some(([value]) => value === chosen)) $(id).value = chosen;
+    }
+
+    // The table names the categories, so it comes second.
+    async function reload() {
+        await loadSummary();
+        await loadExpenses();
+    }
 
     // A recurring cost is matched across months by its name.
     const sameCost = (a, b) => a.title.trim() === b.title.trim();
@@ -43,17 +128,17 @@
 
     // Recorded as recurring last month, and nothing of the same name this month.
     function missingRecurring() {
-        const current = expenses.filter(expense => inMonth(expense, 0));
+        const current = recent.filter(expense => inMonth(expense, 0));
         const seen = new Set();
-        return expenses
+        return recent
             .filter(expense => inMonth(expense, 1) && expense.recurring)
             .filter(expense => !current.some(other => sameCost(other, expense)))
             .filter(expense => !seen.has(expense.title.trim()) && seen.add(expense.title.trim()));
     }
 
     function renderTiles() {
-        const month = expenses.filter(expense => inMonth(expense, 0));
-        const last = expenses.filter(expense => inMonth(expense, 1));
+        const month = recent.filter(expense => inMonth(expense, 0));
+        const last = recent.filter(expense => inMonth(expense, 1));
         const monthTotal = sum(month);
         const lastTotal = sum(last);
         const day = new Date().getDate();
@@ -86,29 +171,17 @@
         setRing("month", lastTotal ? monthTotal / lastTotal : (monthTotal ? 1 : 0));
         setRing("daily", new Date().getDate() / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate());
         setRing("recurring", lastRecurring ? missing.length / lastRecurring : 0);
-
-        $("clearDemoExpensesBtn").disabled = !expenses.some(expense => expense.isDemo);
     }
 
     // ========================================
     // Table
     // ========================================
 
-    function filtered() {
-        const search = $("expenseSearch").value.trim().toLocaleLowerCase("ar");
-        const key = $("categoryFilter").value;
-        const month = $("monthFilter").value;
-
-        return expenses.filter(expense =>
-            (!key || expense.category === key) &&
-            (month === "all" || inMonth(expense, Number(month))) &&
-            `${expense.title} ${expense.notes || ""}`.toLocaleLowerCase("ar").includes(search));
-    }
-
     function expenseRow(expense) {
         const cat = category(expense.category);
-        const id = escapeHtml(expense.id);
+        const { id } = expense;
         const title = escapeHtml(expense.title);
+        const canChange = madarCan("expenses.manage") && !expense.cancelled;
 
         return `
             <tr data-id="${id}">
@@ -117,23 +190,24 @@
                         <strong class="cell-strong">${title}${expense.recurring
                             ? '<span class="recurring-mark" title="يتكرر كل شهر"><i data-lucide="repeat"></i>شهري</span>' : ""}</strong>
                         ${expense.notes ? `<small>${escapeHtml(expense.notes)}</small>` : ""}
+                        ${expense.cancelled ? `<small>سبب الإلغاء: ${escapeHtml(expense.cancel_reason)}، ألغاه ${escapeHtml(expense.cancelled_by)}</small>` : ""}
                     </div>
                 </td>
                 <td>
                     <span class="cell-category">
                         <span class="cat-icon" aria-hidden="true"><i data-lucide="${cat.icon}"></i></span>
-                        ${cat.label}
+                        ${escapeHtml(cat.label)}
                     </span>
                 </td>
                 <td>
                     <div class="cell-stack">
                         <bdi>${madarDisplayDate(expense.date)}</bdi>
-                        <small>${escapeHtml(expense.payment || "نقداً")}</small>
+                        <small>${escapeHtml(expense.payment)}</small>
                     </div>
                 </td>
-                <td class="cell-num">${money(expense.amount)}</td>
+                <td class="cell-num">${money(expense.amount)}${expense.cancelled ? `<br>${statusBadge("danger", "ملغى")}` : ""}</td>
                 <td>
-                    <div class="menu">
+                    ${canChange ? `<div class="menu">
                         <button type="button" class="menu-toggle" aria-haspopup="true" aria-expanded="false"
                             aria-label="خيارات ${title}">
                             <i data-lucide="ellipsis"></i>
@@ -147,32 +221,36 @@
                                 <i data-lucide="copy"></i>
                                 تسجيله مرة أخرى اليوم
                             </button>
-                            <button type="button" class="menu-item danger" role="menuitem" data-action="delete" data-id="${id}">
-                                <i data-lucide="trash-2"></i>
-                                حذف
+                            <button type="button" class="menu-item danger" role="menuitem" data-action="cancel" data-id="${id}">
+                                <i data-lucide="ban"></i>
+                                إلغاء المصروف
                             </button>
                         </div>
-                    </div>
+                    </div>` : ""}
                 </td>
             </tr>`;
     }
 
     function renderTable() {
-        const list = filtered();
         const body = $("expensesTableBody");
 
-        if (list.length) {
-            body.innerHTML = list.map(expenseRow).join("");
+        if (expenses.length) {
+            body.innerHTML = expenses.map(expenseRow).join("");
         } else {
-            const message = expenses.length
-                ? emptyState("لا توجد مصروفات مطابقة", "جرّب كلمة أخرى، أو اختر «كل التصنيفات» و«كل الأشهر».")
-                : emptyState("لا توجد مصروفات بعد", "سجّل أول مصروف من «إضافة مصروف»: الإيجار أو فاتورة الكهرباء مثلاً.");
+            const message = loadError
+                ? emptyState("تعذّر تحميل المصروفات", loadError)
+                : Object.values(filters()).some(Boolean)
+                    ? emptyState("لا توجد مصروفات مطابقة", "جرّب كلمة أخرى، أو اختر «كل التصنيفات» و«كل التواريخ».")
+                    : emptyState("لا توجد مصروفات بعد", "سجّل أول مصروف من «إضافة مصروف»: الإيجار أو فاتورة الكهرباء مثلاً.");
             body.innerHTML = `<tr class="empty"><td colspan="5">${message}</td></tr>`;
         }
 
-        $("displayedExpenses").textContent = list.length
-            ? `${expenseWord(list.length)} · المجموع ${money(sum(list))}`
-            : "لا توجد نتائج";
+        // The cancelled are shown, but never counted in the sum.
+        $("displayedExpenses").textContent = !expenses.length
+            ? "لا توجد نتائج"
+            : [totals.count ? `${expenseWord(totals.count)} · المجموع ${money(totals.amount)}` : "",
+                totals.cancelled ? `الملغى ${totals.cancelled}` : ""].filter(Boolean).join(" · ");
+        $("moreExpenses").hidden = !hasMore;
 
         window.lucide?.createIcons();
     }
@@ -182,8 +260,8 @@
     // ========================================
 
     function renderBreakdown() {
-        const month = byCategory(expenses.filter(expense => inMonth(expense, 0)));
-        const last = byCategory(expenses.filter(expense => inMonth(expense, 1)));
+        const month = byCategory(recent.filter(expense => inMonth(expense, 0)));
+        const last = byCategory(recent.filter(expense => inMonth(expense, 1)));
         const rows = Object.entries(month).sort((a, b) => b[1] - a[1]);
         const largest = rows[0]?.[1] ?? 0;
         const total = rows.reduce((all, [, amount]) => all + amount, 0);
@@ -206,7 +284,7 @@
             return `
                 <li class="spend-item">
                     <span class="cat-icon" aria-hidden="true"><i data-lucide="${cat.icon}"></i></span>
-                    <span class="spend-name">${cat.label}</span>
+                    <span class="spend-name">${escapeHtml(cat.label)}</span>
                     <span class="spend-amount">${money(amount)}</span>
                     <span class="progress" role="img" aria-label="${Math.round(amount / total * 100)}% من مصروفات الشهر">
                         <span style="width: ${(amount / largest * 100).toFixed(1)}%"></span>
@@ -229,7 +307,7 @@
         $("recurringList").innerHTML = missing.map(expense => {
             const cat = category(expense.category);
             return `
-                <div class="attention-item has-action">
+                <div class="attention-item${madarCan("expenses.manage") ? " has-action" : ""}">
                     <span class="qty-box warning" aria-hidden="true"><i data-lucide="${cat.icon}"></i></span>
                     <div>
                         <div class="attention-row">
@@ -237,11 +315,11 @@
                         </div>
                         <small class="attention-note">${money(expense.amount)}، آخر مرة ${madarDisplayDate(expense.date)}</small>
                     </div>
-                    <button type="button" class="btn btn-secondary btn-sm" data-record="${escapeHtml(expense.id)}"
+                    ${madarCan("expenses.manage") ? `<button type="button" class="btn btn-secondary btn-sm" data-record="${expense.id}"
                         aria-label="تسجيل ${escapeHtml(expense.title)} لهذا الشهر">
                         <i data-lucide="plus"></i>
                         تسجيل
-                    </button>
+                    </button>` : ""}
                 </div>`;
         }).join("");
     }
@@ -250,157 +328,174 @@
     // Dialog
     // ========================================
 
-    // template: an expense to start from (edit, or a copy for today).
-    function openExpenseDialog({ id = null, template = null } = {}) {
-        editingId = id;
-        const source = template ?? (id ? expenses.find(expense => expense.id === id) : null);
+    // source: the expense to edit, or (isCopy) to record again today.
+    function openExpenseDialog(source = null, { isCopy = false } = {}) {
+        editingId = source && !isCopy ? source.id : null;
 
         $("expenseForm").reset();
-        $("expenseModalTitle").textContent = id ? "تعديل المصروف" : "إضافة مصروف";
-        $("expenseSubmit").querySelector("span").textContent = id ? "حفظ التعديلات" : "إضافة المصروف";
+        showFormError("");
+        $("expenseModalTitle").textContent = editingId ? "تعديل المصروف" : "إضافة مصروف";
+        $("expenseSubmit").querySelector("span").textContent = editingId ? "حفظ التعديلات" : "إضافة المصروف";
         $("expenseDate").max = today();
         $("expenseDate").value = today();
+
+        // An old expense may hold a payment method switched off since.
+        const choices = payments.map(({ code, name }) => [code, name]);
+        if (editingId && !payments.some(({ code }) => code === source.payment_code)) choices.push([source.payment_code, source.payment]);
+        fillChoices("expensePayment", choices);
+        $("expensePayment").selectedIndex = 0;
 
         if (source) {
             $("expenseTitle").value = source.title;
             $("expenseCategory").value = source.category;
             $("expenseAmount").value = source.amount;
-            $("expensePayment").value = source.payment || "نقداً";
-            $("expenseNotes").value = source.notes || "";
-            $("expenseRecurring").checked = Boolean(source.recurring);
-            if (id) $("expenseDate").value = source.date;
+            if (choices.some(([code]) => code === source.payment_code)) $("expensePayment").value = source.payment_code;
+            $("expenseNotes").value = source.notes;
+            $("expenseRecurring").checked = source.recurring;
+            if (editingId) $("expenseDate").value = source.date;
         }
 
         openDialog("expenseModal");
     }
 
-    function save(list) {
-        if (madarSaveAll([[MADAR_EXPENSES_KEY, list]])) return true;
-        showToast("تعذّر الحفظ. قد تكون مساحة التخزين ممتلئة.", "error");
-        return false;
+    function showFormError(message) {
+        $("expenseFormError").textContent = message;
+        $("expenseFormError").hidden = !message;
     }
 
-    function submitExpense(event) {
+    async function submitExpense(event) {
         event.preventDefault();
+        const button = $("expenseSubmit");
+        if (button.disabled) return;
 
-        const title = $("expenseTitle").value.trim();
-        const categoryKey = $("expenseCategory").value;
-        const amount = Number($("expenseAmount").value);
-        const date = $("expenseDate").value;
+        button.disabled = true;
+        showFormError("");
+        try {
+            const expense = await madarApi(`expenses.php?action=${editingId ? "update" : "create"}`, {
+                body: {
+                    id: editingId,
+                    title: $("expenseTitle").value,
+                    category: $("expenseCategory").value,
+                    amount: $("expenseAmount").value,
+                    date: $("expenseDate").value,
+                    payment_method: $("expensePayment").value,
+                    notes: $("expenseNotes").value,
+                    recurring: $("expenseRecurring").checked
+                },
+                quiet: true
+            });
+            closeDialog("expenseModal");
+            showToast(editingId ? `تم حفظ ${expense.title}` : `تمت إضافة ${expense.title}: ${money(expense.amount)}`);
 
-        if (!title) return showToast("اكتب اسم المصروف.", "error");
-        if (!CATEGORIES[categoryKey]) return showToast("اختر التصنيف.", "error");
-        if (!(amount > 0)) return showToast("المبلغ أكبر من صفر.", "error");
-        if (!date || date > today()) return showToast("اختر تاريخاً، اليوم أو قبله.", "error");
-
-        const values = {
-            title,
-            category: categoryKey,
-            amount: Math.round(amount * 100) / 100,
-            date,
-            payment: $("expensePayment").value,
-            notes: $("expenseNotes").value.trim(),
-            recurring: $("expenseRecurring").checked
-        };
-
-        const list = madarReadJSON(MADAR_EXPENSES_KEY);
-        if (editingId) {
-            Object.assign(list.find(expense => expense.id === editingId), values);
-        } else {
-            list.push({ id: `exp-${Date.now()}`, ...values });
-        }
-        if (!save(list)) return;
-
-        closeDialog("expenseModal");
-
-        // Show the month the expense landed in.
-        const monthsAgo = [0, 1].find(offset => values.date.slice(0, 7) === monthKey(offset));
-        $("monthFilter").value = monthsAgo === undefined ? "all" : String(monthsAgo);
-
-        reload();
-        showToast(editingId ? `تم حفظ ${title}` : `تمت إضافة ${title}: ${money(values.amount)}`);
-    }
-
-    function removeExpense(id) {
-        const list = madarReadJSON(MADAR_EXPENSES_KEY);
-        const index = list.findIndex(expense => expense.id === id);
-        if (index < 0) return;
-
-        const [removed] = list.splice(index, 1);
-        if (!save(list)) return;
-        reload();
-
-        showToast(`تم حذف ${removed.title}`, "success", {
-            label: "تراجع",
-            onClick: () => {
-                const current = madarReadJSON(MADAR_EXPENSES_KEY);
-                current.push(removed);
-                if (save(current)) reload();
+            // Show the period the expense landed in.
+            const { from = "", to = "" } = dateRange();
+            if ((from && expense.date < from) || (to && expense.date > to)) {
+                const monthsAgo = [0, 1].find(offset => expense.date.slice(0, 7) === monthKey(offset));
+                $("dateFilter").value = monthsAgo === undefined ? "all" : String(monthsAgo);
+                $("dateRange").hidden = true;
             }
-        });
-    }
-
-    function clearDemo() {
-        const count = expenses.filter(expense => expense.isDemo).length;
-        if (!confirm(`سيُحذف ${count} من المصروفات التجريبية.\nالمصروفات التي سجلتها تبقى كما هي.`)) return;
-        if (!save(madarReadJSON(MADAR_EXPENSES_KEY).filter(expense => !expense.isDemo))) return;
-        reload();
-        showToast("تم مسح المصروفات التجريبية");
+            await reload();
+        } catch (error) {
+            showFormError(error.message);
+        } finally {
+            button.disabled = false;
+        }
     }
 
     // ========================================
-    // Load and events
+    // Cancelling
     // ========================================
 
-    function renderCategoryOptions() {
-        const options = Object.entries(CATEGORIES)
-            .map(([key, { label }]) => `<option value="${key}">${label}</option>`).join("");
-        $("categoryFilter").insertAdjacentHTML("beforeend", options);
-        $("expenseCategory").insertAdjacentHTML("beforeend", options);
+    function showCancelError(message) {
+        $("cancelReasonField").classList.toggle("is-invalid", Boolean(message));
+        $("cancelReasonError").textContent = message;
+        $("cancelReasonError").hidden = !message;
     }
 
-    function reload() {
-        expenses = madarLoadExpenses();
-        renderTiles();
-        renderTable();
-        renderBreakdown();
-        renderRecurring();
-        window.lucide?.createIcons();
+    function openCancel(expense) {
+        cancellingId = expense.id;
+        $("cancelForm").reset();
+        showCancelError("");
+        $("cancelLead").textContent = `${expense.title}، ${money(expense.amount)}. يبقى في السجل ولا يُحسب في المجموع. لا تراجع بعد الإلغاء.`;
+        openDialog("cancelModal");
     }
+
+    async function submitCancel(event) {
+        event.preventDefault();
+        const button = $("cancelSubmit");
+        if (button.disabled) return;
+
+        const reason = $("cancelReason").value.trim();
+        if (!reason) {
+            showCancelError("اكتب سبب الإلغاء.");
+            $("cancelReason").focus();
+            return;
+        }
+
+        button.disabled = true;
+        try {
+            const expense = await madarApi("expenses.php?action=cancel", { body: { id: cancellingId, reason }, quiet: true });
+            closeDialog("cancelModal");
+            showToast(`أُلغي ${expense.title}`);
+            await reload();
+        } catch (error) {
+            showCancelError(error.message);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    // ========================================
+    // Events
+    // ========================================
 
     function bindEvents() {
         $("newExpenseBtn").addEventListener("click", () => openExpenseDialog());
-        $("clearDemoExpensesBtn").addEventListener("click", clearDemo);
         $("expenseForm").addEventListener("submit", submitExpense);
+        $("cancelForm").addEventListener("submit", submitCancel);
 
         $("expensesTableBody").addEventListener("click", event => {
             const button = event.target.closest("[data-action]");
-            if (!button) return;
-            const { action, id } = button.dataset;
-            const expense = expenses.find(item => item.id === id);
+            const expense = button && expenses.find(({ id }) => id === Number(button.dataset.id));
+            if (!expense) return;
 
-            if (action === "edit") openExpenseDialog({ id });
-            if (action === "copy" && expense) openExpenseDialog({ template: expense });
-            if (action === "delete") removeExpense(id);
+            const { action } = button.dataset;
+            if (action === "edit") openExpenseDialog(expense);
+            if (action === "copy") openExpenseDialog(expense, { isCopy: true });
+            if (action === "cancel") openCancel(expense);
         });
 
         $("recurringList").addEventListener("click", event => {
             const button = event.target.closest("[data-record]");
-            const expense = button && expenses.find(item => item.id === button.dataset.record);
-            if (expense) openExpenseDialog({ template: expense });
+            const expense = button && recent.find(({ id }) => id === Number(button.dataset.record));
+            if (expense) openExpenseDialog(expense, { isCopy: true });
         });
 
-        $("expenseSearch").addEventListener("input", renderTable);
-        $("categoryFilter").addEventListener("change", renderTable);
-        $("monthFilter").addEventListener("change", renderTable);
+        let searchTimer = 0;
+        $("expenseSearch").addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadExpenses, SEARCH_DELAY_MS);
+        });
+        ["categoryFilter", "dateFilter", "dateFrom", "dateTo"].forEach(id => {
+            $(id).addEventListener("change", () => {
+                $("dateRange").hidden = $("dateFilter").value !== "custom";
+                loadExpenses();
+            });
+        });
+        $("moreExpenses").addEventListener("click", () => loadExpenses({ more: true }));
 
-        window.addEventListener("storage", event => {
-            if (event.key === MADAR_EXPENSES_KEY) reload();
+        // Another employee may have changed something meanwhile.
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && expenses.length <= 50 && !document.querySelector(".modal-overlay.show")) reload();
         });
     }
 
-    renderCategoryOptions();
     bindEvents();
-    reload();
+    madarUserReady.then(() => {
+        $("newExpenseBtn").hidden = !madarCan("expenses.manage");
+        // The browser may keep the chosen period after a reload.
+        $("dateRange").hidden = $("dateFilter").value !== "custom";
+        return reload();
+    });
 
 })();

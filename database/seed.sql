@@ -60,6 +60,8 @@ INSERT INTO permissions (code, description) VALUES
   ('suppliers.manage', 'إدارة الموردين'),
   ('purchases.manage', 'تسجيل المشتريات واستلامها'),
   ('purchases.read', 'عرض المشتريات وتكاليفها'),
+  ('purchases.pay', 'تسجيل دفع فاتورة الشراء الآجلة'),
+  ('purchases.cancel', 'إلغاء فاتورة شراء خاطئة'),
   -- Expenses
   ('expenses.read', 'عرض المصروفات'),
   ('expenses.manage', 'تسجيل المصروفات'),
@@ -134,7 +136,8 @@ JOIN permissions AS p ON p.code IN (
 )
 WHERE r.code = 'stock';
 
--- Finance: expenses, all invoices and payments, all reports; stock read-only.
+-- Finance: expenses, all invoices and payments, all reports, paying what is
+-- owed to suppliers; stock and purchases read-only.
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles AS r
@@ -148,6 +151,7 @@ JOIN permissions AS p ON p.code IN (
   'payments.confirm',
   'customers.read',
   'purchases.read',
+  'purchases.pay',
   'inventory.read',
   'reports.sales',
   'reports.revenue',
