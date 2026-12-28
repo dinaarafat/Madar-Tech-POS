@@ -120,6 +120,7 @@ function showToast(message, tone = "success", action) {
 }
 
 const menuBtn = $("menuBtn");
+const menuCloseBtn = $("menuCloseBtn");
 const notificationBtn = $("notificationBtn");
 const notificationPanel = $("notificationPanel");
 const themeToggle = $("themeToggle");
@@ -484,14 +485,21 @@ function bindEvents() {
         const { classList } = document.documentElement;
 
         if (MOBILE_QUERY.matches) {
-            classList.toggle("mobile-menu-open");
-            persistSidebarState("madarSidebarMobileOpen", classList.contains("mobile-menu-open"));
+            // Opens only: the drawer has its own close button.
+            classList.add("mobile-menu-open");
+            persistSidebarState("madarSidebarMobileOpen", true);
+            menuCloseBtn.focus();
         } else {
             classList.toggle("sidebar-collapsed");
             persistSidebarState("madarSidebarCollapsed", classList.contains("sidebar-collapsed"));
         }
 
         syncMenuState();
+    });
+
+    menuCloseBtn.addEventListener("click", () => {
+        closeMobileMenu();
+        menuBtn.focus();
     });
 
     $("overlay")?.addEventListener("click", () => {

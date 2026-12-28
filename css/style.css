@@ -1705,6 +1705,11 @@ img {
     color: var(--side-muted);
 }
 
+/* Closes the drawer: small screens only */
+.sidebar-close {
+    display: none;
+}
+
 .navigation {
     flex: 1;
     min-height: 0;
@@ -4704,6 +4709,16 @@ fieldset.segmented {
         transform: none;
         opacity: 1;
         visibility: visible;
+        /* Visible at once, so the close button can take the focus */
+        transition: transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease);
+    }
+
+    /* On the brand row, at its far end */
+    .sidebar-close {
+        display: inline-grid;
+        position: absolute;
+        top: var(--sp-5);
+        inset-inline-end: var(--sp-5);
     }
 
     /* The collapsed desktop state never applies to the mobile drawer */
@@ -4732,27 +4747,6 @@ fieldset.segmented {
         z-index: 90;
         background: rgba(2, 22, 39, .5);
         backdrop-filter: blur(2px);
-    }
-
-    /* Keep the menu button reachable above the overlay to close the drawer */
-    html.mobile-menu-open .header {
-        z-index: 120;
-        background: transparent;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        pointer-events: none;
-    }
-
-    html.mobile-menu-open .header > :not(.header-start),
-    html.mobile-menu-open .breadcrumb {
-        visibility: hidden;
-    }
-
-    html.mobile-menu-open #menuBtn {
-        position: fixed;
-        top: var(--sp-4);
-        left: var(--sp-4);
-        pointer-events: auto;
     }
 
     .header {
