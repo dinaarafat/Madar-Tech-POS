@@ -8,3 +8,11 @@ RedirectMatch 404 "(?i)^(/[^/]+)?/(database|docs)(/|$)"
 <FilesMatch "(?i)\.(md|sql|log|code-workspace)$">
     Require all denied
 </FilesMatch>
+
+# A page is checked with the server at every visit, so it always names the
+# current ?v= of its css and js files.
+<IfModule mod_headers.c>
+    <FilesMatch "(?i)\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

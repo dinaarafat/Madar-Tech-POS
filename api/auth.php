@@ -102,6 +102,17 @@ function change_password(): never
         audit('auth.password_changed', 'user', $id, [], $id);
     });
 
-    sign_in_session($id, $hash);
-    send_ok(['must_change_password' => false] + user_profile($user));
+    // After a temporary password: sign in again, so a slip in typing the new
+    // one shows now and not the next day.
+    $signedOut = (bool) $user['must_change_password'];
+    $reply = ['must_change_password' => false, 'signed_out' => $signedOut] + user_profile($user);
+
+    if ($signedOut) {
+        audit('auth.logout', 'user', $id, [], $id);
+        end_session();
+    } else {
+        sign_in_session($id, $hash);
+    }
+
+    send_ok($reply);
 }

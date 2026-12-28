@@ -1,7 +1,8 @@
 "use strict";
 
 // Changing one's own password. Forced after signing in with a temporary
-// one (must_change_password): no other page or API opens before it.
+// one (must_change_password): no other page or API opens before it. The server
+// then signs the user out, so the new password is tried at once.
 
 (() => {
 
@@ -39,6 +40,12 @@
                 body: { current_password: current, new_password: next },
                 quiet: true
             });
+            if (user.signed_out) {
+                madarSetUser(null);
+                madarKeepLoginName(user.username);
+                madarGoToLogin({ passwordChanged: "1" });
+                return;
+            }
             madarSetUser(user);
             goHome(user);
         } catch (error) {

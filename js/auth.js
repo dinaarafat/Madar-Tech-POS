@@ -82,6 +82,27 @@ function madarSetUser(user) {
     }
 }
 
+// The name to fill in on the sign-in page, once, in this tab only.
+const MADAR_LOGIN_NAME_KEY = "madarLoginName";
+
+function madarKeepLoginName(username) {
+    try {
+        sessionStorage.setItem(MADAR_LOGIN_NAME_KEY, username);
+    } catch {
+        // Typed by hand then.
+    }
+}
+
+function madarTakeLoginName() {
+    try {
+        const username = sessionStorage.getItem(MADAR_LOGIN_NAME_KEY) ?? "";
+        sessionStorage.removeItem(MADAR_LOGIN_NAME_KEY);
+        return username;
+    } catch {
+        return "";
+    }
+}
+
 // False when the server was not reached: still signed in, and a toast says why.
 async function madarSignOut() {
     try {

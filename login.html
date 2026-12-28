@@ -8,7 +8,7 @@
     <title>تسجيل الدخول | مدار تك</title>
 
     <!-- Restores the theme before first paint -->
-    <script src="js/sidebar-state.js"></script>
+    <script src="js/sidebar-state.js?v=20261228"></script>
 
     <link rel="icon" type="image/png" href="assets/images/logo/logo-icon2.png">
 
@@ -18,13 +18,14 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=20261228">
 
     <!-- App -->
-    <script src="js/api.js"></script>
-    <script src="js/auth.js"></script>
-    <script defer src="js/catalog.js"></script>
-    <script defer src="js/login.js"></script>
+    <script src="js/api.js?v=20261228"></script>
+    <script src="js/auth.js?v=20261228"></script>
+    <script defer src="js/catalog.js?v=20261228"></script>
+    <script defer src="js/password-fields.js?v=20261228"></script>
+    <script defer src="js/login.js?v=20261228"></script>
 </head>
 
 <body class="login-body">
@@ -77,7 +78,7 @@
 
                 <label class="field" for="loginUsername">
                     <span>اسم المستخدم</span>
-                    <input class="input" type="text" id="loginUsername" autocomplete="username" dir="ltr"
+                    <input class="input" type="text" id="loginUsername"  placeholder="اسم المستخدم" autocomplete="username" dir="ltr"
                         autocapitalize="none" spellcheck="false" required>
                 </label>
 
@@ -89,11 +90,7 @@
                     </span>
                     <span class="password-field">
                         <input class="input" type="password" id="loginPassword" autocomplete="current-password"
-                            dir="ltr" placeholder="••••••••" required>
-                        <button type="button" class="icon-btn" id="togglePassword" aria-pressed="false"
-                            aria-label="إظهار كلمة المرور">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                        </button>
+                            dir="ltr" placeholder="كلمة المرور" required>
                     </span>
                 </div>
 

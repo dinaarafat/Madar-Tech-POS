@@ -63,7 +63,10 @@
             rememberUsername(username);
             goInside(user);
         } catch (error) {
-            if (error.status === 401) $("loginPassword").value = "";
+            if (error.status === 401) {
+                $("loginPassword").value = "";
+                $("loginPassword").dispatchEvent(new Event("input"));
+            }
             showError(error.message, error.status === 401 ? "loginPassword" : null);
         } finally {
             button.disabled = false;
@@ -73,14 +76,6 @@
 
     function bindEvents() {
         $("loginForm").addEventListener("submit", submit);
-
-        $("togglePassword").addEventListener("click", () => {
-            const input = $("loginPassword");
-            const show = input.type === "password";
-            input.type = show ? "text" : "password";
-            $("togglePassword").setAttribute("aria-pressed", String(show));
-            $("togglePassword").setAttribute("aria-label", show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
-        });
 
         $("forgotBtn").addEventListener("click", () => {
             const note = $("forgotNote");
@@ -97,7 +92,9 @@
         const business = madarLoadSettings().business;
         $("brandName").textContent = business.name;
 
-        if (params.has("signedOut")) {
+        if (params.has("passwordChanged")) {
+            $("loginLead").textContent = "سجّل الدخول بكلمة المرور الجديدة.";
+        } else if (params.has("signedOut")) {
             $("loginLead").textContent = "سجّلت الخروج. سجّل الدخول لبدء وردية جديدة.";
         } else if (params.has("expired") && madarCurrentUser()) {
             $("loginLead").textContent = "انتهت الجلسة. سجّل الدخول للمتابعة.";
@@ -109,11 +106,13 @@
         } catch {
             // Nothing remembered.
         }
-        $("loginUsername").value = remembered;
+        // After a password change: that user, not the last one remembered here.
+        const username = madarTakeLoginName() || remembered;
+        $("loginUsername").value = username;
         $("rememberMe").checked = remembered !== "";
 
         bindEvents();
-        $(remembered ? "loginPassword" : "loginUsername").focus();
+        $(username ? "loginPassword" : "loginUsername").focus();
 
         // Already signed in: straight to work.
         madarApi("auth.php?action=me", { quiet: true }).then(goInside, () => {});

@@ -4547,8 +4547,21 @@ fieldset.segmented {
     stroke-width: 1.8;
 }
 
-.password-field .icon-btn[aria-pressed="true"] {
-    color: var(--text);
+.password-field svg path,
+.password-field svg circle {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.password-warning {
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--warning);
+}
+
+.password-warning:empty {
+    display: none;
 }
 
 .login-remember {
