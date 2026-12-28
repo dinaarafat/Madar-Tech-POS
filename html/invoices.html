@@ -8,7 +8,7 @@
     <title>الفواتير | مدار تك</title>
 
     <!-- Restores theme and sidebar state before first paint -->
-    <script src="../js/sidebar-state.js?v=20261228"></script>
+    <script src="../js/sidebar-state.js?v=20261228b"></script>
 
     <link rel="icon" type="image/png" href="../assets/images/logo/logo-icon2.png">
 
@@ -18,7 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../css/style.css?v=20261228">
+    <link rel="stylesheet" href="../css/style.css?v=20261228b">
 
     <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
@@ -26,13 +26,13 @@
         crossorigin="anonymous"></script>
 
     <!-- Session: checked before the page shows -->
-    <script src="../js/api.js?v=20261228"></script>
-    <script src="../js/auth.js?v=20261228"></script>
+    <script src="../js/api.js?v=20261228b"></script>
+    <script src="../js/auth.js?v=20261228b"></script>
 
     <!-- App -->
-    <script defer src="../js/catalog.js?v=20261228"></script>
-    <script defer src="../js/script.js?v=20261228"></script>
-    <script defer src="../js/invoices.js?v=20261228"></script>
+    <script defer src="../js/catalog.js?v=20261228b"></script>
+    <script defer src="../js/script.js?v=20261228b"></script>
+    <script defer src="../js/invoices.js?v=20261228b"></script>
 </head>
 
 <body>
@@ -80,7 +80,7 @@
                 <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
                     <span class="nav-label">المنتجات والمخزون</span>
-                    <span class="nav-count" aria-hidden="true">5</span>
+                    <span class="nav-count" aria-hidden="true" hidden></span>
                 </a>
 
                 <a href="purchases.html" class="nav-link" aria-label="المشتريات والموردون">
@@ -160,41 +160,19 @@
                     <div class="notification-wrapper">
 
                         <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
-                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
+                            id="notificationBtn" aria-label="الإشعارات" aria-expanded="false">
                             <i data-lucide="bell"></i>
-                            <span class="notification-count" aria-hidden="true">3</span>
+                            <span class="notification-count" aria-hidden="true" hidden></span>
                         </button>
 
                         <div class="notification-panel" id="notificationPanel" hidden>
 
                             <div class="notification-head">
                                 <h4>الإشعارات</h4>
-                                <span class="badge plain">3 جديدة</span>
+                                <span class="badge plain"></span>
                             </div>
 
-                            <ul>
-                                <li class="notification-item">
-                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
-                                    <div>
-                                        <p>المياه المعدنية قاربت على النفاد.</p>
-                                        <small>المتبقي 5 من حد أدنى 15</small>
-                                    </div>
-                                </li>
-                                <li class="notification-item">
-                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
-                                    <div>
-                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
-                                        <small>خلال يومين</small>
-                                    </div>
-                                </li>
-                                <li class="notification-item">
-                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
-                                    <div>
-                                        <p>مخزون الأكواب الورقية منخفض.</p>
-                                        <small>المتبقي 8 من حد أدنى 20</small>
-                                    </div>
-                                </li>
-                            </ul>
+                            <ul></ul>
 
                         </div>
                     </div>

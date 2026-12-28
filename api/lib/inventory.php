@@ -43,6 +43,57 @@ const PRODUCT_SQL =
      JOIN product_stock AS s ON s.product_id = p.id
      LEFT JOIN product_categories AS c ON c.id = p.category_id';
 
+/** Active, and at or under its minimum: what the bell and the dashboard show. */
+const STOCK_ALERT_SQL = 'p.is_active = TRUE AND ' . TRACKED_SQL . '
+    AND (s.quantity_on_hand = 0 OR s.quantity_on_hand <= p.reorder_level)';
+
+/**
+ * The day of a movement: the date written on the operation or the purchase,
+ * otherwise the day it was recorded.
+ */
+const MOVEMENT_DATE_SQL =
+    "COALESCE(op.operation_date, IF(m.movement_type = 'purchase', pu.purchase_date, NULL), DATE(m.created_at))";
+
+const MOVEMENT_NOTES_SQL =
+    "COALESCE(op.notes, sc.notes, CONCAT('فاتورة شراء ', pu.purchase_no), CONCAT('فاتورة ', i.invoice_no))";
+
+const MOVEMENT_FROM_SQL =
+    'FROM inventory_movements AS m
+     JOIN products AS p ON p.id = m.product_id
+     JOIN users AS u ON u.id = m.created_by
+     LEFT JOIN inventory_operation_lines AS ol ON ol.id = m.operation_line_id
+     LEFT JOIN inventory_operations AS op ON op.id = ol.operation_id
+     LEFT JOIN stock_count_lines AS scl ON scl.id = m.stock_count_line_id
+     LEFT JOIN stock_counts AS sc ON sc.id = scl.stock_count_id
+     LEFT JOIN purchase_lines AS pl ON pl.id = m.purchase_line_id
+     LEFT JOIN purchases AS pu ON pu.id = pl.purchase_id
+     LEFT JOIN invoice_lines AS il ON il.id = m.invoice_line_id
+     LEFT JOIN invoices AS i ON i.id = il.invoice_id';
+
+const MOVEMENT_SQL =
+    'SELECT m.id, m.product_id, m.movement_type, m.quantity_delta,
+            (SELECT SUM(b.quantity_delta) FROM inventory_movements AS b
+             WHERE b.product_id = m.product_id AND b.id <= m.id) AS balance,
+            ' . MOVEMENT_DATE_SQL . ' AS moved_on, p.name AS product_name, p.unit_name, u.full_name AS employee,
+            ' . MOVEMENT_NOTES_SQL . ' AS notes ' . MOVEMENT_FROM_SQL;
+
+/** A row of MOVEMENT_SQL as the pages read it. */
+function movement_view(array $row): array
+{
+    return [
+        'id' => (int) $row['id'],
+        'product_id' => (int) $row['product_id'],
+        'product' => $row['product_name'],
+        'unit' => $row['unit_name'],
+        'type' => $row['movement_type'],
+        'delta' => (float) $row['quantity_delta'],
+        'balance' => (float) $row['balance'],
+        'date' => $row['moved_on'],
+        'employee' => $row['employee'],
+        'notes' => $row['notes'] ?? '',
+    ];
+}
+
 /** A product as the pages read it. */
 function product_view(array $row): array
 {

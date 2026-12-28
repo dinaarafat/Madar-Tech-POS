@@ -286,12 +286,6 @@ function summarize_subscriptions(): never
 {
     $user = require_permission('subscriptions.read');
 
-    $counts = db_row(
-        "SELECT COALESCE(SUM(l.state = 'active'), 0) AS active, COALESCE(SUM(l.state = 'soon'), 0) AS soon,
-                COALESCE(SUM(l.state = 'expired'), 0) AS expired
-         FROM (SELECT " . SUBSCRIPTION_STATUS_SQL . " AS state FROM subscriptions AS s
-               WHERE s.status = 'valid' AND NOT " . RENEWED_SQL . ') AS l'
-    );
     $plans = db_query(
         "SELECT pl.code, pl.name, pl.duration_days AS days, pl.price,
                 (SELECT COUNT(DISTINCT s.customer_id) FROM subscriptions AS s
@@ -310,7 +304,7 @@ function summarize_subscriptions(): never
     );
 
     send_ok([
-        'counts' => array_map(intval(...), $counts),
+        'counts' => subscription_counts(),
         'plans' => array_map(fn (array $plan): array => [
             'code' => $plan['code'], 'name' => $plan['name'], 'days' => (int) $plan['days'],
             'price' => (float) $plan['price'], 'members' => (int) $plan['members'],

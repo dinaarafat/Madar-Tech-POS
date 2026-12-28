@@ -8,7 +8,7 @@
     <title>مدار تك | لوحة التحكم</title>
 
     <!-- Restores theme and sidebar state before first paint -->
-    <script src="js/sidebar-state.js?v=20261228"></script>
+    <script src="js/sidebar-state.js?v=20261228b"></script>
 
     <link rel="icon" type="image/png" href="assets/images/logo/logo-icon2.png">
 
@@ -18,7 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261228">
+    <link rel="stylesheet" href="css/style.css?v=20261228b">
 
     <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
@@ -29,12 +29,13 @@
         crossorigin="anonymous"></script>
 
     <!-- Session: checked before the page shows -->
-    <script src="js/api.js?v=20261228"></script>
-    <script src="js/auth.js?v=20261228"></script>
+    <script src="js/api.js?v=20261228b"></script>
+    <script src="js/auth.js?v=20261228b"></script>
 
     <!-- App -->
-    <script defer src="js/catalog.js?v=20261228"></script>
-    <script defer src="js/script.js?v=20261228"></script>
+    <script defer src="js/catalog.js?v=20261228b"></script>
+    <script defer src="js/script.js?v=20261228b"></script>
+    <script defer src="js/dashboard.js?v=20261228b"></script>
 </head>
 
 <body>
@@ -82,7 +83,7 @@
                 <a href="html/inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
                     <span class="nav-label">المنتجات والمخزون</span>
-                    <span class="nav-count" aria-hidden="true">5</span>
+                    <span class="nav-count" aria-hidden="true" hidden></span>
                 </a>
 
                 <a href="html/purchases.html" class="nav-link" aria-label="المشتريات والموردون">
@@ -160,41 +161,19 @@
                     <div class="notification-wrapper">
 
                         <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
-                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
+                            id="notificationBtn" aria-label="الإشعارات" aria-expanded="false">
                             <i data-lucide="bell"></i>
-                            <span class="notification-count" aria-hidden="true">3</span>
+                            <span class="notification-count" aria-hidden="true" hidden></span>
                         </button>
 
                         <div class="notification-panel" id="notificationPanel" hidden>
 
                             <div class="notification-head">
                                 <h4>الإشعارات</h4>
-                                <span class="badge plain">3 جديدة</span>
+                                <span class="badge plain"></span>
                             </div>
 
-                            <ul>
-                                <li class="notification-item">
-                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
-                                    <div>
-                                        <p>المياه المعدنية قاربت على النفاد.</p>
-                                        <small>المتبقي 5 من حد أدنى 15</small>
-                                    </div>
-                                </li>
-                                <li class="notification-item">
-                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
-                                    <div>
-                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
-                                        <small>خلال يومين</small>
-                                    </div>
-                                </li>
-                                <li class="notification-item">
-                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
-                                    <div>
-                                        <p>مخزون الأكواب الورقية منخفض.</p>
-                                        <small>المتبقي 8 من حد أدنى 20</small>
-                                    </div>
-                                </li>
-                            </ul>
+                            <ul></ul>
 
                         </div>
                     </div>
@@ -227,179 +206,232 @@
 
                 </section>
 
-                <!-- Hero: revenue is the number that matters -->
-                <section class="card hero" aria-labelledby="heroLabel">
-
-                    <div class="hero-orbit" aria-hidden="true">
-                        <span class="ring-line r1"></span>
-                        <span class="ring-line r2"></span>
-                        <span class="ring-line r3"></span>
-                        <span class="satellite"></span>
-                        <span class="satellite inner"></span>
+                <!-- When the numbers could not be read -->
+                <section class="card" id="dashboardError" role="alert" hidden>
+                    <div class="empty-state">
+                        <span class="orbit-icon"><i data-lucide="wifi-off"></i></span>
+                        <h3>تعذّر تحميل لوحة التحكم</h3>
+                        <p id="dashboardErrorText"></p>
+                        <button type="button" class="btn btn-secondary" id="retryDashboard">إعادة المحاولة</button>
                     </div>
-
-                    <div class="hero-main">
-                        <h2 class="hero-label" id="heroLabel">إيرادات <span id="periodLabel">هذا الشهر</span></h2>
-
-                        <p class="hero-figure">
-                            <strong class="hero-number" id="revenue">12,450</strong>
-                            <span class="hero-currency">₪</span>
-                        </p>
-
-                        <p class="trend" id="revenueTrend" aria-live="polite"></p>
-
-                        <div class="chart-container hero-chart is-loading">
-                            <canvas id="salesChart" role="img" aria-label="مخطط الإيرادات خلال الفترة"></canvas>
-                        </div>
-                    </div>
-
-                    <dl class="hero-kpis">
-                        <div class="kpi">
-                            <dt><span class="dot navy"></span>المبيعات</dt>
-                            <dd id="sales">1,850 ₪</dd>
-                            <small>منتجات وخدمات</small>
-                        </div>
-                        <div class="kpi">
-                            <dt><span class="dot info"></span>المشتريات</dt>
-                            <dd id="purchases">3,200 ₪</dd>
-                            <small>تكلفة البضائع</small>
-                        </div>
-                        <div class="kpi">
-                            <dt><span class="dot danger"></span>المصروفات</dt>
-                            <dd id="expenses">1,450 ₪</dd>
-                            <small>مصاريف تشغيلية</small>
-                        </div>
-                        <div class="kpi is-net">
-                            <dt><span class="dot hollow"></span>الصافي التقديري</dt>
-                            <dd id="netIncome">7,800 ₪</dd>
-                            <small>الإيرادات بعد المشتريات والمصروفات</small>
-                        </div>
-                    </dl>
-
                 </section>
 
-                <!-- Current status -->
-                <section class="status-grid" aria-label="الحالة الحالية">
+                <!-- js/dashboard.js shows the parts the user's role may see -->
+                <div class="dashboard" id="dashboard" aria-busy="true">
 
-                    <a href="html/subscriptions.html" class="card status-tile">
-                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
-                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
-                            <circle class="ring-value tone-accent" data-ring="activeSubscriptions" cx="28" cy="28" r="23"></circle>
-                        </svg>
-                        <span class="status-text">
-                            <b id="activeSubscriptions">84</b>
-                            <span>اشتراك فعّال</span>
-                            <small data-ring-caption="activeSubscriptions"></small>
-                        </span>
-                    </a>
+                    <!-- Hero: the number that matters for this role -->
+                    <section class="card hero" id="heroCard" aria-labelledby="heroLabel">
 
-                    <a href="html/subscriptions.html" class="card status-tile">
-                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
-                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
-                            <circle class="ring-value tone-warning" data-ring="expiredSubscriptions" cx="28" cy="28" r="23"></circle>
-                        </svg>
-                        <span class="status-text">
-                            <b id="expiredSubscriptions">12</b>
-                            <span>اشتراك منتهٍ</span>
-                            <small>يحتاج إلى تجديد</small>
-                        </span>
-                    </a>
+                        <div class="hero-orbit" aria-hidden="true">
+                            <span class="ring-line r1"></span>
+                            <span class="ring-line r2"></span>
+                            <span class="ring-line r3"></span>
+                            <span class="satellite"></span>
+                            <span class="satellite inner"></span>
+                        </div>
 
-                    <a href="html/inventory.html" class="card status-tile">
-                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
-                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
-                            <circle class="ring-value tone-info" data-ring="products" cx="28" cy="28" r="23"></circle>
-                        </svg>
-                        <span class="status-text">
-                            <b id="products">56</b>
-                            <span>صنف متوفر</span>
-                            <small data-ring-caption="products"></small>
-                        </span>
-                    </a>
+                        <div class="hero-main">
+                            <h2 class="hero-label" id="heroLabel">هذا الشهر</h2>
 
-                    <a href="html/inventory.html" class="card status-tile">
-                        <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
-                            <circle class="ring-track" cx="28" cy="28" r="23"></circle>
-                            <circle class="ring-value tone-danger" data-ring="lowStock" cx="28" cy="28" r="23"></circle>
-                        </svg>
-                        <span class="status-text">
-                            <b id="lowStock">5</b>
-                            <span>تنبيه مخزون</span>
-                            <small>أصناف قاربت على النفاد</small>
-                        </span>
-                    </a>
+                            <p class="hero-figure">
+                                <strong class="hero-number" id="heroNumber">–</strong>
+                                <span class="hero-currency">₪</span>
+                            </p>
 
-                </section>
+                            <p class="trend" id="heroTrend" aria-live="polite">جارٍ التحميل…</p>
 
-                <!-- Revenue sources and quick actions -->
-                <section class="split even">
-
-                    <article class="card">
-                        <div class="card-head">
-                            <div>
-                                <h2>مصادر الإيرادات</h2>
-                                <p>حسب نوع العملية خلال الفترة</p>
+                            <div class="chart-container hero-chart is-loading">
+                                <canvas id="mainChart" role="img" aria-label="المخطط خلال الفترة"></canvas>
                             </div>
+                            <p class="chart-note" id="chartNote"></p>
                         </div>
 
-                        <div class="donut-layout">
-                            <div class="chart-container donut is-loading">
-                                <canvas id="revenueChart" role="img" aria-label="مخطط توزيع الإيرادات"></canvas>
-                                <div class="donut-center">
-                                    <strong id="donutShare">–</strong>
-                                    <span>من الاشتراكات</span>
+                        <dl class="hero-kpis" id="heroKpis"></dl>
+
+                    </section>
+
+                    <!-- Now, whatever the period -->
+                    <section class="status-grid" id="statusRow" aria-label="الحالة الآن" hidden>
+                        <a href="html/subscriptions.html" class="card status-tile" data-tile="active">
+                            <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                                <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                                <circle class="ring-value tone-accent" cx="28" cy="28" r="23"></circle>
+                            </svg>
+                            <span class="status-text">
+                                <b>–</b>
+                                <span>اشتراك فعّال</span>
+                                <small></small>
+                            </span>
+                        </a>
+
+                        <a href="html/subscriptions.html" class="card status-tile" data-tile="soon">
+                            <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                                <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                                <circle class="ring-value tone-warning" cx="28" cy="28" r="23"></circle>
+                            </svg>
+                            <span class="status-text">
+                                <b>–</b>
+                                <span>ينتهي قريباً</span>
+                                <small></small>
+                            </span>
+                        </a>
+
+                        <a href="html/subscriptions.html" class="card status-tile" data-tile="expired">
+                            <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                                <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                                <circle class="ring-value tone-danger" cx="28" cy="28" r="23"></circle>
+                            </svg>
+                            <span class="status-text">
+                                <b>–</b>
+                                <span>اشتراك منتهٍ</span>
+                                <small></small>
+                            </span>
+                        </a>
+
+                        <a href="html/inventory.html" class="card status-tile" data-tile="stock">
+                            <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+                                <circle class="ring-track" cx="28" cy="28" r="23"></circle>
+                                <circle class="ring-value tone-info" cx="28" cy="28" r="23"></circle>
+                            </svg>
+                            <span class="status-text">
+                                <b>–</b>
+                                <span>تنبيه مخزون</span>
+                                <small></small>
+                            </span>
+                        </a>
+                    </section>
+
+                    <!-- Revenue sources and quick actions -->
+                    <section class="split even" id="middleRow" hidden>
+
+                        <article class="card" id="sourcesCard">
+                            <div class="card-head">
+                                <div>
+                                    <h2>مصادر الإيرادات</h2>
+                                    <p>الاشتراكات والكافيه خلال الفترة</p>
                                 </div>
                             </div>
 
-                            <ul class="legend" id="revenueLegend" aria-label="تفاصيل مصادر الإيرادات"></ul>
-                        </div>
-                    </article>
+                            <div class="donut-layout" id="sourcesLayout">
+                                <div class="chart-container donut is-loading">
+                                    <canvas id="sourcesChart" role="img" aria-label="توزيع الإيرادات"></canvas>
+                                    <div class="donut-center">
+                                        <strong id="donutShare">–</strong>
+                                        <span>من الاشتراكات</span>
+                                    </div>
+                                </div>
 
-                    <article class="card">
+                                <ul class="legend" id="revenueLegend" aria-label="تفاصيل مصادر الإيرادات"></ul>
+                            </div>
+                            <div id="sourcesEmpty" hidden></div>
+                        </article>
+
+                        <article class="card" id="quickActions">
+                            <div class="card-head">
+                                <div>
+                                    <h2>إجراءات سريعة</h2>
+                                    <p>أكثر ما تحتاجه خلال الوردية</p>
+                                </div>
+                            </div>
+
+                            <div class="actions-grid">
+                                <a href="html/pos.html" class="action-tile" data-needs="pos.sell">
+                                    <span class="orbit-icon"><i data-lucide="receipt"></i></span>
+                                    <span>فاتورة جديدة<small>بيع من الكاشير</small></span>
+                                </a>
+
+                                <a href="html/subscriptions.html" class="action-tile" data-needs="subscriptions.manage">
+                                    <span class="orbit-icon"><i data-lucide="credit-card"></i></span>
+                                    <span>اشتراك جديد<small>يومي أو أسبوعي أو شهري</small></span>
+                                </a>
+
+                                <a href="html/customers.html" class="action-tile" data-needs="customers.create">
+                                    <span class="orbit-icon"><i data-lucide="user-plus"></i></span>
+                                    <span>إضافة عميل<small>اسم ورقم جوال</small></span>
+                                </a>
+
+                                <a href="html/purchases.html" class="action-tile" data-needs="purchases.manage">
+                                    <span class="orbit-icon"><i data-lucide="package-plus"></i></span>
+                                    <span>تسجيل مشتريات<small>يضيف الكمية للمخزون</small></span>
+                                </a>
+
+                                <a href="html/inventory.html" class="action-tile" data-needs="inventory.operations.manage">
+                                    <span class="orbit-icon"><i data-lucide="clipboard-list"></i></span>
+                                    <span>جرد أو حركة مخزون<small>تالف واستهلاك داخلي وتسوية</small></span>
+                                </a>
+
+                                <a href="html/expenses.html" class="action-tile" data-needs="expenses.manage">
+                                    <span class="orbit-icon"><i data-lucide="wallet"></i></span>
+                                    <span>إضافة مصروف<small>كهرباء، إيجار، صيانة</small></span>
+                                </a>
+                            </div>
+                        </article>
+
+                    </section>
+
+                    <!-- Latest invoices and stock that needs attention -->
+                    <section class="split" id="lowerRow" hidden>
+
+                        <article class="card" id="invoicesCard">
+
+                            <div class="card-head">
+                                <div>
+                                    <h2 id="invoicesTitle">آخر الفواتير</h2>
+                                    <p>أحدث عمليات البيع والاشتراك</p>
+                                </div>
+                                <a href="html/invoices.html" class="card-link">
+                                    كل الفواتير
+                                    <i data-lucide="chevron-left"></i>
+                                </a>
+                            </div>
+
+                            <div class="table-wrapper">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">الفاتورة</th>
+                                            <th scope="col">العميل</th>
+                                            <th scope="col">المبلغ</th>
+                                            <th scope="col">الدفع</th>
+                                            <th scope="col">الحالة</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody id="invoicesTable"></tbody>
+                                </table>
+                            </div>
+
+                        </article>
+
+                        <article class="card" id="stockCard">
+
+                            <div class="card-head">
+                                <div>
+                                    <h2>تحتاج انتباهك</h2>
+                                    <p>أصناف نافدة أو عند الحد الأدنى</p>
+                                </div>
+                                <a href="html/inventory.html" class="card-link">
+                                    المخزون
+                                    <i data-lucide="chevron-left"></i>
+                                </a>
+                            </div>
+
+                            <div class="attention-list" id="stockAlerts"></div>
+
+                        </article>
+
+                    </section>
+
+                    <!-- Stock movements -->
+                    <section class="card" id="movementsCard" hidden>
+
                         <div class="card-head">
                             <div>
-                                <h2>إجراءات سريعة</h2>
-                                <p>أكثر ما تحتاجه خلال الوردية</p>
+                                <h2>آخر حركات المخزون</h2>
+                                <p>شراء وبيع واستهلاك داخلي وتالف وجرد</p>
                             </div>
-                        </div>
-
-                        <div class="actions-grid">
-                            <a href="html/customers.html" class="action-tile">
-                                <span class="orbit-icon"><i data-lucide="user-plus"></i></span>
-                                <span>إضافة عميل<small>اسم ورقم جوال</small></span>
-                            </a>
-
-                            <a href="html/subscriptions.html" class="action-tile">
-                                <span class="orbit-icon"><i data-lucide="credit-card"></i></span>
-                                <span>اشتراك جديد<small>يومي أو أسبوعي أو شهري</small></span>
-                            </a>
-
-                            <a href="html/purchases.html" class="action-tile">
-                                <span class="orbit-icon"><i data-lucide="package-plus"></i></span>
-                                <span>تسجيل مشتريات<small>يضيف الكمية للمخزون</small></span>
-                            </a>
-
-                            <a href="html/expenses.html" class="action-tile">
-                                <span class="orbit-icon"><i data-lucide="wallet"></i></span>
-                                <span>إضافة مصروف<small>كهرباء، إيجار، صيانة</small></span>
-                            </a>
-                        </div>
-                    </article>
-
-                </section>
-
-                <!-- Recent invoices and stock that needs attention -->
-                <section class="split">
-
-                    <article class="card">
-
-                        <div class="card-head">
-                            <div>
-                                <h2>آخر الفواتير</h2>
-                                <p>أحدث عمليات البيع والاشتراك</p>
-                            </div>
-                            <a href="html/invoices.html" class="card-link">
-                                كل الفواتير
+                            <a href="html/inventory.html" class="card-link">
+                                سجل الحركات
                                 <i data-lucide="chevron-left"></i>
                             </a>
                         </div>
@@ -408,81 +440,21 @@
                             <table class="table">
                                 <thead>
                                     <tr>
-                                        <th scope="col">الفاتورة</th>
-                                        <th scope="col">العميل</th>
-                                        <th scope="col">المبلغ</th>
-                                        <th scope="col">الدفع</th>
-                                        <th scope="col">الحالة</th>
+                                        <th scope="col">المنتج</th>
+                                        <th scope="col">نوع الحركة</th>
+                                        <th scope="col">الكمية</th>
+                                        <th scope="col">المتبقي</th>
+                                        <th scope="col">التاريخ</th>
                                     </tr>
                                 </thead>
 
-                                <tbody id="invoicesTable">
-                                    <tr class="skeleton-row"><td colspan="5"><span class="skeleton w-80"></span></td></tr>
-                                    <tr class="skeleton-row"><td colspan="5"><span class="skeleton w-60"></span></td></tr>
-                                    <tr class="skeleton-row"><td colspan="5"><span class="skeleton w-80"></span></td></tr>
-                                </tbody>
+                                <tbody id="stockMovements"></tbody>
                             </table>
                         </div>
 
-                    </article>
+                    </section>
 
-                    <article class="card">
-
-                        <div class="card-head">
-                            <div>
-                                <h2>تحتاج انتباهك</h2>
-                                <p>أصناف تحت الحد الأدنى</p>
-                            </div>
-                            <a href="html/inventory.html" class="card-link">
-                                المخزون
-                                <i data-lucide="chevron-left"></i>
-                            </a>
-                        </div>
-
-                        <div class="attention-list" id="stockAlerts">
-                            <div class="skeleton-item"><span class="skeleton skeleton-box"></span><div><span class="skeleton w-60"></span><span class="skeleton"></span></div></div>
-                            <div class="skeleton-item"><span class="skeleton skeleton-box"></span><div><span class="skeleton w-40"></span><span class="skeleton"></span></div></div>
-                            <div class="skeleton-item"><span class="skeleton skeleton-box"></span><div><span class="skeleton w-60"></span><span class="skeleton"></span></div></div>
-                        </div>
-
-                    </article>
-
-                </section>
-
-                <!-- Stock movements -->
-                <section class="card">
-
-                    <div class="card-head">
-                        <div>
-                            <h2>آخر حركات المخزون</h2>
-                            <p>شراء وبيع واستهلاك داخلي وتالف</p>
-                        </div>
-                        <a href="html/inventory.html" class="card-link">
-                            سجل الحركات
-                            <i data-lucide="chevron-left"></i>
-                        </a>
-                    </div>
-
-                    <div class="table-wrapper">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">المنتج</th>
-                                    <th scope="col">نوع الحركة</th>
-                                    <th scope="col">الكمية</th>
-                                    <th scope="col">المتبقي</th>
-                                    <th scope="col">التاريخ</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="stockMovements">
-                                <tr class="skeleton-row"><td colspan="5"><span class="skeleton w-80"></span></td></tr>
-                                <tr class="skeleton-row"><td colspan="5"><span class="skeleton w-60"></span></td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                </section>
+                </div>
 
                 <footer class="footer">
                     جميع الحقوق محفوظة © مدار تك

@@ -11,90 +11,10 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * 23;
 
 const $ = id => document.getElementById(id);
 
-// =========================
-// Demo Data
-// =========================
-
-const dashboardData = {
-    today: {
-        label: "اليوم",
-        comparison: "آخر ساعتين مقارنة بما قبلهما",
-        revenue: 1850, sales: 650, purchases: 400, expenses: 150,
-        labels: ["8 صباحاً", "10 صباحاً", "12 ظهراً", "2 مساءً", "4 مساءً", "6 مساءً"],
-        chart: [150, 250, 300, 400, 350, 400],
-        distribution: [1200, 450, 200]
-    },
-    week: {
-        label: "هذا الأسبوع",
-        comparison: "الجمعة مقارنة بالخميس",
-        revenue: 6850, sales: 2150, purchases: 1600, expenses: 700,
-        labels: ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"],
-        chart: [800, 1100, 950, 1300, 1000, 1100, 600],
-        distribution: [4700, 1500, 650]
-    },
-    month: {
-        label: "هذا الشهر",
-        comparison: "الأسبوع الرابع مقارنة بالثالث",
-        revenue: 12450, sales: 1850, purchases: 3200, expenses: 1450,
-        labels: ["الأسبوع الأول", "الأسبوع الثاني", "الأسبوع الثالث", "الأسبوع الرابع"],
-        chart: [2200, 2800, 3250, 4200],
-        distribution: [10600, 1200, 650]
-    }
-};
-
-const REVENUE_SOURCES = ["الاشتراكات", "المنتجات", "الخدمات"];
-
-const invoices = [
-    { id: "#1004", customer: "نور أحمد", amount: 45, payment: "جوال باي", status: "قيد الانتظار" },
-    { id: "#1003", customer: "محمد علي", amount: 200, payment: "بنك فلسطين", status: "مؤكد" },
-    { id: "#1002", customer: "سارة خالد", amount: 80, payment: "بال باي", status: "مؤكد" },
-    { id: "#1001", customer: "أحمد محمد", amount: 150, payment: "جوال باي", status: "مؤكد" }
-];
-
 const PAYMENT_LOGOS = {
     "جوال باي": "assets/images/Payment/jawwalPay.png",
     "بال باي": "assets/images/Payment/PALPAY.jpg",
     "بنك فلسطين": "assets/images/Payment/bank-palestine.jpg"
-};
-
-// The dashboard's stock: demo data (catalog.js) until the dashboard is on the server.
-const stock = typeof madarLoadStock === "function"
-    ? madarLoadStock()
-    : { products: [], movements: [] };
-
-const lowStockProducts = typeof madarStockAlerts === "function"
-    ? madarStockAlerts(stock.products)
-    : [];
-
-const STOCK_MOVEMENT_NAMES = {
-    purchase: "شراء", sale: "بيع", return: "مرتجع", damaged: "تالف", internal: "استهلاك داخلي"
-};
-
-const STOCK_INCOMING = ["purchase", "return"];
-
-// The latest five, in the shape of the dashboard's table.
-const movements = stock.movements.slice(0, 5).map(movement => ({
-    product: movement.productName,
-    type: STOCK_MOVEMENT_NAMES[movement.type] ?? movement.type,
-    quantity: STOCK_INCOMING.includes(movement.type) ? movement.quantity : -movement.quantity,
-    remaining: movement.balance,
-    date: String(movement.date).split("-").reverse().join("/")
-}));
-
-// Current status does not change with the financial period.
-const currentStatus = {
-    activeSubscriptions: 84,
-    expiredSubscriptions: 12,
-    products: stock.products.length - lowStockProducts.length,
-    lowStock: lowStockProducts.length
-};
-
-// Each ring shows its value as a share of this total.
-const ringTotals = {
-    activeSubscriptions: currentStatus.activeSubscriptions + currentStatus.expiredSubscriptions,
-    expiredSubscriptions: currentStatus.activeSubscriptions + currentStatus.expiredSubscriptions,
-    products: currentStatus.products + currentStatus.lowStock,
-    lowStock: currentStatus.products + currentStatus.lowStock
 };
 
 // =========================
@@ -153,283 +73,6 @@ const paymentCell = payment => {
         : '<span class="pay-icon" aria-hidden="true"><i data-lucide="banknote"></i></span>';
     return `<span class="pay-method">${image}${escapeHtml(payment)}</span>`;
 };
-
-const invoiceRow = ({ id, customer, amount, payment, status }) => `
-    <tr>
-        <td class="cell-num">${escapeHtml(id)}</td>
-        <td class="cell-strong">${escapeHtml(customer)}</td>
-        <td class="cell-num">${formatCurrency(amount)}</td>
-        <td>${paymentCell(payment)}</td>
-        <td>${statusBadge(status === "مؤكد" ? "success" : "warning", status)}</td>
-    </tr>`;
-
-const stockAlert = ({ name, quantity, minimum }) => {
-    const isOut = quantity === 0;
-    const tone = isOut ? "danger" : "warning";
-    const percent = isOut ? 4 : Math.max(4, Math.round((quantity / minimum) * 100));
-
-    return `
-    <div class="attention-item">
-        <span class="qty-box ${tone}">${escapeHtml(quantity)}</span>
-        <div>
-            <div class="attention-row">
-                <h3>${escapeHtml(name)}</h3>
-                <small>${isOut ? "نافد" : `الحد الأدنى ${escapeHtml(minimum)}`}</small>
-            </div>
-            <div class="progress ${tone}" role="img" aria-label="المتبقي ${escapeHtml(quantity)} من ${escapeHtml(minimum)}">
-                <span style="width: ${percent}%"></span>
-            </div>
-        </div>
-    </div>`;
-};
-
-const MOVEMENT_TONES = { "شراء": "success", "مرتجع": "success", "بيع": "info", "استهلاك داخلي": "", "تالف": "danger" };
-
-const movementRow = ({ product, type, quantity, remaining, date }) => `
-    <tr>
-        <td class="cell-strong">${escapeHtml(product)}</td>
-        <td>${statusBadge(MOVEMENT_TONES[type] ?? "", type)}</td>
-        <td><span class="qty-signed ${quantity > 0 ? "in" : "out"}">${quantity > 0 ? `+${quantity}` : escapeHtml(quantity)}</span></td>
-        <td class="cell-num">${escapeHtml(remaining)}</td>
-        <td class="cell-muted">${escapeHtml(date)}</td>
-    </tr>`;
-
-// =========================
-// Charts
-// =========================
-
-function chartTheme() {
-    return {
-        text: cssVar("--muted"),
-        grid: cssVar("--chart-grid"),
-        surface: cssVar("--surface"),
-        bar: cssVar("--chart-bar"),
-        barActive: cssVar("--chart-bar-active"),
-        series: [cssVar("--chart-1"), cssVar("--chart-2"), cssVar("--chart-3")],
-        tooltipBg: "#03213D"
-    };
-}
-
-// The latest period is highlighted; earlier ones recede.
-const barColors = (data, theme) =>
-    data.chart.map((_, i) => (i === data.chart.length - 1 ? theme.barActive : theme.bar));
-
-function createCharts(data) {
-    if (!window.Chart) return [null, null];
-
-    const theme = chartTheme();
-
-    Chart.defaults.font.family = '"IBM Plex Sans Arabic", sans-serif';
-    Chart.defaults.font.size = 12;
-    Chart.defaults.color = theme.text;
-    // Change the duration only: replacing the whole object breaks Chart.js animations.
-    Chart.defaults.animation.duration = REDUCED_MOTION.matches ? 0 : 500;
-
-    const tooltip = {
-        rtl: true,
-        backgroundColor: theme.tooltipBg,
-        titleColor: "#C3D1DE",
-        bodyColor: "#FFFFFF",
-        titleFont: { weight: "500" },
-        bodyFont: { family: '"Readex Pro", sans-serif', size: 13, weight: "500" },
-        padding: 10,
-        cornerRadius: 10,
-        displayColors: false,
-        callbacks: { label: context => formatCurrency(context.parsed.y ?? context.parsed) }
-    };
-
-    const sales = new Chart($("salesChart"), {
-        type: "bar",
-        data: {
-            labels: data.labels,
-            datasets: [{
-                label: "الإيرادات",
-                data: data.chart,
-                backgroundColor: barColors(data, theme),
-                hoverBackgroundColor: theme.barActive,
-                borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 4, bottomRight: 4 },
-                borderSkipped: false,
-                maxBarThickness: 44,
-                categoryPercentage: .7
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false }, tooltip },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    position: "right",
-                    border: { display: false },
-                    grid: { color: theme.grid },
-                    ticks: { maxTicksLimit: 4, callback: value => formatNumber(value) }
-                },
-                x: {
-                    reverse: true,
-                    border: { display: false },
-                    grid: { display: false },
-                    ticks: { maxRotation: 0, autoSkipPadding: 10 }
-                }
-            }
-        }
-    });
-
-    const distribution = new Chart($("revenueChart"), {
-        type: "doughnut",
-        data: {
-            labels: REVENUE_SOURCES,
-            datasets: [{
-                data: data.distribution,
-                backgroundColor: theme.series,
-                borderWidth: 2,
-                borderColor: theme.surface,
-                hoverOffset: 4,
-                borderRadius: 4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: "74%",
-            plugins: {
-                legend: { display: false },
-                tooltip: { ...tooltip, callbacks: { label: context => formatCurrency(context.parsed) } }
-            }
-        }
-    });
-
-    document.querySelectorAll(".chart-container.is-loading")
-        .forEach(container => container.classList.remove("is-loading"));
-
-    return [sales, distribution];
-}
-
-function applyChartTheme() {
-    const theme = chartTheme();
-    const data = getPeriodData();
-
-    if (salesChart) {
-        salesChart.options.scales.y.grid.color = theme.grid;
-        salesChart.options.scales.y.ticks.color = theme.text;
-        salesChart.options.scales.x.ticks.color = theme.text;
-        salesChart.data.datasets[0].backgroundColor = barColors(data, theme);
-        salesChart.data.datasets[0].hoverBackgroundColor = theme.barActive;
-        salesChart.update("none");
-    }
-
-    if (revenueChart) {
-        revenueChart.data.datasets[0].backgroundColor = theme.series;
-        revenueChart.data.datasets[0].borderColor = theme.surface;
-        revenueChart.update("none");
-    }
-
-    renderRevenueLegend(data);
-}
-
-// =========================
-// Dashboard
-// =========================
-
-const periodFilter = $("periodFilter");
-let salesChart = null;
-let revenueChart = null;
-
-const selectedPeriod = () =>
-    periodFilter?.querySelector("input:checked")?.value ?? periodFilter?.value ?? "month";
-
-const getPeriodData = () => dashboardData[selectedPeriod()] ?? dashboardData.month;
-
-function renderFinancials(data) {
-    $("revenue").textContent = formatNumber(data.revenue);
-
-    for (const key of ["sales", "purchases", "expenses"]) {
-        $(key).textContent = formatCurrency(data[key]);
-    }
-
-    const net = $("netIncome");
-    if (net) net.textContent = formatCurrency(data.revenue - data.purchases - data.expenses);
-
-    const label = $("periodLabel");
-    if (label) label.textContent = data.label;
-
-    renderTrend(data);
-    renderRevenueLegend(data);
-}
-
-function renderTrend(data) {
-    const trend = $("revenueTrend");
-    if (!trend) return;
-
-    const [previous, latest] = data.chart.slice(-2);
-    const change = Math.round(((latest - previous) / previous) * 100);
-    const direction = change >= 0 ? "up" : "down";
-
-    trend.innerHTML = `
-        <span class="trend-pill ${direction}">${change >= 0 ? "+" : ""}${change}%</span>
-        <span>${escapeHtml(data.comparison)}</span>`;
-}
-
-function renderRevenueLegend(data) {
-    const legend = $("revenueLegend");
-    if (!legend) return;
-
-    const series = chartTheme().series;
-    const total = data.distribution.reduce((sum, value) => sum + value, 0);
-    const share = value => Math.round((value / total) * 100);
-
-    legend.innerHTML = REVENUE_SOURCES.map((name, i) => `
-        <li>
-            <span class="swatch" style="background: ${series[i]}"></span>
-            <span>${escapeHtml(name)}</span>
-            <span class="value">${formatCurrency(data.distribution[i])}</span>
-            <span class="share">${share(data.distribution[i])}%</span>
-        </li>`).join("");
-
-    $("donutShare").textContent = `${share(data.distribution[0])}%`;
-}
-
-function renderStatus() {
-    for (const [id, value] of Object.entries(currentStatus)) {
-        $(id).textContent = value;
-    }
-
-    // Let the rings draw in from zero on the next frame.
-    requestAnimationFrame(() => {
-        document.querySelectorAll("[data-ring]").forEach(ring => {
-            const key = ring.dataset.ring;
-            const length = ringTotals[key] ? (currentStatus[key] / ringTotals[key]) * RING_CIRCUMFERENCE : 0;
-            ring.style.strokeDasharray = `${length.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`;
-        });
-    });
-
-    document.querySelectorAll("[data-ring-caption]").forEach(caption => {
-        caption.textContent = `من أصل ${ringTotals[caption.dataset.ringCaption]}`;
-    });
-}
-
-function updateCharts(data) {
-    const theme = chartTheme();
-
-    if (salesChart) {
-        salesChart.data.labels = data.labels;
-        salesChart.data.datasets[0].data = data.chart;
-        salesChart.data.datasets[0].backgroundColor = barColors(data, theme);
-        salesChart.update();
-    }
-
-    if (revenueChart) {
-        revenueChart.data.datasets[0].data = data.distribution;
-        revenueChart.update();
-    }
-}
-
-function greetingFor(date) {
-    const hour = date.getHours();
-    if (hour < 12) return "صباح الخير";
-    if (hour < 18) return "نهارك سعيد";
-    return "مساء الخير";
-}
 
 // =========================
 // UI Controls
@@ -663,9 +306,7 @@ function madarInvoiceWhen(invoice) {
 }
 
 // business (optional): name, tagline, phone and receiptNote; the saved settings by default.
-function madarReceipt(invoice, business = typeof madarLoadSettings === "function"
-    ? madarLoadSettings().business
-    : { name: "مدار تك", tagline: "مساحة عمل وكافيه", receiptNote: "شكراً لزيارتكم" }) {
+function madarReceipt(invoice, business = madarLoadSettings().business) {
     const status = MADAR_INVOICE_STATUS[invoice.status] ?? MADAR_INVOICE_STATUS.paid;
     const lines = invoice.items.map(item => `
         <li>
@@ -677,7 +318,7 @@ function madarReceipt(invoice, business = typeof madarLoadSettings === "function
     const row = (label, value, className = "") =>
         `<div${className ? ` class="${className}"` : ""}><dt>${label}</dt><dd>${value}</dd></div>`;
 
-    const isVoid = ["cancelled", "refunded"].includes(invoice.status);
+    const isVoid = invoice.status === "cancelled";
 
     return `
         <article class="receipt-paper${isVoid ? " is-refunded" : ""}"
@@ -871,7 +512,7 @@ function bindEvents() {
         root.dataset.theme = next;
         persist("madarTheme", next);
         syncThemeToggle();
-        applyChartTheme();
+        document.dispatchEvent(new CustomEvent("madar:theme"));
     });
 
     document.addEventListener("keydown", event => {
@@ -926,14 +567,6 @@ function bindEvents() {
     window.addEventListener("scroll", followOpenMenu, { passive: true });
     window.addEventListener("resize", () => closeMenus());
 
-    periodFilter?.addEventListener("change", () => {
-        const data = getPeriodData();
-
-        renderFinancials(data);
-        updateCharts(data);
-        showToast(`تم عرض مؤشرات ${data.label}`);
-    });
-
     $("logoutBtn").addEventListener("click", madarSignOut);
 }
 
@@ -974,52 +607,14 @@ function init() {
     }
     madarUserReady.then(refreshSubscriptionIndicators);
 
-    const now = new Date();
-
-    $("currentDate").textContent = now.toLocaleDateString("ar-PS-u-nu-latn", {
+    $("currentDate").textContent = new Date().toLocaleDateString("ar-PS-u-nu-latn", {
         weekday: "long",
         year: "numeric",
         month: "long",
         day: "numeric"
     });
 
-    // Other pages only need the shared shell.
-    if (!periodFilter) {
-        window.lucide?.createIcons();
-        return;
-    }
-
-    const greeting = $("greeting");
-    if (greeting) greeting.firstChild.textContent = `${greetingFor(now)}، `;
-
-    // The browser may restore the selected period after a reload.
-    const data = getPeriodData();
-
-    renderFinancials(data);
-    renderStatus();
-
-    renderList("invoicesTable", invoices, invoiceRow,
-        { title: "لا توجد فواتير بعد", text: "ستظهر هنا أول فاتورة تصدرها من الكاشير." });
-    renderList("stockAlerts", lowStockProducts, stockAlert,
-        { title: "المخزون بخير", text: "كل الأصناف فوق الحد الأدنى." });
-    renderList("stockMovements", movements, movementRow,
-        { title: "لا توجد حركات مخزون", text: "سجّل عملية شراء أو بيع لتظهر هنا." });
-
-    // Once, after all dynamic markup is in the DOM.
     window.lucide?.createIcons();
-
-    [salesChart, revenueChart] = createCharts(data);
-
-    // Redraw the canvas text once the web fonts have arrived.
-    Promise.all([
-        document.fonts?.load('12px "IBM Plex Sans Arabic"', "أ"),
-        document.fonts?.load('13px "Readex Pro"', "1")
-    ])
-        .then(() => {
-            salesChart?.update("none");
-            revenueChart?.update("none");
-        })
-        .catch(() => {});
 }
 
 init();

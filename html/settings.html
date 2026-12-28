@@ -8,7 +8,7 @@
     <title>الإعدادات | مدار تك</title>
 
     <!-- Restores theme and sidebar state before first paint -->
-    <script src="../js/sidebar-state.js?v=20261228"></script>
+    <script src="../js/sidebar-state.js?v=20261228b"></script>
 
     <link rel="icon" type="image/png" href="../assets/images/logo/logo-icon2.png">
 
@@ -18,7 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../css/style.css?v=20261228">
+    <link rel="stylesheet" href="../css/style.css?v=20261228b">
 
     <!-- Libraries (pinned + integrity) -->
     <script defer src="https://unpkg.com/lucide@1.82.0/dist/umd/lucide.min.js"
@@ -26,13 +26,13 @@
         crossorigin="anonymous"></script>
 
     <!-- Session: checked before the page shows -->
-    <script src="../js/api.js?v=20261228"></script>
-    <script src="../js/auth.js?v=20261228"></script>
+    <script src="../js/api.js?v=20261228b"></script>
+    <script src="../js/auth.js?v=20261228b"></script>
 
     <!-- App -->
-    <script defer src="../js/catalog.js?v=20261228"></script>
-    <script defer src="../js/script.js?v=20261228"></script>
-    <script defer src="../js/settings.js?v=20261228"></script>
+    <script defer src="../js/catalog.js?v=20261228b"></script>
+    <script defer src="../js/script.js?v=20261228b"></script>
+    <script defer src="../js/settings.js?v=20261228b"></script>
 </head>
 
 <body>
@@ -80,7 +80,7 @@
                 <a href="inventory.html" class="nav-link" aria-label="المنتجات والمخزون، 5 تنبيهات">
                     <i data-lucide="package"></i>
                     <span class="nav-label">المنتجات والمخزون</span>
-                    <span class="nav-count" aria-hidden="true">5</span>
+                    <span class="nav-count" aria-hidden="true" hidden></span>
                 </a>
 
                 <a href="purchases.html" class="nav-link" aria-label="المشتريات والموردون">
@@ -160,41 +160,19 @@
                     <div class="notification-wrapper">
 
                         <button type="button" class="icon-btn notification-btn" aria-controls="notificationPanel"
-                            id="notificationBtn" aria-label="الإشعارات، 3 جديدة" aria-expanded="false">
+                            id="notificationBtn" aria-label="الإشعارات" aria-expanded="false">
                             <i data-lucide="bell"></i>
-                            <span class="notification-count" aria-hidden="true">3</span>
+                            <span class="notification-count" aria-hidden="true" hidden></span>
                         </button>
 
                         <div class="notification-panel" id="notificationPanel" hidden>
 
                             <div class="notification-head">
                                 <h4>الإشعارات</h4>
-                                <span class="badge plain">3 جديدة</span>
+                                <span class="badge plain"></span>
                             </div>
 
-                            <ul>
-                                <li class="notification-item">
-                                    <span class="n-icon danger"><i data-lucide="droplet"></i></span>
-                                    <div>
-                                        <p>المياه المعدنية قاربت على النفاد.</p>
-                                        <small>المتبقي 5 من حد أدنى 15</small>
-                                    </div>
-                                </li>
-                                <li class="notification-item">
-                                    <span class="n-icon warning"><i data-lucide="calendar-clock"></i></span>
-                                    <div>
-                                        <p>اشتراك أحد العملاء ينتهي قريباً.</p>
-                                        <small>خلال يومين</small>
-                                    </div>
-                                </li>
-                                <li class="notification-item">
-                                    <span class="n-icon warning"><i data-lucide="coffee"></i></span>
-                                    <div>
-                                        <p>مخزون الأكواب الورقية منخفض.</p>
-                                        <small>المتبقي 8 من حد أدنى 20</small>
-                                    </div>
-                                </li>
-                            </ul>
+                            <ul></ul>
 
                         </div>
                     </div>
@@ -236,12 +214,12 @@
                     <button type="button" class="chip" role="tab" id="tab-log" aria-selected="false"
                         aria-controls="panel-log" data-tab="log" tabindex="-1">
                         <i data-lucide="history"></i>
-                        سجل التعديلات
+                        سجل العمليات
                     </button>
                     <button type="button" class="chip" role="tab" id="tab-data" aria-selected="false"
                         aria-controls="panel-data" data-tab="data" tabindex="-1">
                         <i data-lucide="database"></i>
-                        البيانات
+                        النسخ الاحتياطي
                     </button>
                 </div>
 
@@ -406,66 +384,91 @@
 
                 </section>
 
-                <!-- Change log -->
+                <!-- Operations log: read-only, from the server -->
                 <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
                     <article class="card">
                         <div class="card-head">
                             <div>
-                                <h2>سجل التعديلات</h2>
-                                <p id="logLead">كل تغيير في الإعدادات، الأحدث أولاً</p>
+                                <h2>سجل العمليات</h2>
+                                <p id="logLead">من فعل ماذا ومتى، الأحدث أولاً</p>
                             </div>
                         </div>
+
+                        <form class="toolbar log-filters" id="logFilters" aria-label="تصفية السجل">
+                            <label class="field" for="logFrom">
+                                <span>من</span>
+                                <input class="input" type="date" id="logFrom">
+                            </label>
+                            <label class="field" for="logTo">
+                                <span>إلى</span>
+                                <input class="input" type="date" id="logTo">
+                            </label>
+                            <label class="field" for="logUser">
+                                <span>الموظف</span>
+                                <select class="select" id="logUser">
+                                    <option value="">كل الموظفين</option>
+                                </select>
+                            </label>
+                            <label class="field" for="logType">
+                                <span>نوع العملية</span>
+                                <select class="select" id="logType">
+                                    <option value="">كل العمليات</option>
+                                </select>
+                            </label>
+                            <button type="reset" class="btn btn-secondary">مسح التصفية</button>
+                        </form>
+
                         <div class="table-wrapper">
                             <table class="table">
                                 <thead>
                                     <tr>
-                                        <th scope="col">التاريخ</th>
-                                        <th scope="col">المستخدم</th>
-                                        <th scope="col">التعديل</th>
+                                        <th scope="col">التاريخ والوقت</th>
+                                        <th scope="col">الموظف</th>
+                                        <th scope="col">العملية</th>
+                                        <th scope="col">التفاصيل</th>
                                     </tr>
                                 </thead>
-                                <tbody id="logTableBody"></tbody>
+                                <tbody id="logTableBody">
+                                    <tr class="skeleton-row"><td colspan="4"><span class="skeleton w-80"></span></td></tr>
+                                    <tr class="skeleton-row"><td colspan="4"><span class="skeleton w-60"></span></td></tr>
+                                    <tr class="skeleton-row"><td colspan="4"><span class="skeleton w-80"></span></td></tr>
+                                </tbody>
                             </table>
                         </div>
+
+                        <button type="button" class="btn btn-secondary load-more" id="moreLog" hidden>عرض المزيد</button>
                     </article>
                 </section>
 
-                <!-- Backup and restore -->
-                <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" class="split even" hidden>
+                <!-- Backup: the data is in the database, not in this browser -->
+                <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" hidden>
 
                     <article class="card">
                         <div class="card-head">
                             <div>
                                 <h2>نسخة احتياطية</h2>
-                                <p>لما لم ينتقل إلى الخادم بعد</p>
+                                <p>خذ نسخة كل أسبوع على الأقل، واحفظها خارج هذا الجهاز</p>
                             </div>
                         </div>
                         <p class="settings-note">
-                            تشمل ما هو محفوظ في هذا المتصفح: الاشتراكات والمشتريات والمصروفات وأسعار الخطط.
-                            المنتجات والعملاء وفواتير الكافيه على الخادم، ونسختها الاحتياطية من قاعدة البيانات.
+                            كل بيانات النظام في قاعدة البيانات على الخادم، ولا شيء منها في هذا المتصفح. النسخة الكاملة شيئان:
                         </p>
-                        <p class="settings-note" id="storageUsage"></p>
-                        <button type="button" class="btn btn-primary" id="backupBtn">
-                            <i data-lucide="download"></i>
-                            تنزيل نسخة احتياطية
-                        </button>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-head">
-                            <div>
-                                <h2>استعادة نسخة</h2>
-                                <p>تحل محل كل البيانات الحالية في هذا المتصفح</p>
-                            </div>
-                        </div>
+                        <ol class="backup-steps">
+                            <li>
+                                <strong>قاعدة البيانات</strong>
+                                في MySQL Workbench: Server ثم Data Export، اختر <bdi dir="ltr">madar_pos</bdi>، وفعّل
+                                <bdi dir="ltr">Dump Stored Procedures and Functions</bdi> و<bdi dir="ltr">Dump Triggers</bdi>،
+                                ثم <bdi dir="ltr">Export to Self-Contained File</bdi> و<bdi dir="ltr">Start Export</bdi>.
+                            </li>
+                            <li>
+                                <strong>صور المنتجات</strong>
+                                انسخ المجلد <bdi dir="ltr">assets/images/Products/uploads</bdi> من مجلد المشروع.
+                            </li>
+                        </ol>
                         <p class="settings-note">
-                            اختر ملف نسخة احتياطية نزّلته من هنا. نزّل نسخة من بياناتك الحالية أولاً إن كنت قد تحتاجها.
+                            ملف النسخة فيه بيانات العملاء وبطاقات الإنترنت، فاحفظه في مكان لا يصل إليه غيرك.
+                            للاستعادة: Server ثم Data Import في Workbench.
                         </p>
-                        <label class="btn btn-secondary file-btn" for="restoreFile">
-                            <i data-lucide="upload"></i>
-                            اختيار ملف للاستعادة
-                            <input type="file" id="restoreFile" accept=".json,application/json" class="sr-only">
-                        </label>
                     </article>
 
                 </section>

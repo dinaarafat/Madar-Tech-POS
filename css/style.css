@@ -2132,6 +2132,7 @@ a.notification-item:focus-visible {
 
 .page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-5);
     max-width: 1480px;
     margin-inline: auto;
@@ -2425,6 +2426,8 @@ fieldset.segmented {
 }
 
 .dot.navy    { background: var(--chart-bar-active); }
+.dot.subscriptions { background: var(--chart-1); }
+.dot.cafe    { background: var(--chart-2); }
 .dot.info    { background: var(--info-mark); }
 .dot.danger  { background: var(--danger-mark); }
 .dot.hollow  { background: transparent; border: 2px solid var(--text); }
@@ -2492,6 +2495,37 @@ fieldset.segmented {
 
 .split.even {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* One part left for this role: it takes the whole row */
+.split:not(:has(> :not([hidden]) ~ :not([hidden]))) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* ----- Dashboard: the parts of the user's role ----- */
+
+.status-grid:has(> [hidden]) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: inherit;
+}
+
+.dashboard[aria-busy] .hero-figure {
+    opacity: .45;
+}
+
+.chart-note {
+    margin-top: var(--sp-2);
+    font-size: var(--fs-xs);
+    color: var(--muted-2);
+}
+
+#dashboardError .btn {
+    margin-top: var(--sp-4);
 }
 
 /* ----- Revenue sources (doughnut + legend) ----- */
@@ -2575,7 +2609,7 @@ fieldset.segmented {
 
 .actions-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
     gap: var(--sp-3);
 }
 
@@ -3809,38 +3843,107 @@ fieldset.segmented {
     display: none;
 }
 
-/* ----- Revenue: the total, then a bar per week (or day) ----- */
+/* ----- The reports to choose from, then the chosen one ----- */
 
-.revenue-total {
+.report-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: var(--sp-3);
+}
+
+.report-picker .export-card[aria-pressed="true"] {
+    border-color: var(--text);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.report,
+.report-sections {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-5);
+}
+
+/* The hidden bar tips reach past the edge of a narrow screen */
+.report {
+    overflow-x: clip;
+}
+
+.report[aria-busy] .report-totals,
+.report[aria-busy] .report-chart,
+.report[aria-busy] .report-sections {
+    opacity: .45;
+}
+
+.report-print-head {
+    display: none;
+}
+
+.report-head {
+    flex-wrap: wrap;
+}
+
+.report-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    gap: var(--sp-2);
+}
+
+.report-totals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
     gap: var(--sp-3);
-    margin-bottom: var(--sp-6);
 }
 
-.revenue-total b {
+.report-totals .kpi {
+    align-content: start;
+}
+
+.report-totals .kpi.is-first {
+    border-color: var(--line-strong);
+    background: var(--surface);
+}
+
+.report-section h3 {
+    font-size: var(--fs-lg);
+}
+
+.report-count {
     font-family: var(--font-display);
-    font-size: clamp(36px, 4vw, 48px);
-    font-weight: 500;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    color: var(--muted);
 }
 
-/* The revenue card is as tall as the summary beside it; the plot fills it */
-.split.is-stretch {
-    align-items: stretch;
+.report-empty {
+    color: var(--muted);
 }
 
-.revenue-card {
-    display: flex;
-    flex-direction: column;
+.report-retry {
+    text-align: center;
 }
 
-.revenue-card .bar-chart {
-    flex: 1;
-    min-height: 260px;
+.report-table .cell-text {
+    min-width: 90px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.report-table .cell-date {
+    white-space: nowrap;
+}
+
+.report-table .is-void td {
+    color: var(--muted);
+}
+
+.report-table .is-void .cell-num {
+    text-decoration: line-through;
+}
+
+.report-chart {
+    min-height: 240px;
+    margin-top: var(--sp-6);
 }
 
 .bar-chart {
@@ -3950,149 +4053,7 @@ fieldset.segmented {
     visibility: visible;
 }
 
-/* ----- Financial summary ----- */
-
-.summary-table {
-    min-width: 0;
-    width: 100%;
-}
-
-.summary-table th,
-.summary-table td {
-    padding-inline: 0;
-}
-
-.summary-table tbody th {
-    font-weight: 500;
-    text-align: start;
-    color: var(--text-2);
-}
-
-.summary-table tbody th a {
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--line-strong);
-    text-underline-offset: 4px;
-}
-
-.summary-table tbody th a:hover {
-    text-decoration-color: currentColor;
-}
-
-.summary-table td {
-    text-align: end;
-}
-
-.summary-table tfoot th {
-    font-family: var(--font-display);
-    font-weight: 500;
-    text-align: start;
-    color: var(--text);
-}
-
-.summary-table tfoot td {
-    font-family: var(--font-display);
-    font-size: var(--fs-lg);
-}
-
-[data-theme="dark"] .summary-table tfoot td.is-positive {
-    color: var(--accent);
-}
-
-.summary-table tfoot td.is-negative {
-    color: var(--danger);
-}
-
-.sub-head {
-    margin: var(--sp-6) 0 var(--sp-4);
-    font-family: var(--font-body);
-    font-size: var(--fs-md);
-    font-weight: 600;
-    color: var(--text);
-}
-
-.spend-share {
-    font-size: var(--fs-xs);
-    color: var(--muted);
-    text-align: end;
-}
-
-/* ----- Best sellers: a ranked list ----- */
-
-.rank-list {
-    display: grid;
-    list-style: none;
-    counter-reset: rank;
-}
-
-.rank-item {
-    display: grid;
-    grid-template-columns: 28px 40px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-3) 0;
-    border-bottom: 1px solid var(--line-soft);
-    counter-increment: rank;
-}
-
-.rank-item:last-child {
-    border-bottom: 0;
-}
-
-.rank-item::before {
-    content: counter(rank);
-    font-family: var(--font-display);
-    font-size: var(--fs-sm);
-    font-weight: 500;
-    color: var(--muted-2);
-    text-align: center;
-}
-
-.rank-item:first-child::before {
-    color: var(--text);
-    font-weight: 600;
-}
-
-.rank-item img,
-.rank-item .thumb {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-sm);
-    object-fit: cover;
-}
-
-.rank-item strong {
-    display: block;
-    font-weight: 600;
-    color: var(--text);
-}
-
-.rank-item small {
-    font-size: var(--fs-xs);
-    color: var(--muted);
-}
-
-.rank-qty {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-align: end;
-    white-space: nowrap;
-}
-
-.rank-qty small {
-    display: block;
-    font-family: var(--font-body);
-    font-weight: 400;
-}
-
 /* ----- Export cards ----- */
-
-.export-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-    gap: var(--sp-3);
-}
 
 .export-card {
     display: grid;
@@ -4135,18 +4096,9 @@ fieldset.segmented {
     color: var(--muted);
 }
 
-.export-card .export-count {
-    margin-top: 2px;
-    color: var(--muted-2);
-}
-
 @media (max-width: 560px) {
     .bar-chart {
         gap: var(--sp-1);
-    }
-
-    .revenue-card .bar-chart {
-        min-height: 220px;
     }
 
     .page-actions:has(.period-picker) {
@@ -4159,7 +4111,21 @@ fieldset.segmented {
         width: 100%;
     }
 
-    .page-actions:has(.period-picker) .btn {
+    .report-picker {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .report-picker .export-card {
+        grid-template-columns: auto minmax(0, 1fr);
+        padding: var(--sp-3);
+    }
+
+    .report-picker small {
+        display: none;
+    }
+
+    .report-actions,
+    .report-actions .btn {
         width: 100%;
         justify-content: center;
     }
@@ -4175,6 +4141,37 @@ fieldset.segmented {
 
 .settings-tabs {
     margin-bottom: calc(var(--sp-1) * -1);
+}
+
+.log-filters {
+    align-items: flex-end;
+}
+
+.log-filters .field {
+    flex: 1 1 150px;
+}
+
+.log-filters .field .select {
+    width: 100%;
+}
+
+.log-details {
+    min-width: 220px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.backup-steps {
+    display: grid;
+    gap: var(--sp-4);
+    margin: var(--sp-4) 0;
+    padding-inline-start: var(--sp-5);
+    color: var(--text-2);
+}
+
+.backup-steps strong {
+    display: block;
+    color: var(--text);
 }
 
 .settings-note {
@@ -4300,16 +4297,6 @@ fieldset.segmented {
 
 .role-no {
     color: var(--line-strong);
-}
-
-.file-btn {
-    position: relative;
-    cursor: pointer;
-}
-
-.file-btn:has(input:focus-visible) {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
 }
 
 /* =========================
@@ -4704,7 +4691,7 @@ fieldset.segmented {
     }
 
     .hero-kpis {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
         padding: var(--sp-6) 0 0;
         border-inline-start: 0;
         border-top: 1px solid var(--line);
@@ -4806,6 +4793,10 @@ fieldset.segmented {
 
     .hero-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kpi.is-net:nth-child(odd) {
+        grid-column: 1 / -1;
     }
 }
 
@@ -4953,6 +4944,87 @@ fieldset.segmented {
         break-inside: avoid;
     }
 
+    /* A report: its own heading, and every row of every table */
+    .reports-page > :not(.report),
+    .report-actions,
+    #reportNote,
+    .report .load-more,
+    .report .bar-tip {
+        display: none !important;
+    }
+
+    .reports-page {
+        page: report;
+        max-width: none;
+        padding: 0;
+    }
+
+    .report,
+    .report-sections {
+        display: block;
+    }
+
+    .report-print-head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4mm;
+        padding-bottom: 2mm;
+        border-bottom: 1px solid #999;
+    }
+
+    .report .card {
+        margin-bottom: 5mm;
+        padding: 0;
+        border: 0;
+        background: none;
+        break-inside: auto;
+    }
+
+    .report .card-head {
+        break-after: avoid;
+        margin-bottom: 2mm;
+    }
+
+    .report .table-wrapper {
+        overflow: visible;
+        margin: 0;
+        padding: 0;
+    }
+
+    .report-table {
+        min-width: 0;
+        font-size: 8.5pt;
+    }
+
+    .report-table thead {
+        display: table-header-group;
+    }
+
+    .report-table tr {
+        break-inside: avoid;
+    }
+
+    .report-table th,
+    .report-table td {
+        padding: 1mm 1.5mm !important;
+    }
+
+    .report-table .cell-text {
+        min-width: 0;
+    }
+
+    .report-chart {
+        height: 60mm;
+        min-height: 0;
+        break-inside: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    body:has(.reports-page) {
+        background: #fff;
+    }
+
     /* "طباعة البطاقة": only the member card in the open dialog */
     body.is-printing-card > :not(.modal-overlay.show) {
         display: none !important;
@@ -5025,6 +5097,11 @@ fieldset.segmented {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
+}
+
+@page report {
+    size: A4 landscape;
+    margin: 10mm;
 }
 
 @page receipt {

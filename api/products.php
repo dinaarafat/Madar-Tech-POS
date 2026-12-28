@@ -106,9 +106,7 @@ function list_alerts(): never
     require_permission('inventory.read');
 
     $rows = db_query(
-        PRODUCT_SQL . ' WHERE p.is_active = TRUE AND ' . TRACKED_SQL . '
-           AND (s.quantity_on_hand = 0 OR s.quantity_on_hand <= p.reorder_level)
-         ORDER BY s.quantity_on_hand, p.id'
+        PRODUCT_SQL . ' WHERE ' . STOCK_ALERT_SQL . ' ORDER BY s.quantity_on_hand, p.id'
     )->fetchAll();
 
     send_ok(array_map(product_view(...), $rows));

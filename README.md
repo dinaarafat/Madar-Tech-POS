@@ -6,18 +6,19 @@ Madar Tech POS & Inventory is an Arabic, right-to-left point-of-sale and busines
 
 ## Implemented Features
 
-- **Dashboard:** View sample sales and revenue figures, filter dashboard data by day, week, or month, and review charts, recent invoices, stock alerts, and inventory movements.
+- **Dashboard:** Each role sees the figures of its own work for the day, week, or month: revenue, purchases, expenses, subscriptions, stock alerts, and recent invoices.
 - **Cashier:** Add subscription, product, or service line items; calculate invoice totals; select a payment method; and print the invoice.
 - **Customers:** Add customer names and phone numbers to the customer table.
 - **Subscriptions:** Add subscription details and calculate the subscription total and end date.
 - **Inventory:** Add products and record inventory movements.
 - **Purchases and suppliers:** Record purchases and add supplier details.
 - **Expenses:** Record expenses with a category, amount, and date.
-- **Invoices, reports, and settings:** View the corresponding invoice, report, and configuration screens and their tables and forms.
+- **Reports:** Eight reports for any period, on screen, in Excel, and printed or saved as PDF.
+- **Invoices and settings:** Review invoices; manage the business details, prices, payment accounts, and users; and read the operations log.
 - **Navigation:** Use the responsive sidebar across screens. Its collapsed desktop state and mobile drawer state are saved in LocalStorage.
 - **Notifications:** Open and dismiss the notifications panel.
 
-Form submissions add entries to their corresponding on-screen tables. Dashboard charts and sample records use in-project demonstration data.
+All data is stored in MySQL through the PHP API in `api/`.
 
 ## Technologies
 

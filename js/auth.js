@@ -7,7 +7,7 @@
 
 // Each screen opens with any one of its permissions.
 const MADAR_SCREENS = {
-    index: { label: "لوحة التحكم", path: "index.html", permissions: ["reports.revenue"] },
+    index: { label: "لوحة التحكم", path: "index.html", permissions: ["reports.revenue", "invoices.cafe.read", "invoices.subscription.read", "purchases.read"] },
     pos: { label: "الكاشير", path: "html/pos.html", permissions: ["pos.sell"] },
     customers: { label: "العملاء", path: "html/customers.html", permissions: ["customers.manage"] },
     subscriptions: { label: "الاشتراكات", path: "html/subscriptions.html", permissions: ["subscriptions.read"] },
@@ -15,7 +15,10 @@ const MADAR_SCREENS = {
     purchases: { label: "المشتريات", path: "html/purchases.html", permissions: ["purchases.read"] },
     expenses: { label: "المصروفات", path: "html/expenses.html", permissions: ["expenses.read"] },
     invoices: { label: "الفواتير", path: "html/invoices.html", permissions: ["invoices.cafe.read", "invoices.subscription.read"] },
-    reports: { label: "التقارير", path: "html/reports.html", permissions: ["reports.revenue"] },
+    reports: { label: "التقارير", path: "html/reports.html", permissions: [
+        "reports.sales", "reports.revenue", "reports.subscriptions", "reports.payments",
+        "reports.purchases", "reports.expenses", "reports.inventory", "reports.employee_operations"
+    ] },
     settings: { label: "الإعدادات", path: "html/settings.html", permissions: ["settings.manage"] }
 };
 

@@ -1,515 +1,458 @@
 "use strict";
 
-// Reports screen: revenue, money in and out, best sellers, payment methods
-// and CSV exports for a chosen period. Reads everything other screens save.
-// Depends on catalog.js (madarLoadInvoices, madarLoadCustomers,
-// madarLoadPurchases, madarLoadSuppliers, madarLoadExpenses, madarLoadStock,
-// MADAR_CATALOG, MADAR_CATEGORY_TITLES, MADAR_EXPENSE_CATEGORIES,
-// MADAR_INVOICE_STATUS, MADAR_PURCHASE_STATUS, madarPlanById, madarToIso,
-// madarToDate, madarAddDays, madarDisplayDate, madarIsoInMonth) and
-// script.js ($, showToast, emptyState, escapeHtml, formatCurrency).
+// Reports screen, on api/reports.php. Every report arrives in one shape
+// (totals and sections with typed columns), and the screen, the Excel file and
+// the printed page are made from it.
+// Depends on auth.js (madarCan, madarUserReady), catalog.js (dates,
+// madarFetchSettings, madarLoadSettings), excel.js and script.js ($, showToast,
+// emptyState, statusBadge, escapeHtml, formatCurrency, formatNumber).
 
 (() => {
+
+    const REPORTS = [
+        { key: "sales", permission: "reports.sales", title: "المبيعات", note: "الفواتير والأصناف والخصومات", icon: "receipt" },
+        { key: "revenue", permission: "reports.revenue", title: "الإيرادات", note: "المصادر والأيام والصافي", icon: "trending-up" },
+        { key: "subscriptions", permission: "reports.subscriptions", title: "الاشتراكات", note: "الجديد والتجديد حسب الخطة", icon: "credit-card" },
+        { key: "payments", permission: "reports.payments", title: "المدفوعات", note: "حسب وسيلة الدفع", icon: "wallet" },
+        { key: "purchases", permission: "reports.purchases", title: "المشتريات", note: "حسب المورد والصنف", icon: "truck" },
+        { key: "expenses", permission: "reports.expenses", title: "المصروفات", note: "حسب التصنيف", icon: "wallet-cards" },
+        { key: "stock", permission: "reports.inventory", title: "حركة المخزون", note: "رصيد كل صنف وحركاته", icon: "package" },
+        { key: "staff", permission: "reports.employee_operations", title: "عمليات الموظفين", note: "من نفّذ كل عملية ومتى", icon: "user-round-check" }
+    ];
 
     const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول",
         "تشرين الأول", "تشرين الثاني", "كانون الأول"];
     const WEEKDAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
-    const money = value => formatCurrency(Math.round(value * 100) / 100);
-    const today = () => madarToIso(new Date());
-    const sumBy = (list, key) => list.reduce((total, item) => total + (Number(item[key]) || 0), 0);
+    const STATUS_TONES = {
+        "مدفوعة": "success", "فعّال": "success", "محسوب": "success",
+        "آجلة": "warning", "ينتهي قريباً": "warning",
+        "ملغاة": "danger", "ملغى": "danger", "لاغٍ": "danger"
+    };
+    const isVoid = status => STATUS_TONES[status] === "danger";
 
-    let range = null;   // { from, to, label }
-    let data = null;    // everything in the range, built by collect()
+    const SCREEN_ROWS = 200;    // The rest with "عرض الكل", and always on paper and in Excel.
+    const MAX_DAYS = 366;
+
+    let reports = [];           // Those the user may open.
+    let chosen = null;          // One of them.
+    let range = null;           // {from, to, label}
+    let data = null;            // The report on screen.
+    let turn = 0;
+
+    const today = () => madarToIso(new Date());
+    const daysIn = ({ from, to }) => madarDaysBetween(from, to) + 1;
+    const periodText = ({ from, to }) => (from === to
+        ? madarDisplayDate(from)
+        : `من ${madarDisplayDate(from)} إلى ${madarDisplayDate(to)}`);
+
+    // The minus sign stays before the number inside Arabic text.
+    const signed = (value, format) => (value < 0 ? `\u200E−${format(-value)}` : format(value));
 
     // ========================================
-    // Periods
+    // Period
     // ========================================
 
     function presetRange(period) {
         const now = new Date();
-
-        if (period === "week") {
-            // The week starts on Saturday, as on the dashboard.
-            const from = madarAddDays(today(), -((now.getDay() + 1) % 7));
-            return { from, to: today(), label: `هذا الأسبوع، منذ السبت ${madarDisplayDate(from)}` };
-        }
-        if (period === "last-month") {
-            const from = madarIsoInMonth(1, 1);
-            const to = madarIsoInMonth(1, 31);
-            const month = madarToDate(from).getMonth();
-            return { from, to, label: `${MONTHS[month]} ${from.slice(0, 4)}` };
-        }
-        return { from: madarIsoInMonth(0, 1), to: today(), label: `${MONTHS[now.getMonth()]} ${now.getFullYear()}` };
-    }
-
-    const inRange = (iso, r = range) => iso >= r.from && iso <= r.to;
-    const days = r => Math.round((madarToDate(r.to) - madarToDate(r.from)) / 86400000) + 1;
-
-    // The same number of days just before the range, for the comparison.
-    function previousRange(r) {
-        const length = days(r);
-        return { from: madarAddDays(r.from, -length), to: madarAddDays(r.from, -1) };
-    }
-
-    // ========================================
-    // Revenue: one record per sale, from paid invoices plus the customers'
-    // records that never became an invoice here (older renewals, say).
-    // ========================================
-
-    const catalogItem = id => MADAR_CATALOG.find(item => item.id === id);
-
-    function categoryOf(line) {
-        const item = catalogItem(line.id) ?? MADAR_CATALOG.find(entry => entry.name === line.name);
-        if (!item) return "أخرى";
-        return MADAR_CATEGORY_TITLES[item.category] ?? "أخرى";
-    }
-
-    function allSales() {
-        const invoices = madarLoadInvoices();
-        const numbers = new Set(invoices.map(invoice => invoice.number));
-
-        const sales = invoices
-            .filter(invoice => invoice.status === "paid" && invoice.createdAt)
-            .map(invoice => {
-                const lines = invoice.items.map(item => ({
-                    id: item.id,
-                    name: item.name,
-                    quantity: Number(item.quantity) || 0,
-                    amount: (Number(item.price) || 0) * (Number(item.quantity) || 0)
-                }));
-                // Spread the discount over the lines so the sources add up to the total.
-                const gross = sumBy(lines, "amount");
-                if (gross && invoice.total !== gross) {
-                    lines.forEach(line => { line.amount = line.amount * invoice.total / gross; });
-                }
-                return {
-                    number: invoice.number,
-                    date: madarToIso(new Date(invoice.createdAt)),
-                    customer: invoice.customer || "عميل نقدي",
-                    payment: invoice.payment,
-                    total: invoice.total,
-                    cashier: invoice.cashier || "مدير النظام",
-                    lines
-                };
-            });
-
-        for (const customer of madarLoadCustomers()) {
-            for (const entry of customer.history) {
-                if (!["subscription", "purchase"].includes(entry.type) || numbers.has(entry.invoice)) continue;
-
-                const lines = entry.type === "subscription"
-                    ? [{ id: entry.planId, name: madarPlanById(entry.planId)?.name ?? "اشتراك", quantity: 1, amount: entry.amount }]
-                    : (entry.items ?? []).map(({ id, qty }) => ({
-                        id,
-                        name: catalogItem(id)?.name ?? id,
-                        quantity: qty,
-                        amount: (catalogItem(id)?.price ?? 0) * qty
-                    }));
-
-                sales.push({
-                    number: entry.invoice || "—",
-                    date: entry.date,
-                    customer: customer.name,
-                    payment: entry.payment || "نقداً",
-                    total: entry.amount,
-                    cashier: "مدير النظام",
-                    lines
-                });
+        const name = date => `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+        switch (period) {
+            case "today":
+                return { from: today(), to: today(), label: `اليوم، ${WEEKDAYS[now.getDay()]} ${madarDisplayDate(today())}` };
+            case "week": {
+                // From Saturday, as on the dashboard.
+                const from = madarAddDays(today(), -((now.getDay() + 1) % 7));
+                return { from, to: today(), label: `هذا الأسبوع، منذ السبت ${madarDisplayDate(from)}` };
             }
-        }
-
-        return sales;
-    }
-
-    function collect() {
-        const sales = allSales();
-        const previous = previousRange(range);
-        const { movements } = madarLoadStock();
-
-        return {
-            sales: sales.filter(sale => inRange(sale.date)),
-            previousRevenue: sumBy(sales.filter(sale => inRange(sale.date, previous)), "total"),
-            invoices: madarLoadInvoices().filter(invoice => invoice.createdAt && inRange(madarToIso(new Date(invoice.createdAt)))),
-            purchases: madarLoadPurchases().filter(purchase => inRange(purchase.date)),
-            expenses: madarLoadExpenses().filter(expense => inRange(expense.date)),
-            movements: movements.filter(movement => inRange(movement.date)),
-            subscriptions: madarLoadCustomers().flatMap(customer => customer.history
-                .filter(entry => entry.type === "subscription" && inRange(entry.date))
-                .map(entry => ({ ...entry, customer: customer.name })))
-        };
-    }
-
-    // ========================================
-    // Revenue chart: a bar per day up to 10 days, otherwise per 7 days
-    // ========================================
-
-    function buckets() {
-        const length = days(range);
-        const list = [];
-
-        if (length <= 10) {
-            for (let i = 0; i < length; i++) {
-                const iso = madarAddDays(range.from, i);
-                list.push({ from: iso, to: iso, label: WEEKDAYS[madarToDate(iso).getDay()] });
+            case "last-month": {
+                const from = madarIsoInMonth(1, 1);
+                return { from, to: madarIsoInMonth(1, 31), label: name(madarToDate(from)) };
             }
-        } else {
-            for (let start = range.from, n = 1; start <= range.to; start = madarAddDays(start, 7), n++) {
-                const end = madarAddDays(start, 6) > range.to ? range.to : madarAddDays(start, 6);
-                list.push({
-                    from: start,
-                    to: end,
-                    label: `${madarToDate(start).getDate()}–${madarToDate(end).getDate()}`
-                });
-            }
+            default:
+                return { from: madarIsoInMonth(0, 1), to: today(), label: name(now) };
         }
-
-        return list.map(bucket => {
-            const sales = data.sales.filter(sale => sale.date >= bucket.from && sale.date <= bucket.to);
-            return { ...bucket, total: sumBy(sales, "total"), count: sales.length };
-        });
     }
 
-    function renderRevenue() {
-        const total = sumBy(data.sales, "total");
-        const list = buckets();
-        const max = Math.max(...list.map(bucket => bucket.total), 1);
-        const daily = days(range) <= 10;
-        const now = today();
-
-        $("revenueTotal").textContent = money(total);
-        $("revenueLead").textContent = daily ? "حسب اليوم" : "حسب الأسبوع، من اليوم الأول في الفترة";
-
-        const delta = $("revenueDelta");
-        if (data.previousRevenue) {
-            const change = Math.round((total - data.previousRevenue) / data.previousRevenue * 100);
-            delta.className = `trend-pill ${change >= 0 ? "up" : "down"}`;
-            delta.textContent = change === 0 ? "0%" : `${change > 0 ? "+" : "−"}${Math.abs(change)}%`;
-            delta.title = `مقابل ${money(data.previousRevenue)} في ${days(range)} يوماً قبلها`;
-            delta.setAttribute("aria-label", change === 0 ? "مثل الفترة السابقة بنفس الطول" : `${change > 0 ? "أعلى" : "أقل"} ${Math.abs(change)}% من الفترة السابقة بنفس الطول`);
-        } else {
-            delta.className = "delta";
-            delta.textContent = "";
-        }
-
-        if (!total) {
-            $("revenueChart").innerHTML = emptyState("لا إيرادات في هذه الفترة", "اختر فترة أخرى، أو أصدر فاتورة من الكاشير.");
+    function choosePeriod(period) {
+        const isCustom = period === "custom";
+        $("rangeForm").hidden = !isCustom;
+        if (isCustom) {
+            $("rangeFrom").value = range.from;
+            $("rangeTo").value = range.to;
+            $("rangeFrom").max = $("rangeTo").max = today();
+            $("rangeFrom").focus();
             return;
         }
+        range = presetRange(period);
+        load();
+    }
 
-        // The bucket holding today, or the last one, is the highlighted bar.
-        const current = list.findIndex(bucket => now >= bucket.from && now <= bucket.to);
-        const highlight = current >= 0 ? current : list.length - 1;
+    function submitRange(event) {
+        event.preventDefault();
+        const from = $("rangeFrom").value;
+        const to = $("rangeTo").value;
+        if (!from || !to) return showToast("اختر تاريخ البداية والنهاية.", "error");
+        if (from > to) return showToast("تاريخ البداية بعد تاريخ النهاية.", "error");
+        if (daysIn({ from, to }) > MAX_DAYS) return showToast("اختر فترة لا تزيد على سنة.", "error");
+        range = { from, to, label: periodText({ from, to }) };
+        load();
+    }
 
-        $("revenueChart").innerHTML = list.map((bucket, index) => {
-            const when = bucket.from === bucket.to
-                ? madarDisplayDate(bucket.from)
-                : `${madarDisplayDate(bucket.from)} – ${madarDisplayDate(bucket.to)}`;
-            const height = (bucket.total / max * 100).toFixed(1);
+    // ========================================
+    // Loading
+    // ========================================
+
+    const fetchReport = (key, action = "view") =>
+        madarApi(`reports.php?${new URLSearchParams({ action, report: key, from: range.from, to: range.to })}`, { quiet: true });
+
+    async function load() {
+        const current = ++turn;
+        $("report").setAttribute("aria-busy", "true");
+        $("periodLabel").textContent = range.label;
+        $("reportTitle").textContent = `تقرير ${chosen.title}`;
+        $("printPeriod").textContent = periodText(range);
+        $("reportActions").hidden = true;
+
+        let error = null;
+        let reply = null;
+        try {
+            reply = await fetchReport(chosen.key);
+        } catch (failure) {
+            error = failure;
+        }
+        if (current !== turn) return;   // Another report or period was chosen meanwhile.
+
+        $("report").removeAttribute("aria-busy");
+        data = reply;
+        if (error) renderError(error);
+        else render();
+    }
+
+    function renderError(error) {
+        $("reportNote").textContent = "";
+        $("reportTotals").innerHTML = "";
+        $("reportChart").hidden = true;
+        $("reportSections").innerHTML = `
+            <section class="card">
+                ${emptyState("تعذّر تحميل التقرير", error.message)}
+                <p class="report-retry"><button type="button" class="btn btn-secondary" data-retry>إعادة المحاولة</button></p>
+            </section>`;
+        window.lucide?.createIcons();
+    }
+
+    // ========================================
+    // On screen
+    // ========================================
+
+    function renderPicker() {
+        $("reportPicker").innerHTML = reports.map(({ key, title, note, icon }) => `
+            <button type="button" class="export-card" data-report="${key}">
+                <span class="cat-icon" aria-hidden="true"><i data-lucide="${icon}"></i></span>
+                <span>
+                    <strong>${title}</strong>
+                    <small>${note}</small>
+                </span>
+            </button>`).join("");
+        window.lucide?.createIcons();
+    }
+
+    function choose(key) {
+        chosen = reports.find(report => report.key === key) ?? reports[0];
+        document.querySelectorAll("[data-report]").forEach(card => {
+            card.setAttribute("aria-pressed", String(card.dataset.report === chosen.key));
+        });
+        history.replaceState(null, "", `#${chosen.key}`);
+        load();
+    }
+
+    function display(value, type) {
+        if (value === null || value === "") return '<span class="cell-muted">—</span>';
+        switch (type) {
+            case "money": return signed(value, formatCurrency);
+            case "number": return signed(value, formatNumber);
+            case "percent": return `${formatNumber(value)}%`;
+            case "date": return `<bdi>${madarDisplayDate(value)}</bdi>`;
+            case "time": return `<bdi>${madarDisplayDate(value.slice(0, 10))} · ${value.slice(11)}</bdi>`;
+            case "status": return statusBadge(STATUS_TONES[value] ?? "", value);
+            default: return escapeHtml(value);
+        }
+    }
+
+    const CELL_CLASSES = { money: "cell-num", number: "cell-num", percent: "cell-num", date: "cell-date", time: "cell-date" };
+
+    const rowHtml = (row, columns, statusAt) => `
+        <tr${statusAt >= 0 && isVoid(row[statusAt]) ? ' class="is-void"' : ""}>
+            ${row.map((value, index) => `<td class="${CELL_CLASSES[columns[index].type] ?? "cell-text"}">${display(value, columns[index].type)}</td>`).join("")}
+        </tr>`;
+
+    // limit: how many rows to write; the button under the table shows the rest.
+    function tableHtml({ columns, rows }, limit) {
+        const statusAt = columns.findIndex(({ type }) => type === "status");
+        return `
+            <table class="table report-table">
+                <thead>
+                    <tr>${columns.map(({ title, type }) => `<th scope="col"${CELL_CLASSES[type] === "cell-num" ? ' class="cell-num"' : ""}>${escapeHtml(title)}</th>`).join("")}</tr>
+                </thead>
+                <tbody>${rows.slice(0, limit).map(row => rowHtml(row, columns, statusAt)).join("")}</tbody>
+            </table>`;
+    }
+
+    function sectionHtml(section, index) {
+        const { title, note, rows } = section;
+        const isLong = rows.length > SCREEN_ROWS;
+        return `
+            <section class="card report-section">
+                <div class="card-head">
+                    <div>
+                        <h3>${escapeHtml(title)}${rows.length ? ` <span class="report-count">${formatNumber(rows.length)}</span>` : ""}</h3>
+                        ${note ? `<p>${escapeHtml(note)}</p>` : ""}
+                    </div>
+                </div>
+                ${rows.length
+                    ? `<div class="table-wrapper" data-section="${index}">${tableHtml(section, SCREEN_ROWS)}</div>
+                       ${isLong ? `<button type="button" class="btn btn-secondary load-more" data-all="${index}">عرض الكل (${formatNumber(rows.length)})</button>` : ""}`
+                    : '<p class="report-empty">لا شيء في هذه الفترة.</p>'}
+            </section>`;
+    }
+
+    function showAllRows(index) {
+        document.querySelector(`[data-section="${index}"]`).innerHTML = tableHtml(data.sections[index]);
+        document.querySelector(`[data-all="${index}"]`)?.remove();
+    }
+
+    function render() {
+        $("reportNote").textContent = periodText(range);
+        $("reportActions").hidden = !madarCan("reports.export");
+        $("excelAllBtn").hidden = reports.length < 2;
+
+        $("reportTotals").innerHTML = data.totals.map(({ label, value, type, note }, index) => `
+            <div class="kpi${index === 0 ? " is-first" : ""}">
+                <dt>${escapeHtml(label)}</dt>
+                <dd>${display(value, type)}</dd>
+                <small>${escapeHtml(index === 0 && data.previous !== undefined ? comparison(value, data.previous) : note)}</small>
+            </div>`).join("");
+
+        renderChart();
+        $("reportSections").innerHTML = data.sections.map(sectionHtml).join("");
+        window.lucide?.createIcons();
+    }
+
+    // With the same number of days just before.
+    function comparison(value, previous) {
+        const before = daysIn(range) === 1 ? "اليوم الذي قبله" : `${madarDaysWord(daysIn(range))} قبلها`;
+        if (!previous) return `لا إيرادات في ${before}`;
+        const change = Math.round((value - previous) / previous * 100);
+        const same = `${formatCurrency(previous)} في ${before}`;
+        return change === 0 ? `مثل ${same}` : `${change > 0 ? "أعلى" : "أقل"} ${formatNumber(Math.abs(change))}% من ${same}`;
+    }
+
+    // ----- Revenue over the period: by day, by seven days or by month -----
+
+    function buckets() {
+        const length = daysIn(range);
+        const step = length <= 10 ? "day" : length <= 92 ? "week" : "month";
+        const list = [];
+
+        for (let from = range.from; from <= range.to;) {
+            const start = madarToDate(from);
+            let to = from;
+            if (step === "week") to = madarAddDays(from, 6);
+            if (step === "month") to = madarToIso(new Date(start.getFullYear(), start.getMonth() + 1, 0));
+            if (to > range.to) to = range.to;
+            const label = step === "day" ? WEEKDAYS[start.getDay()]
+                : step === "month" ? MONTHS[start.getMonth()]
+                    : `${start.getDate()}/${start.getMonth() + 1}`;
+            list.push({ from, to, label, amount: 0 });
+            from = madarAddDays(to, 1);
+        }
+        data.chart.forEach(({ date, amount }) => {
+            const bucket = list.find(({ from, to }) => date >= from && date <= to);
+            if (bucket) bucket.amount += amount;
+        });
+        return list;
+    }
+
+    function renderChart() {
+        const chart = $("reportChart");
+        const list = data.chart ? buckets() : [];
+        const max = Math.max(...list.map(({ amount }) => amount), 0);
+        // One bar, or none, says nothing the total does not.
+        chart.hidden = list.length < 2 || !max;
+        if (chart.hidden) return;
+
+        const current = list.findIndex(({ from, to }) => today() >= from && today() <= to);
+        chart.innerHTML = list.map(({ from, to, label, amount }, index) => {
+            const when = from === to ? madarDisplayDate(from) : `${madarDisplayDate(from)} – ${madarDisplayDate(to)}`;
             return `
-                <div class="bar-col${index === highlight ? " is-current" : ""}" role="listitem" tabindex="0"
-                    aria-label="${when}: ${money(bucket.total)}، ${bucket.count} عملية بيع">
-                    <span class="bar-value">${bucket.total ? formatCurrency(Math.round(bucket.total)) : ""}</span>
-                    <span class="bar" style="height: ${height}%"></span>
-                    <span class="bar-label">${bucket.label}</span>
+                <div class="bar-col${index === current ? " is-current" : ""}" role="listitem" tabindex="0"
+                    aria-label="${when}: ${formatCurrency(Math.round(amount * 100) / 100)}">
+                    <span class="bar-value">${amount ? formatNumber(Math.round(amount)) : ""}</span>
+                    <span class="bar" style="height: ${(amount / max * 100).toFixed(1)}%"></span>
+                    <span class="bar-label">${label}</span>
                     <span class="bar-tip" aria-hidden="true">
                         <span>${when}</span>
-                        <b>${money(bucket.total)}</b>
-                        <span>${bucket.count} عملية بيع</span>
+                        <b>${formatCurrency(Math.round(amount * 100) / 100)}</b>
                     </span>
                 </div>`;
         }).join("");
     }
 
     // ========================================
-    // Summary, sources, best sellers, payments
+    // Excel: numbers and dates stay numbers and dates, to sort and to sum
     // ========================================
 
-    function shareList(rows, total, emptyTitle) {
-        if (!rows.length) return `<li>${emptyState(emptyTitle, "لا بيانات في هذه الفترة.")}</li>`;
-        const largest = rows[0][1];
-        return rows.map(([label, amount, icon]) => `
-            <li class="spend-item">
-                <span class="cat-icon" aria-hidden="true"><i data-lucide="${icon}"></i></span>
-                <span class="spend-name">${escapeHtml(label)}</span>
-                <span class="spend-amount">${formatCurrency(Math.round(amount))}</span>
-                <span class="progress" aria-hidden="true"><span style="width: ${(amount / largest * 100).toFixed(1)}%"></span></span>
-                <span class="spend-share">${Math.round(amount / total * 100)}%</span>
-            </li>`).join("");
+    const FORMATS = { money: "#,##0.00", number: "#,##0.###", percent: "0.0%", date: "dd/mm/yyyy", time: "dd/mm/yyyy hh:mm" };
+    const WIDTHS = { money: 14, number: 12, percent: 10, date: 13, time: 18, status: 14 };
+
+    // Excel counts the days from 30/12/1899.
+    function excelDate(text) {
+        const [year, month, day, hour = 0, minute = 0] = text.split(/[- :]/).map(Number);
+        return (Date.UTC(year, month - 1, day, hour, minute) - Date.UTC(1899, 11, 30)) / 86400000;
     }
 
-    const SOURCE_ICONS = {
-        "الاشتراكات": "credit-card",
-        "المشروبات الساخنة": "coffee",
-        "الشيبس": "popcorn",
-        "الشوكولاتة والحلويات": "candy",
-        "الإندومي": "soup",
-        "أخرى": "package"
-    };
-
-    const PAYMENT_ICONS = { "نقداً": "banknote", "جوال باي": "smartphone", "بال باي": "smartphone", "بنك فلسطين": "landmark" };
-
-    function renderSummary() {
-        const revenue = sumBy(data.sales, "total");
-        const purchases = sumBy(data.purchases, "total");
-        const expenses = sumBy(data.expenses, "amount");
-        const net = revenue - purchases - expenses;
-
-        $("sumRevenue").textContent = money(revenue);
-        $("sumPurchases").textContent = purchases ? `− ${money(purchases)}` : money(0);
-        $("sumExpenses").textContent = expenses ? `− ${money(expenses)}` : money(0);
-        $("sumNet").textContent = net < 0 ? `− ${money(-net)}` : money(net);
-        $("sumNet").className = `cell-num ${net >= 0 ? "is-positive" : "is-negative"}`;
-
-        const sources = {};
-        data.sales.forEach(sale => sale.lines.forEach(line => {
-            const key = categoryOf(line);
-            sources[key] = (sources[key] ?? 0) + line.amount;
-        }));
-        const rows = Object.entries(sources).filter(([, amount]) => amount > 0)
-            .sort((a, b) => b[1] - a[1]).map(([label, amount]) => [label, amount, SOURCE_ICONS[label] ?? "package"]);
-        $("sourceList").innerHTML = shareList(rows, revenue, "لا إيرادات بعد");
-
-        const payments = {};
-        data.sales.forEach(sale => { payments[sale.payment] = (payments[sale.payment] ?? 0) + sale.total; });
-        const paymentRows = Object.entries(payments).sort((a, b) => b[1] - a[1])
-            .map(([label, amount]) => [label, amount, PAYMENT_ICONS[label] ?? "wallet"]);
-        $("paymentList").innerHTML = shareList(paymentRows, revenue, "لا مدفوعات بعد");
+    function excelCell(value, type) {
+        if (value === null || value === "") return null;
+        const number = type === "date" || type === "time" ? excelDate(value) : type === "percent" ? value / 100 : value;
+        // A whole number would show as "29." with the format of a fraction.
+        const format = type === "number" && Number.isInteger(value) ? "#,##0" : FORMATS[type];
+        return format ? { t: "n", v: number, z: format } : { t: "s", v: String(value) };
     }
 
-    function renderTopProducts() {
-        const totals = {};
-        data.sales.forEach(sale => sale.lines.forEach(line => {
-            if (categoryOf(line) === "الاشتراكات") return;
-            const key = line.id || line.name;
-            totals[key] ??= { name: line.name, id: line.id, quantity: 0, amount: 0 };
-            totals[key].quantity += line.quantity;
-            totals[key].amount += line.amount;
-        }));
-
-        const rows = Object.values(totals).sort((a, b) => b.quantity - a.quantity || b.amount - a.amount).slice(0, 6);
-
-        if (!rows.length) {
-            $("topProducts").innerHTML = `<li>${emptyState("لم يُبع شيء في هذه الفترة", "تظهر هنا الأصناف الأكثر مبيعاً من فواتير الكاشير.")}</li>`;
-            return;
-        }
-
-        $("topProducts").innerHTML = rows.map(row => {
-            const image = catalogItem(row.id)?.image;
-            const thumb = image
-                ? `<img src="${escapeHtml(image)}" alt="" loading="lazy">`
-                : `<span class="thumb is-initial" aria-hidden="true">${escapeHtml(row.name.charAt(0))}</span>`;
-            return `
-                <li class="rank-item">
-                    ${thumb}
-                    <span>
-                        <strong>${escapeHtml(row.name)}</strong>
-                        <small>${categoryOf(row)}</small>
-                    </span>
-                    <span class="rank-qty">${row.quantity}<small class="cell-muted">${formatCurrency(Math.round(row.amount))}</small></span>
-                </li>`;
-        }).join("");
-    }
-
-    // ========================================
-    // CSV exports
-    // ========================================
-
-    function csv(rows) {
-        const cell = value => {
-            const text = String(value ?? "");
-            return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-        };
-        return rows.map(row => row.map(cell).join(",")).join("\r\n");
-    }
-
-    function download(name, rows) {
-        // The BOM lets Excel read Arabic as UTF-8.
-        const blob = new Blob(["\uFEFF" + csv(rows)], { type: "text/csv;charset=utf-8" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = `${name} ${range.from} إلى ${range.to}.csv`;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        showToast(`تم تنزيل تقرير ${name}`);
-    }
-
-    const round = value => Math.round(value * 100) / 100;
-    const supplierName = id => madarLoadSuppliers().find(supplier => supplier.id === id)?.name ?? "";
-    const movementNames = { purchase: "وارد (شراء)", sale: "مباع", return: "مرتجع", damaged: "تالف", internal: "استهلاك داخلي" };
-
-    const REPORTS = [
-        {
-            key: "sales", title: "المبيعات", note: "الفواتير والأصناف المباعة", icon: "receipt",
-            count: () => data.invoices.length,
-            rows: () => [["رقم الفاتورة", "التاريخ", "العميل", "الأصناف", "طريقة الدفع", "الحالة", "الخصم", "الإجمالي"],
-                ...data.invoices.map(invoice => [invoice.number, madarToIso(new Date(invoice.createdAt)), invoice.customer || "عميل نقدي",
-                    invoice.items.map(item => `${item.name} × ${item.quantity}`).join("، "), invoice.payment,
-                    MADAR_INVOICE_STATUS[invoice.status]?.label, invoice.discount, invoice.total])]
-        },
-        {
-            key: "revenue", title: "الإيرادات", note: "حسب المصدر والفترة", icon: "trending-up",
-            count: () => data.sales.length,
-            rows: () => {
-                const sources = {};
-                data.sales.forEach(sale => sale.lines.forEach(line => {
-                    sources[categoryOf(line)] = (sources[categoryOf(line)] ?? 0) + line.amount;
-                }));
-                return [["المصدر", "المبلغ"], ...Object.entries(sources).map(([key, value]) => [key, round(value)]),
-                    [], ["من", "إلى", "المبلغ", "عدد العمليات"],
-                    ...buckets().map(bucket => [bucket.from, bucket.to, round(bucket.total), bucket.count])];
-            }
-        },
-        {
-            key: "subscriptions", title: "الاشتراكات", note: "الجديدة والتجديدات والملغاة", icon: "credit-card",
-            count: () => data.subscriptions.length,
-            rows: () => [["العميل", "الاشتراك", "النوع", "من", "إلى", "المبلغ", "طريقة الدفع", "الفاتورة", "الحالة"],
-                ...data.subscriptions.map(entry => [entry.customer, madarPlanById(entry.planId)?.name, entry.renewal ? "تجديد" : "جديد",
-                    entry.start, entry.end, entry.amount, entry.payment, entry.invoice, entry.cancelled ? "ملغى" : "مدفوع"])]
-        },
-        {
-            key: "payments", title: "المدفوعات", note: "نقداً، جوال باي، بال باي، بنك فلسطين", icon: "wallet",
-            count: () => data.sales.length,
-            rows: () => [["طريقة الدفع", "الفاتورة", "التاريخ", "العميل", "المبلغ"],
-                ...[...data.sales].sort((a, b) => a.payment.localeCompare(b.payment, "ar") || a.date.localeCompare(b.date))
-                    .map(sale => [sale.payment, sale.number, sale.date, sale.customer, round(sale.total)])]
-        },
-        {
-            key: "purchases", title: "المشتريات", note: "حسب المورد والصنف", icon: "truck",
-            count: () => data.purchases.length,
-            rows: () => [["فاتورة الشراء", "التاريخ", "المورد", "فاتورة المورد", "الصنف", "الكمية", "تكلفة الوحدة", "المبلغ", "الدفع"],
-                ...data.purchases.flatMap(purchase => purchase.items.map(item => [purchase.number, purchase.date,
-                    supplierName(purchase.supplierId), purchase.reference, item.name, item.quantity, item.cost,
-                    round(item.quantity * item.cost), MADAR_PURCHASE_STATUS[purchase.status]?.label]))]
-        },
-        {
-            key: "expenses", title: "المصروفات", note: "حسب التصنيف", icon: "wallet-cards",
-            count: () => data.expenses.length,
-            rows: () => [["المصروف", "التصنيف", "التاريخ", "المبلغ", "طريقة الدفع", "ثابت شهري", "ملاحظات"],
-                ...data.expenses.map(expense => [expense.title, MADAR_EXPENSE_CATEGORIES[expense.category]?.label, expense.date,
-                    expense.amount, expense.payment, expense.recurring ? "نعم" : "لا", expense.notes])]
-        },
-        {
-            key: "stock", title: "حركة المخزون", note: "وارد ومباع وتالف ومرتجع", icon: "package",
-            count: () => data.movements.length,
-            rows: () => [["التاريخ", "الصنف", "الحركة", "الكمية", "الرصيد بعدها", "الموظف", "ملاحظات"],
-                ...data.movements.map(movement => [movement.date, movement.productName, movementNames[movement.type],
-                    movement.quantity, movement.balance, movement.employee, movement.notes])]
-        },
-        {
-            key: "staff", title: "عمليات الموظفين", note: "من نفّذ كل عملية ومتى", icon: "user-round-check",
-            count: () => data.invoices.length + data.movements.length,
-            rows: () => [["الموظف", "التاريخ", "العملية", "التفاصيل"],
-                ...[
-                    ...data.invoices.map(invoice => [invoice.cashier || "مدير النظام", madarToIso(new Date(invoice.createdAt)),
-                        "فاتورة بيع", `${invoice.number}، ${money(invoice.total)}`]),
-                    ...data.movements.map(movement => [movement.employee, movement.date, movementNames[movement.type],
-                        `${movement.productName} × ${movement.quantity}`])
-                ].sort((a, b) => a[0].localeCompare(b[0], "ar") || b[1].localeCompare(a[1]))]
-        }
+    const totalsRows = report => [
+        [`تقرير ${titleOf(report.report)}`],
+        [periodText(report)],
+        [],
+        ...report.totals.map(({ label, value, type, note }) => [label, excelCell(value, type), note])
     ];
 
-    function renderExports() {
-        $("exportLead").textContent = `ملف CSV يفتح في Excel، من ${madarDisplayDate(range.from)} إلى ${madarDisplayDate(range.to)}`;
-        $("exportGrid").innerHTML = REPORTS.map(report => {
-            const count = report.count();
-            return `
-                <button type="button" class="export-card" data-report="${report.key}">
-                    <span class="cat-icon" aria-hidden="true"><i data-lucide="${report.icon}"></i></span>
-                    <span>
-                        <strong>${report.title}</strong>
-                        <small>${report.note}</small>
-                        <small class="export-count">${count ? `${count} سجل` : "لا سجلات في الفترة"}</small>
-                    </span>
-                </button>`;
-        }).join("");
+    const sectionRows = ({ columns, rows }) => [
+        columns.map(({ title }) => title),
+        ...rows.map(row => row.map((value, index) => excelCell(value, columns[index].type)))
+    ];
+
+    const titleOf = key => REPORTS.find(report => report.key === key).title;
+
+    // As wide as the longest text, within reason.
+    function widthsOf(sections) {
+        const widths = [];
+        for (const { columns, rows } of sections) {
+            columns.forEach(({ title, type }, index) => {
+                const longest = WIDTHS[type]
+                    ?? rows.reduce((longest, row) => Math.max(longest, String(row[index] ?? "").length), 0) + 2;
+                widths[index] = Math.max(widths[index] ?? 10, title.length + 3, Math.min(longest, 50));
+            });
+        }
+        return widths;
     }
 
-    function exportAll() {
-        const revenue = sumBy(data.sales, "total");
-        const purchases = sumBy(data.purchases, "total");
-        const expenses = sumBy(data.expenses, "amount");
-        const rows = [
-            ["التقرير الشامل", `${range.from} إلى ${range.to}`],
-            [],
-            ["البند", "القيمة"],
-            ["الإيرادات", round(revenue)],
-            ["المشتريات", round(purchases)],
-            ["المصروفات التشغيلية", round(expenses)],
-            ["الصافي التقديري", round(revenue - purchases - expenses)]
+    // One report: the summary, then a sheet for each section.
+    function reportSheets(XLSX, report) {
+        return [
+            ["الملخص", madarExcelSheet(XLSX, totalsRows(report), [30, 16, 44])],
+            ...report.sections.map(section => [
+                section.title.slice(0, 31), madarExcelSheet(XLSX, sectionRows(section), widthsOf([section]))
+            ])
         ];
-        for (const report of REPORTS.filter(item => item.key !== "staff")) {
-            rows.push([], [report.title], ...report.rows());
+    }
+
+    // All of them: a sheet for each report, its sections one under the other.
+    function stackedSheet(XLSX, report) {
+        const rows = totalsRows(report);
+        for (const section of report.sections) rows.push([], [section.title], ...sectionRows(section));
+        const widths = widthsOf(report.sections);
+        widths[0] = Math.max(widths[0], 26);
+        return [titleOf(report.report), madarExcelSheet(XLSX, rows, widths)];
+    }
+
+    const fileName = title => `${title} ${range.from}${range.to === range.from ? "" : ` إلى ${range.to}`}`;
+
+    // Disables the button while its work runs, and says why it failed.
+    async function whileWorking(button, work) {
+        button.disabled = true;
+        try {
+            await work();
+        } catch (error) {
+            showToast(error.message, "error");
+        } finally {
+            button.disabled = false;
         }
-        download("التقرير الشامل", rows);
+    }
+
+    async function exportOne() {
+        const title = `تقرير ${chosen.title}`;
+        const name = fileName(title);
+        const [XLSX, report] = await Promise.all([madarExcelLibrary(), fetchReport(chosen.key, "export")]);
+        if (!XLSX) return;
+        madarSaveWorkbook(XLSX, reportSheets(XLSX, report), `${name}.xlsx`);
+        showToast(`تم تنزيل ${title}`);
+    }
+
+    async function exportAll() {
+        const name = fileName("التقارير");
+        const [XLSX, ...all] = await Promise.all([madarExcelLibrary(), ...reports.map(({ key }) => fetchReport(key, "export"))]);
+        if (!XLSX) return;
+        madarSaveWorkbook(XLSX, all.map(report => stackedSheet(XLSX, report)), `${name}.xlsx`);
+        showToast("تم تنزيل كل التقارير في ملف واحد");
     }
 
     // ========================================
-    // Load and events
+    // Print, or "حفظ كـ PDF" in the same dialog: light colours, every row,
+    // and a file name that says what it is. Also for Ctrl+P.
     // ========================================
 
-    function render() {
-        data = collect();
-        $("periodLabel").textContent = range.label;
-        renderRevenue();
-        renderSummary();
-        renderTopProducts();
-        renderExports();
-        window.lucide?.createIcons();
-    }
+    let beforePrint = null;     // What to put back.
 
-    function setPeriod(period) {
-        const custom = period === "custom";
-        $("rangeForm").hidden = !custom;
+    window.addEventListener("beforeprint", () => {
+        if (!data || beforePrint) return;
+        beforePrint = { title: document.title, theme: document.documentElement.dataset.theme };
+        document.title = fileName(`تقرير ${chosen.title}`);
+        document.documentElement.dataset.theme = "light";
+        $("printBusiness").textContent = madarLoadSettings().business.name;
+        data.sections.forEach((section, index) => {
+            if (section.rows.length > SCREEN_ROWS) showAllRows(index);
+        });
+    });
 
-        if (custom) {
-            $("rangeFrom").value ||= range.from;
-            $("rangeTo").value ||= range.to;
-            $("rangeFrom").max = today();
-            $("rangeTo").max = today();
-            $("rangeFrom").focus();
-            return;
-        }
+    window.addEventListener("afterprint", () => {
+        if (!beforePrint) return;
+        document.title = beforePrint.title;
+        if (beforePrint.theme) document.documentElement.dataset.theme = beforePrint.theme;
+        else delete document.documentElement.dataset.theme;
+        beforePrint = null;
+    });
 
-        range = presetRange(period);
-        render();
-    }
+    // ========================================
+    // Start
+    // ========================================
 
     function bindEvents() {
-        document.querySelectorAll('input[name="period"]').forEach(input => {
-            input.addEventListener("change", () => setPeriod(input.value));
-        });
-
-        $("rangeForm").addEventListener("submit", event => {
-            event.preventDefault();
-            const from = $("rangeFrom").value;
-            const to = $("rangeTo").value;
-
-            if (!from || !to) return showToast("اختر تاريخ البداية والنهاية.", "error");
-            if (from > to) return showToast("تاريخ البداية بعد تاريخ النهاية.", "error");
-            if (days({ from, to }) > 366) return showToast("اختر فترة لا تزيد على سنة.", "error");
-
-            range = { from, to, label: `من ${madarDisplayDate(from)} إلى ${madarDisplayDate(to)}` };
-            render();
-        });
-
-        $("exportGrid").addEventListener("click", event => {
+        $("periodPicker").addEventListener("change", event => choosePeriod(event.target.value));
+        $("rangeForm").addEventListener("submit", submitRange);
+        $("reportPicker").addEventListener("click", event => {
             const card = event.target.closest("[data-report]");
-            const report = card && REPORTS.find(item => item.key === card.dataset.report);
-            if (report) download(report.title, report.rows());
+            if (card && card.dataset.report !== chosen.key) choose(card.dataset.report);
         });
-
-        $("exportAllBtn").addEventListener("click", exportAll);
-
-        window.addEventListener("storage", event => {
-            if (event.key?.startsWith("madar")) render();
+        $("reportSections").addEventListener("click", event => {
+            const all = event.target.closest("[data-all]");
+            if (all) showAllRows(Number(all.dataset.all));
+            if (event.target.closest("[data-retry]")) load();
         });
+        $("excelBtn").addEventListener("click", event => whileWorking(event.currentTarget, exportOne));
+        $("excelAllBtn").addEventListener("click", event => whileWorking(event.currentTarget, exportAll));
+        $("printBtn").addEventListener("click", () => window.print());
     }
 
-    range = presetRange("month");
-    bindEvents();
-    render();
+    madarUserReady.then(() => {
+        reports = REPORTS.filter(({ permission }) => madarCan(permission));
+        // The browser may bring back the period chosen before a reload.
+        const period = document.querySelector('input[name="period"]:checked')?.value ?? "month";
+        range = presetRange(period);
+        if (period === "custom") document.querySelector('input[name="period"][value="month"]').checked = true;
+
+        bindEvents();
+        renderPicker();
+        choose(location.hash.slice(1));
+        madarFetchSettings({ quiet: true }).catch(() => {});    // The name on the printed page.
+    });
 
 })();

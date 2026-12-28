@@ -132,7 +132,9 @@ JOIN permissions AS p ON p.code IN (
   'suppliers.manage',
   'purchases.manage',
   'purchases.read',
-  'reports.inventory'
+  'reports.inventory',
+  'reports.purchases',
+  'reports.export'
 )
 WHERE r.code = 'stock';
 

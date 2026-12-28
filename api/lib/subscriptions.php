@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 // Subscriptions: the state worked out from the dates, and a subscription with
-// its cards as the pages read it. Shared by subscriptions.php and customers.php.
+// its cards as the pages read it. Shared by subscriptions.php, customers.php,
+// dashboard.php and reports.php.
 
 /** "Ending soon": the last day is within this many days. */
 const SOON_DAYS = 3;
@@ -32,6 +33,17 @@ const SUBSCRIPTION_SQL =
      JOIN customers AS c ON c.id = s.customer_id
      JOIN invoice_lines AS il ON il.id = s.invoice_line_id
      JOIN invoices AS i ON i.id = il.invoice_id';
+
+/** How many are active, ending soon and expired; one that was renewed is counted by its renewal. */
+function subscription_counts(): array
+{
+    return array_map(intval(...), db_row(
+        "SELECT COALESCE(SUM(l.state = 'active'), 0) AS active, COALESCE(SUM(l.state = 'soon'), 0) AS soon,
+                COALESCE(SUM(l.state = 'expired'), 0) AS expired
+         FROM (SELECT " . SUBSCRIPTION_STATUS_SQL . " AS state FROM subscriptions AS s
+               WHERE s.status = 'valid' AND NOT " . RENEWED_SQL . ') AS l'
+    ));
+}
 
 function subscription_view(array $row): array
 {

@@ -2,50 +2,13 @@
 
 // Excel on the inventory screen: the template, the export and the import.
 // The file is read here with SheetJS; api/import.php checks every row, for the
-// preview and again when confirming. Depends on inventory.js (madarInventory).
+// preview and again when confirming. Depends on excel.js and inventory.js
+// (madarInventory).
 
 (() => {
 
 const $ = id => document.getElementById(id);
 const { escapeHTML, amount, money, KINDS } = madarInventory;
-
-// ========================================
-// SheetJS: loaded on first use only
-// ========================================
-
-const SHEETJS = {
-    src: "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
-    integrity: "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"
-};
-
-let sheetJs = null;
-
-function loadSheetJs() {
-    sheetJs ??= new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = SHEETJS.src;
-        script.integrity = SHEETJS.integrity;
-        script.crossOrigin = "anonymous";
-        script.onload = () => resolve(window.XLSX);
-        script.onerror = () => {
-            script.remove();
-            sheetJs = null; // The next click tries again.
-            reject(new Error("SheetJS was not loaded."));
-        };
-        document.head.append(script);
-    });
-    return sheetJs;
-}
-
-// The library, or null after telling the user why not.
-async function excelLibrary() {
-    try {
-        return await loadSheetJs();
-    } catch {
-        showToast("تعذّر تحميل مكتبة Excel. تأكد من الاتصال بالإنترنت ثم أعد المحاولة.", "error");
-        return null;
-    }
-}
 
 // ========================================
 // Columns: the same in the template, the export and the import
@@ -67,19 +30,6 @@ const titleKey = text => String(text).replace(/[\u200B-\u200F\u202A-\u202E\u2066
 const COLUMN_OF_TITLE = Object.fromEntries(COLUMNS.flatMap(({ key, title, also = [] }) =>
     [title, ...also].map(text => [titleKey(text), key])));
 
-function sheetOf(XLSX, rows, widths) {
-    const sheet = XLSX.utils.aoa_to_sheet(rows);
-    sheet["!cols"] = widths.map(wch => ({ wch }));
-    return sheet;
-}
-
-function saveWorkbook(XLSX, sheets, fileName) {
-    const book = XLSX.utils.book_new();
-    sheets.forEach(([name, sheet]) => XLSX.utils.book_append_sheet(book, sheet, name));
-    book.Workbook = { Views: [{ RTL: true }] };
-    XLSX.writeFile(book, fileName);
-}
-
 const columnTitles = COLUMNS.map(({ title }) => title);
 const columnWidths = COLUMNS.map(({ width }) => width);
 
@@ -88,7 +38,7 @@ const columnWidths = COLUMNS.map(({ width }) => width);
 // ========================================
 
 async function downloadTemplate() {
-    const XLSX = await excelLibrary();
+    const XLSX = await madarExcelLibrary();
     if (!XLSX) return;
 
     const names = madarInventory.categories().map(({ name }) => name);
@@ -113,9 +63,9 @@ async function downloadTemplate() {
         ["supply-milk", "حليب", names.at(-1) ?? "", KINDS.supply, "", 2, 6.5]
     ];
 
-    saveWorkbook(XLSX, [
-        ["المنتجات", sheetOf(XLSX, [columnTitles], columnWidths)],
-        ["تعليمات", sheetOf(XLSX, help, [24, 60, 24, 16, 10, 12, 10])]
+    madarSaveWorkbook(XLSX, [
+        ["المنتجات", madarExcelSheet(XLSX, [columnTitles], columnWidths)],
+        ["تعليمات", madarExcelSheet(XLSX, help, [24, 60, 24, 16, 10, 12, 10])]
     ], "قالب المنتجات.xlsx");
 }
 
@@ -130,7 +80,7 @@ function stockLabel(product) {
 }
 
 async function exportProducts() {
-    const XLSX = await excelLibrary();
+    const XLSX = await madarExcelLibrary();
     if (!XLSX) return;
 
     const products = madarInventory.products().filter(product => product.active);
@@ -150,8 +100,8 @@ async function exportProducts() {
         ];
     });
 
-    saveWorkbook(XLSX, [
-        ["المخزون", sheetOf(XLSX, [[...columnTitles, "الوحدة", "الحالة"], ...rows], [...columnWidths, 10, 16])]
+    madarSaveWorkbook(XLSX, [
+        ["المخزون", madarExcelSheet(XLSX, [[...columnTitles, "الوحدة", "الحالة"], ...rows], [...columnWidths, 10, 16])]
     ], `مخزون مدار ${madarIsoDaysAgo(0)}.xlsx`);
     showToast(`تم تصدير ${products.length} منتجاً.`);
 }
@@ -247,7 +197,7 @@ async function chooseFile(file) {
         return;
     }
 
-    const XLSX = await excelLibrary();
+    const XLSX = await madarExcelLibrary();
     if (!XLSX) return;
 
     let rows;

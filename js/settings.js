@@ -1,11 +1,10 @@
 "use strict";
 
 // Settings screen: business details (with a live receipt), plan prices,
-// payment accounts, users and roles, the change log, backup and restore.
-// The business details, plan prices and payment accounts (api/settings.php) and
-// the users (api/users.php) are on the server; the rest is in this browser.
+// payment accounts (api/settings.php), users and roles (api/users.php), and the
+// operations log (api/audit.php).
 // Depends on api.js (madarApi), auth.js (MADAR_SCREENS, madarCanOpen,
-// madarCurrentUser), catalog.js (madarLoadSettings, madarLogChange, madarSaveAll, madarReadJSON, MADAR_* keys,
+// madarCurrentUser), catalog.js (madarLoadSettings,
 // madarFetchSettings, madarKeepSettings) and script.js
 // ($, showToast, emptyState, statusBadge, escapeHtml, formatCurrency,
 // openDialog, closeDialog, madarReceipt). madarAssetUrl is in api.js.
@@ -25,6 +24,8 @@
 
     const tabs = [...document.querySelectorAll('.settings-tabs [role="tab"]')];
 
+    let openTab = "";
+
     function showTab(id, { focus = false } = {}) {
         const tab = tabs.find(item => item.dataset.tab === id) ?? tabs[0];
         tabs.forEach(item => {
@@ -36,6 +37,9 @@
         });
         if (focus) tab.focus();
         history.replaceState(null, "", `#${tab.dataset.tab}`);
+        openTab = tab.dataset.tab;
+        // Read again at each visit: it changes with every operation.
+        if (openTab === "log") loadLog();
     }
 
     // ========================================
@@ -47,15 +51,8 @@
         try {
             useServerSettings(await madarApi(`settings.php?action=${action}`, { body }));
             // Only the saved form: the other may hold unsaved typing.
-            const [render, logged] = {
-                save_business: [fillBusiness, "بيانات المكان والإيصال"],
-                save_payments: [renderPayments, "حسابات الدفع"],
-                save_plans: [renderPrices, "أسعار الاشتراكات"]
-            }[action];
-            render();
+            ({ save_business: fillBusiness, save_payments: renderPayments, save_plans: renderPrices })[action]();
             showToast(message);
-            madarLogChange(logged);
-            renderLog();
         } catch {
             // madarApi showed the message; what was typed stays.
         } finally {
@@ -353,8 +350,6 @@
         }
 
         closeDialog("userModal");
-        madarLogChange(id ? `تعديل المستخدم ${name}` : `إضافة المستخدم ${name} (${roleLabel(role)})`);
-        renderLog();
         showToast(!id ? `تمت إضافة ${name}. يدخل بـ ${username}`
             : password ? `تم حفظ ${name}. سيغيّر كلمة المرور المؤقتة عند الدخول` : `تم حفظ ${name}`);
         await loadUsers();
@@ -369,92 +364,78 @@
         } catch {
             return;
         }
-        madarLogChange(`${active ? "تفعيل" : "إيقاف"} حساب ${user.name}`);
-        renderLog();
         showToast(active ? `تم تفعيل ${user.name}` : `تم إيقاف ${user.name}`);
         await loadUsers();
     }
 
     // ========================================
-    // Change log
+    // Operations log. The server describes each operation: no passwords,
+    // phone numbers or account numbers reach this page.
     // ========================================
 
-    function renderLog() {
-        const log = madarReadJSON(MADAR_SETTINGS_LOG_KEY);
-        $("logLead").textContent = log.length ? `${log.length} تعديل، الأحدث أولاً` : "كل تغيير في الإعدادات، الأحدث أولاً";
+    let isReady = false;    // The session is confirmed.
+    let log = [];
+    let logTurn = 0;
+    let hasLogChoices = false;
 
-        if (!log.length) {
-            $("logTableBody").innerHTML = `<tr class="empty"><td colspan="3">${emptyState("لا تعديلات بعد", "كل ما تحفظه في هذه الصفحة يُسجَّل هنا مع اسم من غيّره ووقته.")}</td></tr>`;
-            return;
+    async function loadLogChoices() {
+        if (hasLogChoices) return;
+        const { users: people, groups } = await madarApi("audit.php?action=filters", { quiet: true });
+        $("logUser").append(...people.map(({ id, name }) => new Option(name, id)));
+        $("logType").append(...groups.map(({ code, label, actions }) => {
+            const group = document.createElement("optgroup");
+            group.label = label;
+            group.append(new Option(`كل ${label}`, code), ...actions.map(action => new Option(action.label, action.code)));
+            return group;
+        }));
+        hasLogChoices = true;
+    }
+
+    async function loadLog({ more = false } = {}) {
+        if (!isReady) return;
+        const current = ++logTurn;
+        const query = new URLSearchParams({ action: "list" });
+        const chosen = { from: $("logFrom").value, to: $("logTo").value, user: $("logUser").value, type: $("logType").value };
+        for (const [key, value] of Object.entries(chosen)) if (value) query.set(key, value);
+        if (more) query.set("before", log.at(-1).id);
+
+        $("moreLog").disabled = true;
+        try {
+            await loadLogChoices();
+            const reply = await madarApi(`audit.php?${query}`, { quiet: true });
+            if (current !== logTurn) return;
+            log = more ? [...log, ...reply.items] : reply.items;
+            $("logLead").textContent = `${formatNumber(reply.total)} عملية، الأحدث أولاً`;
+            $("moreLog").hidden = !reply.more;
+            renderLog(Object.values(chosen).some(Boolean)
+                ? ["لا عمليات مطابقة", "غيّر الفترة أو الموظف أو نوع العملية."]
+                : ["لا عمليات بعد", "تظهر هنا كل عملية مع اسم من نفّذها ووقتها."]);
+        } catch (error) {
+            if (current !== logTurn) return;
+            if (more) {
+                showToast(error.message, "error");
+            } else {
+                log = [];
+                $("moreLog").hidden = true;
+                renderLog(["تعذّر تحميل السجل", error.message]);
+            }
         }
+        $("moreLog").disabled = false;
+    }
 
-        $("logTableBody").innerHTML = log.map(entry => {
+    function renderLog(empty) {
+        $("logTableBody").innerHTML = log.length ? log.map(entry => {
             const at = new Date(entry.at);
             const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
             return `
                 <tr>
                     <td class="cell-muted"><bdi>${madarDisplayDate(madarToIso(at))} · ${time}</bdi></td>
-                    <td>${escapeHtml(entry.user)}</td>
-                    <td>${escapeHtml(entry.action)}</td>
+                    <td>${escapeHtml(entry.employee)}</td>
+                    <td>${statusBadge(entry.tone, entry.operation)}</td>
+                    <td class="log-details">${escapeHtml(entry.details)}</td>
                 </tr>`;
-        }).join("");
-    }
-
-    // ========================================
-    // Backup and restore: every "madar..." key in this browser
-    // ========================================
-
-    const madarKeys = () => Object.keys(localStorage).filter(key => key.startsWith("madar"));
-
-    function renderUsage() {
-        const bytes = madarKeys().reduce((total, key) => total + (localStorage.getItem(key)?.length ?? 0) * 2, 0);
-        $("storageUsage").textContent = `الحجم الحالي تقريباً ${(bytes / 1024).toFixed(0)} كيلوبايت، والمتصفح يسمح بنحو 5 ميغابايت.`;
-    }
-
-    function backup() {
-        const data = Object.fromEntries(madarKeys().map(key => [key, localStorage.getItem(key)]));
-        const file = { app: "madar-pos", version: 1, createdAt: new Date().toISOString(), data };
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" }));
-        link.download = `نسخة مدار تك ${madarToIso(new Date())}.json`;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        madarLogChange("تنزيل نسخة احتياطية");
-        renderLog();
-        showToast("تم تنزيل النسخة الاحتياطية");
-    }
-
-    async function restore(file) {
-        let parsed;
-        try {
-            parsed = JSON.parse(await file.text());
-        } catch {
-            return showToast("الملف ليس نسخة احتياطية صالحة.", "error");
-        }
-        if (parsed?.app !== "madar-pos" || typeof parsed.data !== "object") {
-            return showToast("هذا الملف ليس نسخة احتياطية من مدار تك.", "error");
-        }
-
-        const entries = Object.entries(parsed.data)
-            .filter(([key, value]) => key.startsWith("madar") && typeof value === "string");
-        const when = parsed.createdAt ? madarDisplayDate(madarToIso(new Date(parsed.createdAt))) : "تاريخ غير معروف";
-        if (!confirm(`استعادة نسخة ${when}؟\nستُستبدل كل البيانات الحالية في هذا المتصفح.`)) return;
-
-        const before = Object.fromEntries(madarKeys().map(key => [key, localStorage.getItem(key)]));
-        try {
-            madarKeys().forEach(key => localStorage.removeItem(key));
-            entries.forEach(([key, value]) => localStorage.setItem(key, value));
-        } catch {
-            madarKeys().forEach(key => localStorage.removeItem(key));
-            Object.entries(before).forEach(([key, value]) => localStorage.setItem(key, value));
-            return showToast("تعذّرت الاستعادة: الملف أكبر من مساحة التخزين. بقيت بياناتك كما هي.", "error");
-        }
-
-        madarLogChange(`استعادة نسخة احتياطية من ${when}`);
-        showToast("تمت الاستعادة. يُعاد تحميل الصفحة…");
-        setTimeout(() => location.reload(), 900);
+        }).join("") : `<tr class="empty"><td colspan="4">${emptyState(...empty)}</td></tr>`;
+        window.lucide?.createIcons();
     }
 
     // ========================================
@@ -490,26 +471,24 @@
             if (button.dataset.action === "toggle") toggleUser(id);
         });
 
-        $("backupBtn").addEventListener("click", backup);
-        $("restoreFile").addEventListener("change", event => {
-            const [file] = event.target.files;
-            if (file) restore(file);
-            event.target.value = "";
-        });
+        $("logFilters").addEventListener("change", () => loadLog());
+        $("logFilters").addEventListener("reset", () => setTimeout(loadLog));   // After the fields are emptied.
+        $("logFilters").addEventListener("submit", event => event.preventDefault());
+        $("moreLog").addEventListener("click", () => loadLog({ more: true }));
     }
 
     function init() {
         bindEvents();
         fillBusiness();
-        renderLog();
-        renderUsage();
         showTab(location.hash.slice(1));
 
         // Once the session is confirmed, and only for who may see them.
         document.addEventListener("madar:user", () => {
             if (!madarCanOpen("settings")) return;
+            isReady = true;
             loadUsers();
             loadServerSettings();
+            if (openTab === "log") loadLog();
         });
         window.lucide?.createIcons();
     }
