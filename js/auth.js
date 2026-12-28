@@ -77,9 +77,6 @@ function madarSetUser(user) {
     try {
         if (user) sessionStorage.setItem(MADAR_USER_KEY, JSON.stringify(user));
         else sessionStorage.removeItem(MADAR_USER_KEY);
-        // Left from the browser-only sign-in.
-        localStorage.removeItem(MADAR_USER_KEY);
-        localStorage.removeItem("madarUsers");
     } catch {
         // Kept in memory for this page only.
     }

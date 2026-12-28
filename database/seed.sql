@@ -226,9 +226,9 @@ INSERT INTO subscription_plans (code, name, duration_days, price, sort_order) VA
   ('sub-month', 'اشتراك شهري', 30, 400.00, 3);
 
 -- ---------------------------------------------------------------------
--- Product categories and products (names and prices from js/catalog.js;
--- the SKU is the catalog id). Stock starts at 0: record a purchase or a
--- stock count before selling ready-made items.
+-- Product categories and products: the first list; afterwards they are
+-- managed from the inventory screen. Stock starts at 0: record a purchase
+-- or a stock count before selling ready-made items.
 -- ---------------------------------------------------------------------
 
 INSERT INTO product_categories (code, name, sort_order) VALUES

@@ -69,9 +69,8 @@ const MADAR_INVOICE_STATUS = {
 };
 
 // ========================================
-// Settings: they live on the server; the business details and the payment
-// accounts are also kept here for the receipts and the sign-in page
-// (madarFetchSettings).
+// Settings: they live on the server; the business details are also kept here
+// for the receipts and the sign-in page (madarFetchSettings).
 // ========================================
 
 const MADAR_SETTINGS_KEY = "madarSettings";
@@ -83,11 +82,6 @@ const MADAR_DEFAULT_SETTINGS = {
         phone: "0599000000",
         address: "غزة، شارع الثلاثيني",
         receiptNote: "شكراً لزيارتكم"
-    },
-    payments: {
-        "جوال باي": { account: "0599000000", holder: "مدار تك" },
-        "بال باي": { account: "0599000000", holder: "مدار تك" },
-        "بنك فلسطين": { account: "PS92 PALS 0000 0000 0000 0000 000", holder: "شركة مدار تك" }
     }
 };
 
@@ -98,13 +92,10 @@ function madarLoadSettings() {
     } catch {
         saved = {};
     }
-    return {
-        business: { ...MADAR_DEFAULT_SETTINGS.business, ...saved.business },
-        payments: { ...MADAR_DEFAULT_SETTINGS.payments, ...saved.payments }
-    };
+    return { business: { ...MADAR_DEFAULT_SETTINGS.business, ...saved.business } };
 }
 
-// The business details, payment methods and plans from the server; the first two
+// The business details, payment methods and plans from the server; the first
 // are kept in this browser too. Returns {business, payments: [{code, name,
 // account, holder, logo}], plans: [{code, name, days, price}]}.
 async function madarFetchSettings(options) {
@@ -113,11 +104,9 @@ async function madarFetchSettings(options) {
     return data;
 }
 
-function madarKeepSettings({ business, payments }) {
-    const accounts = payments.filter(method => method.code !== "CASH")
-        .map(({ name, account, holder }) => [name, { account, holder }]);
+function madarKeepSettings({ business }) {
     try {
-        localStorage.setItem(MADAR_SETTINGS_KEY, JSON.stringify({ ...madarLoadSettings(), business, payments: Object.fromEntries(accounts) }));
+        localStorage.setItem(MADAR_SETTINGS_KEY, JSON.stringify({ business }));
     } catch {
         // Read from the server again next time.
     }

@@ -76,7 +76,6 @@
     --chart-grid: #E9EEF4;
     --chart-1: #2F6DB0;
     --chart-2: #9AA81E;
-    --chart-3: #8A63C7;
 
     /* Depth */
     --shadow-1: 0 1px 2px rgba(3, 33, 61, .05);
@@ -106,7 +105,6 @@
     --sp-5: 20px;
     --sp-6: 24px;
     --sp-8: 32px;
-    --sp-10: 40px;
 
     /* Shape: radius grows with the size of the surface */
     --r-xs: 8px;
@@ -175,7 +173,6 @@
     --chart-grid: #0F2F4D;
     --chart-1: #4F93DA;
     --chart-2: #97A425;
-    --chart-3: #9277D8;
 
     --shadow-1: none;
     --shadow-2: none;
@@ -720,13 +717,11 @@ img {
 }
 
 /* Large variant: the one search a screen is built around */
-.search-lg,
 .search-box {
     height: 56px;
     border-radius: var(--r-lg);
 }
 
-.search-lg input,
 .search-box input {
     font-size: var(--fs-base);
 }
@@ -1515,25 +1510,6 @@ img {
 
 .skeleton-row td {
     padding-block: 18px;
-}
-
-.skeleton-item {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-3) 0;
-}
-
-.skeleton-item .skeleton-box {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-}
-
-.skeleton-item > div {
-    flex: 1;
-    display: grid;
-    gap: var(--sp-2);
 }
 
 .chart-container {
