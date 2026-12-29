@@ -12,6 +12,7 @@
 (() => {
 
     const HISTORY_SHOWN = 6;
+    const HISTORY_STEP = 20;
     const SEARCH_DELAY_MS = 250;
 
     const STATUS = MADAR_SUBSCRIPTION_STATUS;
@@ -29,6 +30,7 @@
     let file = null;            // The selected customer with invoices and subscriptions.
     let fileError = "";
     let fileTurn = 0;
+    let historyShown = HISTORY_SHOWN;
     let editingId = null;
 
     const customerWord = n => (n === 1 ? "عميل واحد" : n === 2 ? "عميلان" : n <= 10 ? `${n} عملاء` : `${n} عميل`);
@@ -97,7 +99,8 @@
             }
         }
         if (turn !== fileTurn) return;
-        file = loaded;
+        if (loaded?.id !== file?.id) historyShown = HISTORY_SHOWN;
+        file = loaded && { ...loaded, historyInvoices: loaded.invoices };
         renderFile();
     }
 
@@ -316,29 +319,24 @@
     const itemsSummary = invoice =>
         invoice.items.map(item => (item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name)).join("، ");
 
-    function historyItem({ tone, title, detail, end = "" }) {
+    function historyItem({ tone, title, detail, period = "", end = "" }) {
         return `
             <li class="timeline-item">
                 <span class="timeline-dot ${tone}" aria-hidden="true"></span>
                 <div class="timeline-body">
                     <strong>${escapeHtml(title)}</strong>
                     <small>${escapeHtml(detail).replace(/[CS]-\d+/, '<bdi class="no-wrap">$&</bdi>')}</small>
+                    ${period ? `<small>${escapeHtml(period)}</small>` : ""}
                 </div>
                 <div class="timeline-end">${end}</div>
             </li>`;
     }
 
-    // Purchases and subscriptions, newest first, down to the registration.
-    function renderHistory() {
-        if (!file) {
-            $("historyLead").textContent = "المشتريات والاشتراكات، الأحدث أولاً";
-            $("customerHistory").innerHTML = emptyState("لا يوجد سجل", "اختر عميلاً لترى مشترياته.");
-            return;
-        }
-
+    // Purchases and subscriptions by the time of their invoice, newest first.
+    function historyEntries() {
         const entries = [
             // A subscription's invoice is in its own entry.
-            ...file.invoices.filter(invoice => invoice.type === "cafe" || !file.subscriptions.length).map(invoice => ({
+            ...file.historyInvoices.filter(invoice => invoice.type === "cafe" || !file.subscriptions.length).map(invoice => ({
                 at: invoice.createdAt,
                 tone: invoice.status === "cancelled" ? "danger" : "info",
                 title: itemsSummary(invoice),
@@ -346,22 +344,62 @@
                 end: `<span class="qty-signed">${formatCurrency(invoice.total)}</span>`
             })),
             ...file.subscriptions.map(entry => ({
-                at: entry.starts,
+                at: entry.createdAt,
                 tone: entry.status === "voided" ? "danger" : "success",
                 title: `${entry.is_renewal ? "تجديد " : ""}${entry.plan}${entry.status === "voided" ? "، لاغٍ" : ""}`,
-                detail: `من ${madarDisplayDate(entry.starts)} حتى ${madarDisplayDate(entry.ends)}، فاتورة ${entry.invoice}`,
+                detail: `${madarInvoiceWhen(entry)}، فاتورة ${entry.invoice}`,
+                period: `من ${madarDisplayDate(entry.starts)} حتى ${madarDisplayDate(entry.ends)}`,
                 end: `<span class="qty-signed">${formatCurrency(entry.total)}</span>`
             }))
-        ].sort((a, b) => b.at.localeCompare(a.at));
+        ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
-        const shown = entries.slice(0, HISTORY_SHOWN);
-        if (entries.length <= HISTORY_SHOWN) {
+        // While older invoices are not loaded, what is older than the last loaded one waits for them.
+        const oldest = file.more_invoices ? Date.parse(file.historyInvoices.at(-1).createdAt) : -Infinity;
+        return entries.filter(entry => Date.parse(entry.at) >= oldest);
+    }
+
+    // The newest entries, and with "more" the older ones, down to the registration.
+    function renderHistory() {
+        if (!file) {
+            $("historyLead").textContent = "المشتريات والاشتراكات، الأحدث أولاً";
+            $("customerHistory").innerHTML = emptyState("لا يوجد سجل", "اختر عميلاً لترى مشترياته.");
+            $("moreHistory").hidden = true;
+            return;
+        }
+
+        const entries = historyEntries();
+        const hasOlder = entries.length > historyShown || file.more_invoices;
+        const shown = entries.slice(0, historyShown);
+        if (!hasOlder) {
             shown.push({ tone: "warning", title: "تسجيل العميل", detail: madarDisplayDate(file.joined) });
         }
 
         $("historyLead").textContent = `${file.name}، الأحدث أولاً`;
         $("customerHistory").innerHTML =
             `<ol class="timeline" aria-label="سجل ${escapeHtml(file.name)}">${shown.map(historyItem).join("")}</ol>`;
+        $("moreHistory").hidden = !hasOlder;
+    }
+
+    async function showMoreHistory() {
+        const current = file;
+        const wanted = historyShown + HISTORY_STEP;
+
+        $("moreHistory").disabled = true;
+        try {
+            while (current.more_invoices && historyEntries().length < wanted) {
+                const before = current.historyInvoices.at(-1).id;
+                const older = await madarApi(`customers.php?action=invoices&id=${current.id}&before=${before}`, { quiet: true });
+                if (file !== current) return;   // Another customer was chosen meanwhile.
+                current.historyInvoices = [...current.historyInvoices, ...older.invoices];
+                current.more_invoices = older.more_invoices;
+            }
+            historyShown = wanted;
+            renderHistory();
+        } catch (error) {
+            if (file === current) showToast(error.message, "error");
+        } finally {
+            $("moreHistory").disabled = false;
+        }
     }
 
     function subscriptionRow(entry) {
@@ -556,6 +594,7 @@
             loadCustomers();
         });
         $("moreCustomers").addEventListener("click", () => loadCustomers({ more: true }));
+        $("moreHistory").addEventListener("click", showMoreHistory);
 
         $("customersTableBody").addEventListener("click", event => {
             if (onAction(event)) return;

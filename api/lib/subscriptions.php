@@ -27,7 +27,7 @@ const SUBSCRIPTION_SQL =
             ' . SUBSCRIPTION_STATUS_SQL . ' AS state, ' . RENEWED_SQL . ' AS is_renewed,
             pl.code AS plan_code, pl.name AS plan, pl.duration_days,
             c.full_name AS customer, c.phone, c.member_no,
-            i.id AS invoice_id, i.invoice_no, i.total_amount
+            i.id AS invoice_id, i.invoice_no, i.total_amount, i.created_at AS invoiced_at
      FROM subscriptions AS s
      JOIN subscription_plans AS pl ON pl.id = s.plan_id
      JOIN customers AS c ON c.id = s.customer_id
@@ -65,6 +65,7 @@ function subscription_view(array $row): array
         'is_renewed' => (bool) $row['is_renewed'],
         'invoice' => $row['invoice_no'],
         'total' => (float) $row['total_amount'],
+        'createdAt' => date(DATE_ATOM, strtotime($row['invoiced_at'])),
     ];
 }
 

@@ -13,6 +13,7 @@ require __DIR__ . '/lib/subscriptions.php';
 
 const SEARCH_LIMIT = 8;
 const CUSTOMERS_PAGE = 50;
+const FILE_INVOICES = 100;
 
 /** The customers with the last day of their valid subscriptions, and its state. */
 const CUSTOMER_LIST_SQL =
@@ -33,6 +34,7 @@ run_action([
     'search' => ['GET', 'search_customers'],
     'list' => ['GET', 'list_customers'],
     'get' => ['GET', 'get_customer'],
+    'invoices' => ['GET', 'older_invoices'],
     'create' => ['POST', 'create_customer'],
     'update' => ['POST', 'update_customer'],
 ]);
@@ -119,12 +121,6 @@ function get_customer(): never
 
     $row = db_row(CUSTOMER_LIST_SQL . ' WHERE c.id = ?', [$id]) ?? send_error('هذا العميل غير موجود.', 404);
 
-    [$scope, $params] = invoice_scope($user);
-    $invoices = db_query(
-        INVOICE_SQL . " WHERE i.customer_id = ? AND $scope ORDER BY i.id DESC LIMIT 100",
-        [$id, ...$params]
-    )->fetchAll();
-
     $subscriptions = [];
     if (in_array('subscriptions.read', $user['permissions'], true)) {
         $rows = db_query(SUBSCRIPTION_SQL . ' WHERE s.customer_id = ? ORDER BY s.starts_on DESC, s.id DESC', [$id])->fetchAll();
@@ -132,9 +128,16 @@ function get_customer(): never
     }
 
     send_ok(list_view($row, invoice_totals($user, [$id])) + [
-        'invoices' => invoice_views($invoices),
+        ...customer_invoices($user, $id),
         'subscriptions' => $subscriptions,
     ]);
+}
+
+/** ?id=&before=<invoice id>: the invoices before those that "get" sent, for the history. */
+function older_invoices(): never
+{
+    $user = require_permission('customers.read');
+    send_ok(customer_invoices($user, (int) query_text('id'), (int) query_text('before')));
 }
 
 function create_customer(): never
@@ -200,6 +203,22 @@ function customer_search(string $search): array
     return $phone === null
         ? ['c.full_name LIKE ?', [like_pattern($search)]]
         : ['(c.full_name LIKE ? OR c.phone LIKE ?)', [like_pattern($search), $phone]];
+}
+
+/** The newest invoices of a customer (those the user may see), and if there are older ones. */
+function customer_invoices(array $user, int $id, int $before = 0): array
+{
+    [$scope, $params] = invoice_scope($user);
+    $rows = db_query(
+        INVOICE_SQL . " WHERE i.customer_id = ? AND $scope" . ($before ? ' AND i.id < ?' : '')
+            . ' ORDER BY i.id DESC LIMIT ' . (FILE_INVOICES + 1),
+        [$id, ...$params, ...($before ? [$before] : [])]
+    )->fetchAll();
+
+    return [
+        'invoices' => invoice_views(array_slice($rows, 0, FILE_INVOICES)),
+        'more_invoices' => count($rows) > FILE_INVOICES,
+    ];
 }
 
 function list_view(array $row, array $totals): array
